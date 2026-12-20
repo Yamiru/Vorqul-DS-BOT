@@ -1,19 +1,27 @@
 'use client';
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { useState } from 'react';
 import { useT } from '../../../../components/LanguageProvider';
+import Icon, { gameIcon } from '../../../../components/Icon';
 import { GAMES, type GameDefinition } from '../../../../../lib/gameRegistry';
 import type { SettingsTabProps } from './types';
+import ChannelsTab from '../ChannelsTab';
 
 export default function GamesTab({ ctx }: SettingsTabProps) {
   const t = useT();
-  const { cardStyle, inputStyle, labelStyle, roles, setActiveTab, settings, textChannels, updateSettings } = ctx;
+  const { cardStyle, guildId, inputStyle, labelStyle, roles, settings, textChannels, updateSettings } = ctx;
   const [openGame, setOpenGame] = useState<string | null>(null);
 
   const games = settings.games || {};
@@ -33,45 +41,35 @@ export default function GamesTab({ ctx }: SettingsTabProps) {
       <div>
         <div style={cardStyle}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '4px' }}>
-            <h3 style={{ color: 'white', fontWeight: '600' }}>{t('games.title')}</h3>
-            <span style={{ color: '#948C7C', fontSize: '12px' }}>{t('games.enabledOf', { a: enabledCount, b: GAMES.length })}</span>
+            <h3 style={{ color: 'var(--text)', fontWeight: '600' }}>{t('games.title')}</h3>
+            <span style={{ color: 'var(--muted)', fontSize: '12px' }}>{t('games.enabledOf', { a: enabledCount, b: GAMES.length })}</span>
           </div>
-          <p style={{ color: '#948C7C', fontSize: '13px', marginBottom: '12px' }}>{t('games.subtitle')}</p>
-          <div style={{ padding: '10px', backgroundColor: '#1B1815', borderRadius: '6px', marginBottom: '14px' }}>
-            <p style={{ color: '#948C7C', fontSize: '12px', margin: 0 }}>
-              {t('cfg.games.noteBefore')}{' '}
-              <button type="button" onClick={() => setActiveTab('channels')} style={{ color: '#14707A', background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: '12px' }}>
-                {t('cfg.games.noteLink')}
-              </button>
-              {t('cfg.games.noteAfter')}
-            </p>
-          </div>
-
+          <p style={{ color: 'var(--muted)', fontSize: '13px', marginBottom: '12px' }}>{t('games.subtitle')}</p>
           <div style={{ display: 'grid', gap: '8px' }}>
             {GAMES.map((game) => {
               const on = isEnabled(game);
               const open = openGame === game.key;
               return (
-                <div key={game.key} style={{ border: '1px solid #2C271F', borderRadius: '8px', backgroundColor: '#141517' }}>
+                <div key={game.key} style={{ border: '1px solid var(--border)', borderRadius: '8px', backgroundColor: 'var(--bg)' }}>
                   <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px', padding: '10px' }}>
                     <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer', minWidth: 0 }}>
                       <input
                         type="checkbox"
                         checked={on}
                         onChange={() => updateSettings(`games.${game.key}.enabled`, !on)}
-                        style={{ accentColor: '#14707A', marginTop: '2px' }}
+                        style={{ accentColor: 'var(--accent)', marginTop: '2px' }}
                       />
                       <span style={{ minWidth: 0 }}>
-                        <span style={{ color: '#EDE6D8', fontSize: '13px', fontWeight: 500, display: 'block' }}>
-                          {game.emoji} {t(game.label)}
-                          <code style={{ marginLeft: '6px', fontSize: '11px', color: '#948C7C' }}>/{game.command}</code>
+                        <span style={{ color: 'var(--text)', fontSize: '13px', fontWeight: 500, display: 'block' }}>
+                          <Icon name={gameIcon(game.key)} size={14} style={{ marginRight: 6, verticalAlign: '-2px', color: 'var(--link)' }} />{t(game.label)}
+                          <code style={{ marginLeft: '6px', fontSize: '11px', color: 'var(--muted)' }}>/{game.command}</code>
                           {game.multiplayer && (
-                            <span style={{ marginLeft: '6px', fontSize: '10px', backgroundColor: '#2C271F', color: '#948C7C', padding: '1px 6px', borderRadius: '4px' }}>
+                            <span style={{ marginLeft: '6px', fontSize: '10px', backgroundColor: 'var(--raised)', color: 'var(--muted)', padding: '1px 6px', borderRadius: '4px' }}>
                               {t('games.multiplayer')}
                             </span>
                           )}
                         </span>
-                        <span style={{ color: '#948C7C', fontSize: '11px', display: 'block' }}>{t(game.description)}</span>
+                        <span style={{ color: 'var(--muted)', fontSize: '11px', display: 'block' }}>{t(game.description)}</span>
                       </span>
                     </label>
                     {game.settings.length > 0 && (
@@ -79,7 +77,7 @@ export default function GamesTab({ ctx }: SettingsTabProps) {
                         type="button"
                         onClick={() => setOpenGame(open ? null : game.key)}
                         disabled={!on}
-                        style={{ color: '#14707A', background: 'none', border: 'none', cursor: 'pointer', fontSize: '11px', flexShrink: 0 }}
+                        style={{ color: 'var(--link)', background: 'none', border: 'none', cursor: 'pointer', fontSize: '11px', flexShrink: 0 }}
                       >
                         {open ? t('games.hideCfg') : t('games.configure')}
                       </button>
@@ -87,17 +85,17 @@ export default function GamesTab({ ctx }: SettingsTabProps) {
                   </div>
 
                   {open && on && game.settings.length > 0 && (
-                    <div style={{ borderTop: '1px solid #2C271F', padding: '10px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '10px' }}>
+                    <div style={{ borderTop: '1px solid var(--border)', padding: '10px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '10px' }}>
                       {game.settings.map((setting) => (
                         <div key={setting.key}>
                           <label style={labelStyle}>{t(setting.label)}</label>
                           {setting.type === 'boolean' ? (
-                            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#EDE6D8', fontSize: '13px', cursor: 'pointer' }}>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text)', fontSize: '13px', cursor: 'pointer' }}>
                               <input
                                 type="checkbox"
                                 checked={Boolean(valueOf(game, setting.key))}
                                 onChange={(e) => updateSettings(`games.${game.key}.${setting.key}`, e.target.checked)}
-                                style={{ accentColor: '#14707A' }}
+                                style={{ accentColor: 'var(--accent)' }}
                               />
                               {valueOf(game, setting.key) ? t('common.enabled') : t('common.disabled')}
                             </label>
@@ -111,7 +109,7 @@ export default function GamesTab({ ctx }: SettingsTabProps) {
                               style={inputStyle}
                             />
                           )}
-                          {setting.hint && <p style={{ color: '#948C7C', fontSize: '11px', marginTop: '4px' }}>{t(setting.hint)}</p>}
+                          {setting.hint && <p style={{ color: 'var(--muted)', fontSize: '11px', marginTop: '4px' }}>{t(setting.hint)}</p>}
                         </div>
                       ))}
                     </div>
@@ -122,11 +120,13 @@ export default function GamesTab({ ctx }: SettingsTabProps) {
           </div>
         </div>
 
+        <ChannelsTab guildId={guildId} group="scopeGroup.fun" />
+
         <div style={cardStyle}>
-          <h3 style={{ color: 'white', marginBottom: '12px', fontWeight: '600' }}>{t('tabsA.counting.title')}</h3>
+          <h3 style={{ color: 'var(--text)', marginBottom: '12px', fontWeight: '600' }}>{t('tabsA.counting.title')}</h3>
           <label style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px', cursor: 'pointer' }}>
-            <input type="checkbox" checked={settings.modules?.counting?.enabled || false} onChange={() => updateSettings('modules.counting.enabled', !settings.modules?.counting?.enabled)} style={{ accentColor: '#14707A' }} />
-            <span style={{ color: '#EDE6D8' }}>{t('tabsA.counting.enable')}</span>
+            <input type="checkbox" checked={settings.modules?.counting?.enabled || false} onChange={() => updateSettings('modules.counting.enabled', !settings.modules?.counting?.enabled)} style={{ accentColor: 'var(--accent)' }} />
+            <span style={{ color: 'var(--text)' }}>{t('tabsA.counting.enable')}</span>
           </label>
           <div style={{ display: 'grid', gap: '12px' }}>
             <div><label style={labelStyle}>{t('tabsA.counting.channel')}</label>
@@ -136,12 +136,12 @@ export default function GamesTab({ ctx }: SettingsTabProps) {
               </select>
             </div>
             <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
-              <input type="checkbox" checked={settings.modules?.counting?.allowSameUser || false} onChange={() => updateSettings('modules.counting.allowSameUser', !settings.modules?.counting?.allowSameUser)} style={{ accentColor: '#14707A' }} />
-              <span style={{ color: '#EDE6D8' }}>{t('tabsA.counting.allowSameUser')}</span>
+              <input type="checkbox" checked={settings.modules?.counting?.allowSameUser || false} onChange={() => updateSettings('modules.counting.allowSameUser', !settings.modules?.counting?.allowSameUser)} style={{ accentColor: 'var(--accent)' }} />
+              <span style={{ color: 'var(--text)' }}>{t('tabsA.counting.allowSameUser')}</span>
             </label>
             <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
-              <input type="checkbox" checked={settings.modules?.counting?.deleteWrong || false} onChange={() => updateSettings('modules.counting.deleteWrong', !settings.modules?.counting?.deleteWrong)} style={{ accentColor: '#14707A' }} />
-              <span style={{ color: '#EDE6D8' }}>{t('tabsA.counting.deleteWrong')}</span>
+              <input type="checkbox" checked={settings.modules?.counting?.deleteWrong || false} onChange={() => updateSettings('modules.counting.deleteWrong', !settings.modules?.counting?.deleteWrong)} style={{ accentColor: 'var(--accent)' }} />
+              <span style={{ color: 'var(--text)' }}>{t('tabsA.counting.deleteWrong')}</span>
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '12px' }}>
               <div><label style={labelStyle}>{t('tabsA.counting.goal')}</label>
@@ -154,9 +154,9 @@ export default function GamesTab({ ctx }: SettingsTabProps) {
                 </select>
               </div>
             </div>
-            <div style={{ ...inputStyle, backgroundColor: '#1B1815', display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: '#948C7C', fontSize: '12px' }}>{t('tabsA.counting.currentCount')}</span>
-              <span style={{ color: '#EDE6D8', fontSize: '13px' }}>{t('tabsA.counting.countAndBest', { count: settings.modules?.counting?.currentCount || 0, best: settings.modules?.counting?.highScore || 0 })}</span>
+            <div style={{ ...inputStyle, backgroundColor: 'var(--bg)', display: 'flex', justifyContent: 'space-between' }}>
+              <span style={{ color: 'var(--muted)', fontSize: '12px' }}>{t('tabsA.counting.currentCount')}</span>
+              <span style={{ color: 'var(--text)', fontSize: '13px' }}>{t('tabsA.counting.countAndBest', { count: settings.modules?.counting?.currentCount || 0, best: settings.modules?.counting?.highScore || 0 })}</span>
             </div>
           </div>
         </div>

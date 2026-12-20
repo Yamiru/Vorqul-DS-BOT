@@ -1,14 +1,22 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { getDashboardSettings } from './guildSettings';
+import { assertPublicUrl, safePostJson } from '../../shared/safeUrl';
+import { vorqulUserAgent } from '../../shared/vorqul';
 
 const DATA_DIR = process.env.DATA_PATH || './data';
 const JSON_DIR = path.join(DATA_DIR, 'json');
@@ -23,12 +31,13 @@ function notifyWebhook(guildId: string, actor: string, type: string, summary: st
 
     const bodyObj = { event: 'dashboardLog', guildId, timestamp: new Date().toISOString(), data: { actor, type, summary } };
     const raw = JSON.stringify(bodyObj);
-    const headers: Record<string, string> = { 'Content-Type': 'application/json', 'User-Agent': 'Vorqul-DS-BOT' };
+    const headers: Record<string, string> = { 'Content-Type': 'application/json', 'User-Agent': vorqulUserAgent('audit') };
     if (wh.secret) headers['X-Vorqul-Signature'] = 'sha256=' + crypto.createHmac('sha256', wh.secret).update(raw).digest('hex');
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 5000);
-    fetch(wh.url, { method: 'POST', headers, body: raw, signal: controller.signal })
+    assertPublicUrl(String(wh.url), { httpsOnly: true })
+      .then((target) => safePostJson(target, headers, raw))
       .catch(() => {})
       .finally(() => clearTimeout(timer));
   } catch (error) {
@@ -46,13 +55,17 @@ function read(): any[] {
 }
 function write(rows: any[]): void {
   if (!fs.existsSync(JSON_DIR)) fs.mkdirSync(JSON_DIR, { recursive: true });
-  fs.writeFileSync(FILE, JSON.stringify(rows.slice(-MAX_ROWS), null, 2), 'utf-8');
+  const tmp = `${FILE}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(rows.slice(-MAX_ROWS), null, 2), 'utf-8');
+  fs.renameSync(tmp, FILE);
 }
 
 export function logAudit(guildId: string, actor: string, type: string, summary: string): void {
   try {
     const rows = read();
-    rows.push({ guild_id: guildId, actor: actor || 'unknown', type, summary, created_at: new Date().toISOString() });
+    // Same id rule as every other JSON table (the database check flags rows without one); rows written before this have none.
+    const id = rows.reduce((m, r) => (Number.isInteger(r?.id) && r.id > m ? r.id : m), 0) + 1;
+    rows.push({ id, guild_id: guildId, actor: actor || 'unknown', type, summary, created_at: new Date().toISOString() });
     write(rows);
   } catch (error) {
       console.debug('audit: suppressed error', error);

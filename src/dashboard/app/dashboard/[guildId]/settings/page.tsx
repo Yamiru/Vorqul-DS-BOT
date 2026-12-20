@@ -1,28 +1,34 @@
 'use client';
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
+
 import { useSession } from 'next-auth/react';
 import { useParams } from 'next/navigation';
 import { useEffect, useState, useRef } from 'react';
-import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import Icon from '../../../components/Icon';
-import { brand } from '../../../../lib/brand';
+import DashShell, { GROUPS, TABS } from '../../../components/DashShell';
 import { useT } from '../../../components/LanguageProvider';
 import GeneralTab from './tabs/GeneralTab';
+import MarkdownField from '../../../components/MarkdownField';
 
-// Every other tab is code-split: its JS only downloads once the user
-// actually clicks that tab, instead of all ~35 tabs loading up front.
 const AnalyticsTab = dynamic(() => import('./AnalyticsTab'));
 const ApiKeysTab = dynamic(() => import('./ApiKeysTab'));
 const AuditTab = dynamic(() => import('./AuditTab'));
 const PluginsTab = dynamic(() => import('./PluginsTab'));
 const ChannelsTab = dynamic(() => import('./ChannelsTab'));
+const PollsTab = dynamic(() => import('./tabs/PollsTab'));
 const LinksTab = dynamic(() => import('./LinksTab'));
 const WelcomeTab = dynamic(() => import('./tabs/WelcomeTab'));
 const StickyTab = dynamic(() => import('./tabs/StickyTab'));
@@ -36,12 +42,18 @@ const AutomodTab = dynamic(() => import('./tabs/AutomodTab'));
 const LoggingTab = dynamic(() => import('./tabs/LoggingTab'));
 const LevelingTab = dynamic(() => import('./tabs/LevelingTab'));
 const EconomyTab = dynamic(() => import('./tabs/EconomyTab'));
+const TeamsTab = dynamic(() => import('./tabs/TeamsTab'));
 const TicketsTab = dynamic(() => import('./tabs/TicketsTab'));
+const OrdersTab = dynamic(() => import('./tabs/OrdersTab'));
 const AppealsTab = dynamic(() => import('./tabs/AppealsTab'));
+const SecurityTab = dynamic(() => import('./tabs/SecurityTab'));
+const ServerToolsTab = dynamic(() => import('./tabs/ServerToolsTab'));
+const TrackingTab = dynamic(() => import('./tabs/TrackingTab'));
 const ApplicationsTab = dynamic(() => import('./tabs/ApplicationsTab'));
 const GiveawaysTab = dynamic(() => import('./tabs/GiveawaysTab'));
 const ReactionrolesTab = dynamic(() => import('./tabs/ReactionrolesTab'));
 const TempchannelsTab = dynamic(() => import('./tabs/TempchannelsTab'));
+const ChannelStatsTab = dynamic(() => import('./tabs/ChannelStatsTab'));
 const VerificationTab = dynamic(() => import('./tabs/VerificationTab'));
 const StarboardTab = dynamic(() => import('./tabs/StarboardTab'));
 const GamesTab = dynamic(() => import('./tabs/GamesTab'));
@@ -52,53 +64,14 @@ const AutoresponseTab = dynamic(() => import('./tabs/AutoresponseTab'));
 const FeedsTab = dynamic(() => import('./tabs/FeedsTab'));
 const RemindersTab = dynamic(() => import('./tabs/RemindersTab'));
 const TagsTab = dynamic(() => import('./tabs/TagsTab'));
+const TextsTab = dynamic(() => import('./tabs/TextsTab'));
 const WarningsTab = dynamic(() => import('./tabs/WarningsTab'));
 const BackupTab = dynamic(() => import('./tabs/BackupTab'));
 const HelpTab = dynamic(() => import('./tabs/HelpTab'));
+const ExtrasTab = dynamic(() => import('./tabs/ExtrasTab'));
 
 interface Channel { id: string; name: string; type: number; }
 interface Role { id: string; name: string; color: number; }
-
-const TABS = [
-  { id: 'general', labelKey: 'sx.settings.tab.general', icon: 'settings' },
-  { id: 'channels', labelKey: 'sx.settings.tab.channels', icon: 'logs' },
-  { id: 'links', labelKey: 'sx.settings.tab.links', icon: 'link' },
-  { id: 'analytics', labelKey: 'sx.settings.tab.analytics', icon: 'analytics' },
-  { id: 'welcome', labelKey: 'sx.settings.tab.welcome', icon: 'welcome' },
-  { id: 'sticky', labelKey: 'sx.settings.tab.sticky', icon: 'sticky' },
-  { id: 'birthday', labelKey: 'sx.settings.tab.birthday', icon: 'birthday' },
-  { id: 'confessions', labelKey: 'sx.settings.tab.confessions', icon: 'confessions' },
-  { id: 'embed', labelKey: 'sx.settings.tab.embed', icon: 'embed' },
-  { id: 'automod', labelKey: 'sx.settings.tab.automod', icon: 'automod' },
-  { id: 'logging', labelKey: 'sx.settings.tab.logging', icon: 'logs' },
-  { id: 'leveling', labelKey: 'sx.settings.tab.leveling', icon: 'leveling' },
-  { id: 'economy', labelKey: 'sx.settings.tab.economy', icon: 'economy' },
-  { id: 'tickets', labelKey: 'sx.settings.tab.tickets', icon: 'ticket' },
-  { id: 'appeals', labelKey: 'sx.settings.tab.appeals', icon: 'appeals' },
-  { id: 'applications', labelKey: 'sx.settings.tab.applications', icon: 'applications' },
-  { id: 'giveaways', labelKey: 'sx.settings.tab.giveaways', icon: 'gift' },
-  { id: 'reactionroles', labelKey: 'sx.settings.tab.reactionroles', icon: 'reactionroles' },
-  { id: 'tempchannels', labelKey: 'sx.settings.tab.tempchannels', icon: 'tempchannels' },
-  { id: 'verification', labelKey: 'sx.settings.tab.verification', icon: 'check' },
-  { id: 'starboard', labelKey: 'sx.settings.tab.starboard', icon: 'starboard' },
-  { id: 'games', labelKey: 'sx.settings.tab.games', icon: 'games' },
-  { id: 'crypto', labelKey: 'sx.settings.tab.crypto', icon: 'crypto' },
-  { id: 'socials', labelKey: 'sx.settings.tab.socials', icon: 'globe' },
-  { id: 'suggestions', labelKey: 'sx.settings.tab.suggestions', icon: 'suggestions' },
-  { id: 'reputation', labelKey: 'sx.settings.tab.reputation', icon: 'reputation' },
-  { id: 'counting', labelKey: 'sx.settings.tab.counting', icon: 'counting' },
-  { id: 'autoresponse', labelKey: 'sx.settings.tab.autoresponse', icon: 'autoresponse' },
-  { id: 'feeds', labelKey: 'sx.settings.tab.feeds', icon: 'feed' },
-  { id: 'reminders', labelKey: 'sx.settings.tab.reminders', icon: 'reminders' },
-  { id: 'tags', labelKey: 'sx.settings.tab.tags', icon: 'tags' },
-  { id: 'warnings', labelKey: 'sx.settings.tab.warnings', icon: 'warnings' },
-  { id: 'backup', labelKey: 'sx.settings.tab.backup', icon: 'backup' },
-  { id: 'webhooks', labelKey: 'sx.settings.tab.webhooks', icon: 'webhooks' },
-  { id: 'apikeys', labelKey: 'sx.settings.tab.apikeys', icon: 'apikeys' },
-  { id: 'plugins', labelKey: 'sx.settings.tab.plugins', icon: 'plugins' },
-  { id: 'audit', labelKey: 'sx.settings.tab.audit', icon: 'audit' },
-  { id: 'help', labelKey: 'sx.settings.tab.help', icon: 'help' },
-] as const;
 
 export default function SettingsPage() {
   const t = useT();
@@ -114,7 +87,6 @@ export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState('general');
   const [guildName, setGuildName] = useState('');
   const [myGuilds, setMyGuilds] = useState<{ id: string; name: string }[]>([]);
-  const [premiumTier, setPremiumTier] = useState<string>('free');
   const [gateEnabled, setGateEnabled] = useState(false);
   const [backupStatus, setBackupStatus] = useState('');
   const [embedPreview, setEmbedPreview] = useState<any>({});
@@ -130,17 +102,30 @@ export default function SettingsPage() {
 
   useEffect(() => { fetchData(); }, [guildId]);
   useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get('tab');
+    if (wanted && TABS.some((tab) => tab.id === wanted)) setActiveTab(wanted);
+  }, []);
+
+  const allowedSections: string[] | null = settings?._access?.sections || null;
+  const visibleTabs = allowedSections
+    ? TABS.filter((tab) => allowedSections.includes(tab.id) || (tab.id === 'extras' && allowedSections.includes('modmail')))
+    : TABS;
+  useEffect(() => {
+    if (allowedSections && visibleTabs.length > 0 && !visibleTabs.some((tab) => tab.id === activeTab)) {
+      setActiveTab(visibleTabs[0].id);
+    }
+  }, [allowedSections?.join(','), activeTab]);
+  useEffect(() => {
     fetch('/api/gate').then(r => r.json()).then(d => setGateEnabled(!!d?.enabled)).catch((error: unknown) => console.debug('page: suppressed error', error));
   }, []);
 
   const fetchData = async () => {
     try {
-      const [settingsRes, channelsRes, rolesRes, guildRes, premiumRes] = await Promise.all([
-        fetch(`/api/guilds/${guildId}/settings`),
-        fetch(`/api/guilds/${guildId}/channels`),
-        fetch(`/api/guilds/${guildId}/roles`),
-        fetch('/api/me/guilds', { cache: 'no-store' }),
-        fetch(`/api/guilds/${guildId}/premium`).catch(() => null)
+      const [settingsRes, channelsRes, rolesRes, guildRes] = await Promise.all([
+        fetch(`/api/guilds/${guildId}/settings`, { cache: 'no-store' }),
+        fetch(`/api/guilds/${guildId}/channels`, { cache: 'no-store' }),
+        fetch(`/api/guilds/${guildId}/roles`, { cache: 'no-store' }),
+        fetch('/api/me/guilds', { cache: 'no-store' })
       ]);
       if (settingsRes.ok) setSettings(await settingsRes.json());
       if (channelsRes.ok) setChannels(await channelsRes.json());
@@ -155,10 +140,6 @@ export default function SettingsPage() {
         setMyGuilds(all.filter((g: any) => g.hasBot).map((g: any) => ({ id: g.id, name: g.name })));
       }
 
-      if (premiumRes?.ok) {
-        const p = await premiumRes.json();
-        setPremiumTier(p.tier || 'free');
-      }
     } catch (err) { console.error('Error:', err); }
     finally { setLoading(false); }
   };
@@ -170,7 +151,8 @@ export default function SettingsPage() {
       const res = await fetch(`/api/guilds/${guildId}/settings`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(settings)
+        // Channel scopes are saved by their own editor; the copy loaded with the page would undo them.
+        body: JSON.stringify({ ...settings, channelScopes: undefined })
       });
 
       if (!res.ok) {
@@ -256,24 +238,40 @@ export default function SettingsPage() {
         } catch (error) {
           console.debug('page: suppressed error', error);
         }
-        alert(`❌ ${msg}`);
+        alert(msg);
       }
       return res.ok;
     } catch { alert(t('sx.settings.error')); return false; }
   };
 
-  const persistSavedMessages = async (list: any[]) => {
-    const newSettings: any = { ...(settings || {}), savedMessages: list };
-    setSettings(newSettings);
+  const postPanel = async (type: string, kind: string, data: any = {}): Promise<boolean> => {
+    const saved = await fetch(`/api/guilds/${guildId}/settings`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...settings, channelScopes: undefined }),
+    }).catch(() => null);
+    if (!saved?.ok) { alert(t('sx.settings.saveError')); return false; }
+    return deployPanel(type, `panels/${kind}`, data);
+  };
+
+  // Only the changed key is sent: the whole page copy would also write back unsaved edits and an old copy of the channel scopes.
+  const patchKey = async (key: string, value: any): Promise<boolean> => {
     try {
-      await fetch(`/api/guilds/${guildId}/settings`, {
+      const res = await fetch(`/api/guilds/${guildId}/settings`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newSettings),
+        body: JSON.stringify({ [key]: value }),
       });
+      if (!res.ok) alert(t('sx.settings.saveError'));
+      return res.ok;
     } catch (error) {
-        console.debug('page: suppressed error', error);
-      }
+      console.debug('page: suppressed error', error);
+      alert(t('sx.settings.saveError'));
+      return false;
+    }
+  };
+
+  const persistSavedMessages = async (list: any[]) => {
+    setSettings((prev: any) => ({ ...(prev || {}), savedMessages: list }));
+    await patchKey('savedMessages', list);
   };
 
   const recordMessage = (sent: boolean) => {
@@ -328,17 +326,8 @@ export default function SettingsPage() {
   };
 
   const persistSavedPanels = async (list: any[]) => {
-    const newSettings: any = { ...(settings || {}), savedReactionRoles: list };
-    setSettings(newSettings);
-    try {
-      await fetch(`/api/guilds/${guildId}/settings`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newSettings),
-      });
-    } catch (error) {
-        console.debug('page: suppressed error', error);
-      }
+    setSettings((prev: any) => ({ ...(prev || {}), savedReactionRoles: list }));
+    await patchKey('savedReactionRoles', list);
   };
 
   const panelSnapshot = () => {
@@ -370,7 +359,7 @@ export default function SettingsPage() {
       });
       const data = await res.json().catch(() => ({} as any));
       if (!res.ok) {
-        alert(`❌ ${data?.error || t('sx.settings.sendError')}`);
+        alert(data?.error || t('sx.settings.sendError'));
         return { ok: false };
       }
       return { ok: true, messageId: data.messageId, channelId: data.channelId };
@@ -468,19 +457,19 @@ export default function SettingsPage() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', backgroundColor: '#14120F', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ width: '48px', height: '48px', border: '4px solid #14707A', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
+      <div style={{ minHeight: '100vh', backgroundColor: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ width: '48px', height: '48px', border: '4px solid var(--accent)', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
       </div>
     );
   }
 
-  const inputStyle = { backgroundColor: '#1B1815', border: '1px solid #3A332A', borderRadius: '8px', padding: '10px 12px', color: '#EDE6D8', width: '100%', transition: 'border-color 0.2s, box-shadow 0.2s' };
-  const labelStyle = { display: 'block', color: '#EDE6D8', marginBottom: '6px', fontSize: '13px', fontWeight: '500' as const };
-  const cardStyle = { backgroundColor: '#221E19', borderRadius: '12px', padding: '20px', border: '1px solid #3A332A', marginBottom: '16px', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.25)' };
-  const btnPrimary = { padding: '10px 20px', backgroundColor: '#14707A', color: 'white', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' };
-  const btnSuccess = { ...btnPrimary, backgroundColor: '#7FA05B', color: '#1B1815' };
-  const btnDanger = { padding: '8px 12px', backgroundColor: '#D06450', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' };
-  const btnSecondary = { padding: '8px 16px', backgroundColor: '#3A332A', color: '#EDE6D8', border: 'none', borderRadius: '4px', cursor: 'pointer' };
+  const inputStyle = { backgroundColor: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 8, padding: '11px 14px', color: 'var(--text)', width: '100%', transition: 'border-color 0.2s, box-shadow 0.2s' };
+  const labelStyle = { display: 'block', color: 'var(--text)', marginBottom: '6px', fontSize: '14px', fontWeight: '500' as const };
+  const cardStyle = { backgroundColor: 'var(--surface)', borderRadius: 10, padding: '24px', border: '1px solid var(--border)', marginBottom: '20px' };
+  const btnPrimary = { padding: '11px 22px', backgroundColor: 'var(--accent)', color: 'white', border: '1px solid var(--accent)', borderRadius: 8, fontWeight: '600', cursor: 'pointer' };
+  const btnSuccess = btnPrimary;
+  const btnDanger = { padding: '8px 14px', backgroundColor: 'var(--danger-solid)', color: 'white', border: '1px solid var(--danger-solid)', borderRadius: 8, cursor: 'pointer' };
+  const btnSecondary = { padding: '10px 18px', backgroundColor: 'transparent', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 8, cursor: 'pointer' };
 
   const getPath = (obj: any, path: string) => path.split('.').reduce((o: any, k) => (o == null ? o : o[k]), obj);
 
@@ -494,21 +483,21 @@ export default function SettingsPage() {
     );
   };
 
-  const embedFieldset = (prefix: string) => {
+  const embedFieldset = (prefix: string, withDescription = true) => {
     const v = (k: string) => getPath(settings, `${prefix}.${k}`) || '';
     return (
-      <div style={{ backgroundColor: '#1B1815', padding: '16px', borderRadius: '8px', display: 'grid', gap: '12px' }}>
+      <div style={{ backgroundColor: 'var(--bg)', padding: '16px', borderRadius: '8px', display: 'grid', gap: '12px' }}>
         <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '12px' }}>
           <div><label style={labelStyle}>{t('sx.settings.embedTitle')}</label><input type="text" value={v('title')} onChange={(e) => updateSettings(`${prefix}.title`, e.target.value)} style={inputStyle} /></div>
           <div><label style={labelStyle}>{t('sx.settings.embedColor')}</label><input type="color" value={v('color') || '#14707A'} onChange={(e) => updateSettings(`${prefix}.color`, e.target.value)} style={{ width: '100%', height: '38px', border: 'none', borderRadius: '6px' }} /></div>
         </div>
-        <div><label style={labelStyle}>{t('sx.settings.embedDescription', { vars: '{user}, {username}, {server}, {memberCount}' })}</label><textarea value={v('description')} onChange={(e) => updateSettings(`${prefix}.description`, e.target.value)} rows={3} style={inputStyle} /></div>
+        {withDescription && <div><label style={labelStyle}>{t('sx.settings.embedDescription', { vars: '{user}, {username}, {server}, {memberCount}' })}</label><MarkdownField insert={{ guildId, roles, textChannels }} value={v('description')} onChange={(next) => updateSettings(`${prefix}.description`, next)} rows={3} style={inputStyle} /></div>}
         <div><label style={labelStyle}>{t('sx.settings.embedImageUrl', { avatar: '{avatar}' })}</label><input type="text" value={v('image')} onChange={(e) => updateSettings(`${prefix}.image`, e.target.value)} style={inputStyle} placeholder="https://..." /></div>
         <div><label style={labelStyle}>{t('sx.settings.embedThumbnailUrl', { avatar: '{avatar}' })}</label><input type="text" value={v('thumbnail')} onChange={(e) => updateSettings(`${prefix}.thumbnail`, e.target.value)} style={inputStyle} placeholder="{avatar}" /></div>
         <div><label style={labelStyle}>{t('sx.settings.embedFooter')}</label><input type="text" value={v('footer')} onChange={(e) => updateSettings(`${prefix}.footer`, e.target.value)} style={inputStyle} /></div>
         <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
-          <input type="checkbox" checked={!!getPath(settings, `${prefix}.timestamp`)} onChange={() => updateSettings(`${prefix}.timestamp`, !getPath(settings, `${prefix}.timestamp`))} style={{ accentColor: '#14707A' }} />
-          <span style={{ color: '#EDE6D8' }}>{t('sx.settings.addTimestamp')}</span>
+          <input type="checkbox" checked={!!getPath(settings, `${prefix}.timestamp`)} onChange={() => updateSettings(`${prefix}.timestamp`, !getPath(settings, `${prefix}.timestamp`))} style={{ accentColor: 'var(--accent)' }} />
+          <span style={{ color: 'var(--text)' }}>{t('sx.settings.addTimestamp')}</span>
         </label>
       </div>
     );
@@ -613,7 +602,7 @@ export default function SettingsPage() {
     msgTypeSwitch,
     myGuilds,
     persistSavedMessages,
-    premiumTier,
+    postPanel,
     recordMessage,
     removeStickyEntry,
     resendSaved,
@@ -642,7 +631,6 @@ export default function SettingsPage() {
     setGuildName,
     setLoading,
     setMyGuilds,
-    setPremiumTier,
     setRoles,
     setSaving,
     setSettings,
@@ -659,67 +647,29 @@ export default function SettingsPage() {
     welcomeCardBgRef,
   };
 
-  return (
-    <div className="vd-shell" style={{ minHeight: '100vh', backgroundColor: '#14120F', display: 'flex' }}>
-      <aside className="vd-sidebar" style={{ width: '220px', backgroundColor: '#1B1815', borderRight: '1px solid #3A332A', padding: '12px', flexShrink: 0, overflowY: 'auto', maxHeight: '100vh' }}>
-        <Link href="/dashboard" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px', textDecoration: 'none', color: '#948C7C', fontSize: '13px', padding: '8px' }}>
-          {t('sx.settings.back')}
-        </Link>
-        <div style={{ marginBottom: '16px', padding: '0 8px' }}>
-          <div style={{ color: '#948C7C', fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '6px' }}>{brand.name}</div>
-          {myGuilds.length > 1 ? (
-            <select
-              value={guildId}
-              onChange={(e) => { if (e.target.value !== guildId) window.location.href = `/dashboard/${e.target.value}/settings`; }}
-              style={{ width: '100%', backgroundColor: '#14120F', border: '1px solid #3A332A', color: 'white', borderRadius: '6px', padding: '7px 8px', fontSize: '13px', fontWeight: 600 }}
-            >
-              {myGuilds.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
-            </select>
-          ) : (
-            <h2 style={{ color: 'white', fontWeight: '600', fontSize: '14px' }}>{guildName || t('sx.settings.server')}</h2>
-          )}
-          {premiumTier !== 'free' && (
-            <span style={{ display: 'inline-block', marginTop: '8px', fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px', color: '#14120F', backgroundColor: premiumTier === 'pro' ? '#D9A441' : '#B0567E', borderRadius: '999px', padding: '2px 10px' }}>
-              {premiumTier}
-            </span>
-          )}
-        </div>
-        <nav style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-          {TABS.map(tab => (
-            <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-              style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 10px', borderRadius: '4px', border: 'none', cursor: 'pointer', fontSize: '11px', textAlign: 'left',
-                backgroundColor: activeTab === tab.id ? '#14707A' : 'transparent',
-                color: activeTab === tab.id ? 'white' : '#948C7C'
-              }}>
-              <Icon name={tab.icon} size={15} /><span>{t(tab.labelKey)}</span>
-            </button>
-          ))}
-        </nav>
-        {gateEnabled && (
-          <button
-            onClick={async () => {
-              try {
-                await fetch('/api/gate', { method: 'DELETE' });
-              } catch (error) {
-                console.debug('page: suppressed error', error);
-              }
-              window.location.href = '/gate';
-            }}
-            style={{ marginTop: '12px', width: '100%', background: 'none', border: '1px solid #3A332A', color: '#948C7C', borderRadius: '4px', padding: '8px', fontSize: '11px', cursor: 'pointer' }}
-          >{t('sx.settings.lockDashboard')}</button>
-        )}
-      </aside>
+  const current = TABS.find((tab) => tab.id === activeTab);
+  const currentColor = GROUPS.find((g) => g.ids.includes(activeTab))?.color || 'var(--link)';
 
-      <main className="vd-main" style={{ flex: 1, padding: '20px', overflow: 'auto', maxHeight: '100vh' }}>
-        <div className="vd-content" style={{ maxWidth: '900px', margin: '0 auto' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-            <h1 style={{ color: 'white', fontSize: '20px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Icon name={(TABS.find(t => t.id === activeTab)?.icon) || 'settings'} size={20} /> {(() => { const cur = TABS.find(tb => tb.id === activeTab); return cur ? t(cur.labelKey) : ''; })()}
+  return (
+    <DashShell
+      guildId={guildId}
+      activeTab={activeTab}
+      onTab={setActiveTab}
+      allowed={allowedSections}
+      guildName={guildName}
+      guilds={myGuilds}
+      gateEnabled={gateEnabled}
+    >
+        <div className="ds-page vorqul-ds-page">
+          <div className="ds-page-head vorqul-ds-page-head">
+            <h1>
+              <span className="ds-dot vorqul-ds-dot" style={{ ['--c' as string]: currentColor, width: 40, height: 40 }}><Icon name={current?.icon || 'settings'} size={20} /></span>
+              {current ? t(current.labelKey) : ''}
             </h1>
             <div style={{ display: 'flex', gap: '8px' }}>
-              <button onClick={fetchData} style={btnSecondary}>{t('sx.settings.refresh')}</button>
-              <button onClick={saveSettings} disabled={saving} style={btnSuccess}>
-                {saving ? '⏳' : '💾'} {t('sx.settings.save')}
+              <button onClick={fetchData} style={{ ...btnSecondary, display: 'inline-flex', alignItems: 'center', gap: 8 }}><Icon name="refresh" size={16} /> {t('sx.settings.refresh')}</button>
+              <button onClick={saveSettings} disabled={saving} style={{ ...btnSuccess, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <Icon name="save" size={16} /> {t('sx.settings.save')}
               </button>
             </div>
           </div>
@@ -764,7 +714,12 @@ export default function SettingsPage() {
 
           {activeTab === 'tickets' && settings && <TicketsTab ctx={ctx} />}
 
+          {activeTab === 'orders' && settings && <OrdersTab ctx={ctx} />}
+
           {activeTab === 'appeals' && settings && <AppealsTab ctx={ctx} />}
+          {activeTab === 'security' && settings && <SecurityTab ctx={ctx} />}
+          {activeTab === 'servertools' && settings && <ServerToolsTab ctx={ctx} />}
+          {activeTab === 'tracking' && settings && <TrackingTab ctx={ctx} />}
 
           {activeTab === 'applications' && settings && <ApplicationsTab ctx={ctx} />}
 
@@ -773,12 +728,15 @@ export default function SettingsPage() {
           {activeTab === 'reactionroles' && settings && <ReactionrolesTab ctx={ctx} />}
 
           {activeTab === 'tempchannels' && settings && <TempchannelsTab ctx={ctx} />}
+          {activeTab === 'channelstats' && settings && <ChannelStatsTab ctx={ctx} />}
 
           {activeTab === 'verification' && settings && <VerificationTab ctx={ctx} />}
 
           {activeTab === 'starboard' && settings && <StarboardTab ctx={ctx} />}
 
           {activeTab === 'games' && settings && <GamesTab ctx={ctx} />}
+          {activeTab === 'teams' && settings && <TeamsTab ctx={ctx} />}
+          {activeTab === 'polls' && <PollsTab ctx={ctx} />}
 
           {activeTab === 'crypto' && settings && <CryptoTab ctx={ctx} />}
 
@@ -794,14 +752,16 @@ export default function SettingsPage() {
 
           {activeTab === 'tags' && settings && <TagsTab ctx={ctx} />}
 
+          {activeTab === 'texts' && settings && <TextsTab ctx={ctx} />}
+
           {activeTab === 'warnings' && settings && <WarningsTab ctx={ctx} />}
 
           {activeTab === 'backup' && <BackupTab ctx={ctx} />}
 
           {activeTab === 'help' && <HelpTab ctx={ctx} />}
 
+          {activeTab === 'extras' && settings && <ExtrasTab ctx={ctx} />}
         </div>
-      </main>
-    </div>
+    </DashShell>
   );
 }

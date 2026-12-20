@@ -1,12 +1,18 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import ms from 'ms';
-import { PermissionFlagsBits, PermissionsBitField } from 'discord.js';
+import { GuildMember, PermissionFlagsBits, PermissionsBitField } from 'discord.js';
 
 const DANGEROUS_ROLE_PERMISSIONS: Record<string, bigint> = {
   Administrator: PermissionFlagsBits.Administrator,
@@ -27,6 +33,55 @@ export function getDangerousRolePermissions(permissions: PermissionsBitField | b
   return Object.entries(DANGEROUS_ROLE_PERMISSIONS)
     .filter(([, flag]) => bits.has(flag))
     .map(([name]) => name);
+}
+
+/** Why this member may not offer `role` as a self-assignable role (above the bot or above their own top role), or null. */
+export function roleHierarchyProblem(
+  guild: { ownerId: string; members: { me: { roles: { highest: { position: number } } } | null } },
+  member: { id: string; roles: unknown } | null,
+  role: { position: number }
+): string | null {
+  const me = guild.members.me;
+  if (me && role.position >= me.roles.highest.position) return 'That role is above my highest role, so I cannot assign it.';
+  const top = (member?.roles as any)?.highest?.position;
+  if (member && member.id !== guild.ownerId && typeof top === 'number' && role.position >= top) {
+    return 'That role is not below your highest role.';
+  }
+  return null;
+}
+
+/**
+ * For roles the bot hands out on its own. Dashboard delegates can pick those roles,
+ * so one with moderator or admin rights would let them promote themselves.
+ */
+/** Gives the reward roles earned at `level` and removes the others unless rewards stack. */
+export async function syncLevelRoles(
+  member: GuildMember,
+  config: { roleRewards: { level: number; roleId: string }[]; stackRoles: boolean },
+  level: number
+): Promise<void> {
+  const earned = config.roleRewards.filter((reward) => reward.level <= level);
+  if (earned.length === 0) return;
+
+  const keep = config.stackRoles ? earned : [earned[earned.length - 1]];
+  const keepIds = new Set(keep.map((reward) => reward.roleId));
+
+  for (const reward of keep) {
+    if (!member.roles.cache.has(reward.roleId)) await addSafeRole(member, reward.roleId);
+  }
+  if (config.stackRoles) return;
+  for (const reward of config.roleRewards) {
+    if (!keepIds.has(reward.roleId) && member.roles.cache.has(reward.roleId)) await member.roles.remove(reward.roleId);
+  }
+}
+
+export async function addSafeRole(member: GuildMember, roleId: string, reason?: string): Promise<void> {
+  const role = member.guild?.roles.cache.get(roleId);
+  const dangerous = role?.permissions ? getDangerousRolePermissions(role.permissions) : [];
+  if (dangerous.length > 0) {
+    throw new Error(`Refusing to auto-assign role ${role!.name}: it has ${dangerous.join(', ')}`);
+  }
+  await member.roles.add(roleId, reason);
 }
 
 export function parseTime(input: string): number | null {

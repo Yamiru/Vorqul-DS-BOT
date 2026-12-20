@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   Client,
   MessageReaction,
@@ -15,7 +21,8 @@ import {
 } from 'discord.js';
 import { getDatabase } from '../../utils/database.js';
 import { logger } from '../../utils/logger.js';
-import { getDangerousRolePermissions } from '../../utils/helpers.js';
+import { addSafeRole, getDangerousRolePermissions } from '../../utils/helpers.js';
+import { GuildSettings } from '../../utils/models.js';
 
 function emojiMatches(stored: string, reaction: MessageReaction | PartialMessageReaction): boolean {
   const s = (stored || '').trim();
@@ -25,6 +32,19 @@ function emojiMatches(stored: string, reaction: MessageReaction | PartialMessage
   if (custom) return reaction.emoji.id === custom[1];
   if (/^\d+$/.test(s)) return reaction.emoji.id === s;
   return reaction.emoji.name === s;
+}
+
+async function verifyByReaction(reaction: MessageReaction | PartialMessageReaction, userId: string): Promise<boolean> {
+  const guild = reaction.message.guild;
+  if (!guild) return false;
+  const settings: any = await GuildSettings.findOne({ guildId: guild.id });
+  const v = settings?.verification;
+  if (!v?.enabled || v.type !== 'reaction' || !v.messageId || v.messageId !== reaction.message.id) return false;
+  if (!v.roleId || reaction.emoji.name !== String.fromCodePoint(0x2705)) return true;
+
+  const member = await guild.members.fetch(userId);
+  if (!member.roles.cache.has(v.roleId)) await addSafeRole(member, v.roleId);
+  return true;
 }
 
 export default function registerReactionRoles(client: Client): void {
@@ -39,6 +59,8 @@ export default function registerReactionRoles(client: Client): void {
       if (reaction.partial) reaction = await reaction.fetch();
       const guild = reaction.message.guild;
       if (!guild) return;
+
+      if (adding && await verifyByReaction(reaction, user.id)) return;
 
       const db = getDatabase();
       const rows = await db.find('reaction_roles_config', {

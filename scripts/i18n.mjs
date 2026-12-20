@@ -1,11 +1,17 @@
 #!/usr/bin/env node
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -71,9 +77,22 @@ function placeholders(text) {
   return [...String(text).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 }
 
+// Invisible or direction-changing characters (zero-width, bidi, tag characters, soft hyphen, BOM).
+// They never belong in a UI string and are the usual way hidden text or a "Trojan Source" slips in.
+const HIDDEN = /[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF\u{E0000}-\u{E007F}]/u;
+
+// Real links only: placeholder examples like https://…/image.png are translated on purpose.
+function links(text) {
+  return [...String(text).matchAll(/https?:\/\/[^\s)…]+/g)].map((m) => m[0]).sort();
+}
+
 function problems() {
   const base = flatten(read(SOURCE));
   const found = [];
+
+  for (const [key, value] of Object.entries(base)) {
+    if (HIDDEN.test(value)) found.push({ code: SOURCE, key, kind: 'hidden-char' });
+  }
 
   for (const code of codes()) {
     if (code === SOURCE) continue;
@@ -91,6 +110,16 @@ function problems() {
       }
       if (value.startsWith(TODO)) {
         found.push({ code, key, kind: 'untranslated' });
+        continue;
+      }
+      if (HIDDEN.test(value)) {
+        found.push({ code, key, kind: 'hidden-char' });
+        continue;
+      }
+      const wantLinks = links(base[key]).join(' ');
+      const gotLinks = links(value).join(' ');
+      if (wantLinks !== gotLinks) {
+        found.push({ code, key, kind: 'link', detail: `expected ${wantLinks || 'none'} got ${gotLinks || 'none'}` });
         continue;
       }
       const want = placeholders(base[key]).join(',');

@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { Client, Message, Collection, EmbedBuilder } from 'discord.js';
 import { GuildSettings } from '../../utils/models.js';
 import { logger } from '../../utils/logger.js';
@@ -12,7 +18,7 @@ import { i18n } from '../../utils/i18n.js';
 import { EmbedHelper } from '../../utils/embedHelper.js';
 import { commandAllowed } from '../modules/channelGuard.js';
 import { featureAllowed } from '../modules/channelGuard.js';
-import { COMMAND_TO_GAME, isGameEnabled, resolveGameScopeFeature, getGame } from '../../utils/gameRegistry.js';
+import { COMMAND_TO_GAME, isGameEnabled, resolveGameScopeFeature } from '../../utils/gameRegistry.js';
 import { resolveGroupedCommand } from '../modules/commandGroup.js';
 import { isEnvOwner } from '../../shared/ownerCheck.js';
 import {
@@ -21,7 +27,7 @@ import {
   argumentErrorEmbed,
   usageHint,
   PrefixArgumentError,
-  PrefixUnsupportedError,
+  PrefixUnsupportedError
 } from '../modules/prefixBridge.js';
 import type { Command } from '../types.js';
 import { suppress } from '../../utils/suppress.js';
@@ -34,12 +40,7 @@ export function resolvePrefix(settings: any): string {
   return DEFAULT_PREFIX;
 }
 
-function resolveCommand(
-  client: Client,
-  name: string,
-  settings: any,
-  tokens: string[]
-): Command | undefined {
+function resolveCommand(client: Client, name: string, settings: any, tokens: string[]): Command | undefined {
   const direct = client.commands.get(name);
   if (direct) return direct;
 
@@ -103,29 +104,29 @@ export default function prefixCommandHandler(client: Client) {
       if (!command) return;
 
       const guildId = message.guild.id;
+      let cooldownSeconds = command.cooldown;
 
       if (command.ownerOnly && !isEnvOwner(message.author.id)) {
         await message.reply({
-          embeds: [EmbedHelper.error('Chyba', i18n.t('common.ownerOnly', guildId))],
+          embeds: [EmbedHelper.error('Error', i18n.t('common.ownerOnly', guildId))]
         });
         return;
       }
 
       if (settings && !commandAllowed(settings, command.data.name, command.category, message.channel)) {
         await message.reply({
-          embeds: [EmbedHelper.error('Nesprávny kanál', i18n.t('common.wrongChannel', guildId))],
+          embeds: [EmbedHelper.error('Wrong channel', i18n.t('common.wrongChannel', guildId))]
         });
         return;
       }
 
       const gameKey = settings ? COMMAND_TO_GAME[command.data.name] : undefined;
       if (settings && gameKey) {
+        const ownCooldown = (settings as any).games?.[gameKey]?.cooldown;
+        if (typeof ownCooldown === 'number') cooldownSeconds = ownCooldown;
         if (!isGameEnabled(settings, gameKey)) {
           await message.reply({
-            embeds: [EmbedHelper.error(
-              'Hra je vypnutá',
-              `**${getGame(gameKey)?.label || gameKey}** je na tomto serveri vypnutá.`
-            )],
+            embeds: [EmbedHelper.error('Game turned off', `**/${command.data.name}** is turned off on this server.`)]
           });
           return;
         }
@@ -133,7 +134,7 @@ export default function prefixCommandHandler(client: Client) {
         const scopeFeature = resolveGameScopeFeature(settings, gameKey);
         if (!featureAllowed(settings, scopeFeature, message.channel)) {
           await message.reply({
-            embeds: [EmbedHelper.error('Nesprávny kanál', i18n.t('common.wrongChannel', guildId))],
+            embeds: [EmbedHelper.error('Wrong channel', i18n.t('common.wrongChannel', guildId))]
           });
           return;
         }
@@ -141,7 +142,15 @@ export default function prefixCommandHandler(client: Client) {
 
       if (command.permissions && !message.member?.permissions.has(command.permissions)) {
         await message.reply({
-          embeds: [EmbedHelper.error('Chyba', i18n.t('common.noPermission', guildId))],
+          embeds: [EmbedHelper.error('Error', i18n.t('common.noPermission', guildId))]
+        });
+        return;
+      }
+
+      const rawDefaultPerms = (command.data as any)?.toJSON?.()?.default_member_permissions;
+      if (rawDefaultPerms && !message.member?.permissions.has(BigInt(rawDefaultPerms))) {
+        await message.reply({
+          embeds: [EmbedHelper.error('Error', i18n.t('common.noPermission', guildId))]
         });
         return;
       }
@@ -150,37 +159,33 @@ export default function prefixCommandHandler(client: Client) {
         const me = message.guild.members.me;
         if (!me || !me.permissions.has(command.botPermissions)) {
           await message.reply({
-            embeds: [EmbedHelper.error('Chyba', i18n.t('common.botNoPermission', guildId))],
+            embeds: [EmbedHelper.error('Error', i18n.t('common.botNoPermission', guildId))]
           });
           return;
         }
       }
 
-      if (command.cooldown) {
+      if (cooldownSeconds) {
         if (!client.cooldowns.has(command.data.name)) {
           client.cooldowns.set(command.data.name, new Collection());
         }
         const timestamps = client.cooldowns.get(command.data.name)!;
-        const cooldownMs = command.cooldown * 1000;
+        const cooldownMs = cooldownSeconds * 1000;
         const now = Date.now();
-        const previous = timestamps.get(message.author.id);
+        const cooldownKey = `${message.guildId ?? 'dm'}:${message.author.id}`;
+        const previous = timestamps.get(cooldownKey);
 
         if (previous && now < previous + cooldownMs) {
           const timeLeft = ((previous + cooldownMs - now) / 1000).toFixed(1);
           const reply = await message.reply({
-            embeds: [
-              EmbedHelper.warning(
-                'Cooldown',
-                i18n.t('common.cooldown', guildId, { time: `${timeLeft}s` })
-              ),
-            ],
+            embeds: [EmbedHelper.warning('Cooldown', i18n.t('common.cooldown', guildId, { time: `${timeLeft}s` }))]
           });
           setTimeout(() => reply.delete().catch(suppress('prefixCommands')), 5000);
           return;
         }
 
-        timestamps.set(message.author.id, now);
-        setTimeout(() => timestamps.delete(message.author.id), cooldownMs);
+        timestamps.set(cooldownKey, now);
+        setTimeout(() => timestamps.delete(cooldownKey), cooldownMs);
       }
 
       const interaction = buildPrefixInteraction(client, message, command, tokens);
@@ -192,27 +197,33 @@ export default function prefixCommandHandler(client: Client) {
         const name = tokenize(message.content.slice(prefix.length))[0]?.toLowerCase();
         const command = name ? client.commands.get(name) : undefined;
 
-        await message.reply({
-          embeds: [
-            command
-              ? argumentErrorEmbed(error, command, prefix)
-              : new EmbedBuilder().setColor(0xed4245).setDescription(error.message),
-          ],
-        }).catch(suppress('prefixCommands'));
+        await message
+          .reply({
+            embeds: [
+              command
+                ? argumentErrorEmbed(error, command, prefix)
+                : new EmbedBuilder().setColor(0xed4245).setDescription(error.message)
+            ]
+          })
+          .catch(suppress('prefixCommands'));
         return;
       }
 
       if (error instanceof PrefixUnsupportedError) {
-        await message.reply({
-          embeds: [EmbedHelper.warning('Nedostupné cez prefix', error.message)],
-        }).catch(suppress('prefixCommands'));
+        await message
+          .reply({
+            embeds: [EmbedHelper.warning('Not available with the prefix', error.message)]
+          })
+          .catch(suppress('prefixCommands'));
         return;
       }
 
       logger.error('Error in prefix command handler:', error as Error);
-      await message.reply({
-        embeds: [EmbedHelper.error('Chyba', 'Príkaz sa nepodarilo vykonať.')],
-      }).catch(suppress('prefixCommands'));
+      await message
+        .reply({
+          embeds: [EmbedHelper.error('Error', 'The command could not be run.')]
+        })
+        .catch(suppress('prefixCommands'));
     }
   });
 

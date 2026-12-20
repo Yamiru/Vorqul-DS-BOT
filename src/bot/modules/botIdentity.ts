@@ -1,10 +1,16 @@
 /*!
- * Vorqul DS BOT - Per-Guild Identity
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Vorqul DS BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { Client, Guild } from 'discord.js';
 import { getBotNickname } from '../../utils/guildCache.js';
 import { logger } from '../../utils/logger.js';
@@ -22,12 +28,12 @@ export function validateNickname(nickname: string): { valid: boolean; error?: st
   const trimmed = nickname.trim();
 
   if (trimmed.length === 0) {
-    return { valid: false, error: 'Prezývka nemôže byť prázdna. Na zrušenie použi „reset".' };
+    return { valid: false, error: 'The nickname cannot be empty. Use "reset" to remove it.' };
   }
   if (trimmed.length > MAX_NICKNAME_LENGTH) {
     return {
       valid: false,
-      error: `Prezývka môže mať najviac ${MAX_NICKNAME_LENGTH} znakov (zadal si ${trimmed.length}).`,
+      error: `The nickname can be at most ${MAX_NICKNAME_LENGTH} characters (you gave ${trimmed.length}).`,
     };
   }
   return { valid: true };
@@ -38,22 +44,22 @@ export async function applyNickname(
   nickname: string | null
 ): Promise<NicknameResult> {
   const me = guild.members.me;
-  if (!me) return { ok: false, reason: 'Bot nie je členom tohto servera.' };
+  if (!me) return { ok: false, reason: 'The bot is not a member of this server.' };
 
   const current = me.nickname ?? null;
   if (current === nickname) return { ok: true, applied: nickname };
 
   try {
-    await me.setNickname(nickname, 'Nastavenie mena bota pre tento server');
+    await me.setNickname(nickname, 'Bot name for this server');
     return { ok: true, applied: nickname };
   } catch (error: any) {
     if (error?.code === 50013) {
       return {
         ok: false,
-        reason: 'Chýba mi oprávnenie „Zmeniť prezývku" (Change Nickname) na tomto serveri.',
+        reason: 'I am missing the Change Nickname permission on this server.',
       };
     }
-    return { ok: false, reason: 'Prezývku sa nepodarilo zmeniť.' };
+    return { ok: false, reason: 'The nickname could not be changed.' };
   }
 }
 
@@ -73,8 +79,8 @@ export async function syncGuildNickname(guild: Guild): Promise<void> {
 
   logger.info(
     desired
-      ? `[${guild.name}] Meno bota nastavené na "${desired}"`
-      : `[${guild.name}] Meno bota vrátené na globálne`
+      ? `[${guild.name}] Bot name set to "${desired}"`
+      : `[${guild.name}] Bot name reset to the global one`
   );
 }
 

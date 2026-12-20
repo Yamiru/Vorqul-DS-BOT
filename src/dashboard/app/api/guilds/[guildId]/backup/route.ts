@@ -1,14 +1,21 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 import { requireGuildManager } from '@/lib/guildAuth';
+import { rateLimit, clientIp } from '@/lib/rateLimit';
 import { logAudit } from '@/lib/audit';
 import { getDashboardSettings } from '@/lib/guildSettings';
 
@@ -30,6 +37,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ guil
   const params = await props.params;
   const __auth = await requireGuildManager(params.guildId);
   if (!__auth.ok) return __auth.response!;
+
+  // A backup walks every text channel, so it is slow and must not be started in a loop.
+  if (!/^\d{5,25}$/.test(params.guildId)) return NextResponse.json({ error: 'Invalid guild id' }, { status: 400 });
+  if (!rateLimit(`backup-create:${params.guildId}`, 3, 10 * 60_000) || !rateLimit(`backup-create:${clientIp(request)}`, 5, 10 * 60_000)) {
+    return NextResponse.json({ error: 'Too many backups, try again in a few minutes.' }, { status: 429 });
+  }
 
   try {
     const { guildId } = params;

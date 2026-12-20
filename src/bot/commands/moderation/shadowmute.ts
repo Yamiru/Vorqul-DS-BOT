@@ -1,14 +1,21 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
   PermissionFlagsBits,
+  GuildMember,
   MessageFlags
 } from 'discord.js';
 import { EmbedHelper } from '../../../utils/embedHelper.js';
@@ -29,6 +36,23 @@ const command: Command = {
 
   execute: async (interaction: ChatInputCommandInteraction) => {
     const target = interaction.options.getUser('user', true);
+    const targetMember = interaction.options.getMember('user') as GuildMember | null;
+    const moderator = interaction.member as GuildMember;
+    const guild = interaction.guild!;
+
+    const blocked =
+      target.id === moderator.id ||
+      target.bot ||
+      target.id === guild.ownerId ||
+      (targetMember !== null && guild.ownerId !== moderator.id && targetMember.roles.highest.position >= moderator.roles.highest.position);
+    if (blocked) {
+      await interaction.reply({
+        embeds: [EmbedHelper.error('Error', 'You cannot shadow-mute this member.')],
+        flags: MessageFlags.Ephemeral
+      });
+      return;
+    }
+
     await ShadowMute.add({ guildId: interaction.guildId!, userId: target.id, moderatorId: interaction.user.id });
     await interaction.reply({
       embeds: [EmbedHelper.warning(`🔇 ${target.tag} shadow-muted`, 'Their new messages will be removed silently. Use `/unshadowmute` to undo.')],

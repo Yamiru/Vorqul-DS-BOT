@@ -1,24 +1,39 @@
 'use client';
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import type { SettingsTabProps } from './types';
+import EmojiPicker from '../../../../components/EmojiPicker';
+import MessageDesigner from '../../../../components/MessageDesigner';
+import { panelBase } from '../../../../../lib/panelBase';
 import { useT } from '../../../../components/LanguageProvider';
+import { moduleEnabled } from '../../../../../lib/channelScope';
 
 export default function SuggestionsTab({ ctx }: SettingsTabProps) {
   const t = useT();
-  const { cardStyle, inputStyle, labelStyle, settings, textChannels, updateSettings } = ctx;
+  const { btnPrimary, cardStyle, inputStyle, labelStyle, postPanel, settings, textChannels, updateSettings , guildId } = ctx;
+  const isOn = Boolean(settings.suggestions?.enabled) && moduleEnabled(settings.modules?.suggestions, true);
+  const toggle = () => {
+    updateSettings('suggestions.enabled', !isOn);
+    updateSettings('modules.suggestions.enabled', !isOn);
+  };
 
   return (
     <>
             <div style={cardStyle}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                <h3 style={{ color: 'white', fontWeight: '600' }}>{t('tabsB.suggestions.title')}</h3>
-                <input type="checkbox" checked={settings.suggestions?.enabled || false} onChange={() => updateSettings('suggestions.enabled', !settings.suggestions?.enabled)} style={{ accentColor: '#14707A', width: '20px', height: '20px' }} />
+                <h3 style={{ color: 'var(--text)', fontWeight: '600' }}>{t('tabsB.suggestions.title')}</h3>
+                <input type="checkbox" checked={isOn} onChange={toggle} style={{ accentColor: 'var(--accent)', width: '20px', height: '20px' }} />
               </div>
               <div style={{ display: 'grid', gap: '12px' }}>
                 <div><label style={labelStyle}>{t('tabsB.suggestions.channel')}</label>
@@ -28,17 +43,21 @@ export default function SuggestionsTab({ ctx }: SettingsTabProps) {
                   </select>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                  <div><label style={labelStyle}>{t('tabsB.suggestions.upvote')}</label><input type="text" value={settings.suggestions?.upvoteEmoji || '👍'} onChange={(e) => updateSettings('suggestions.upvoteEmoji', e.target.value)} style={{ ...inputStyle, width: '60px' }} /></div>
-                  <div><label style={labelStyle}>{t('tabsB.suggestions.downvote')}</label><input type="text" value={settings.suggestions?.downvoteEmoji || '👎'} onChange={(e) => updateSettings('suggestions.downvoteEmoji', e.target.value)} style={{ ...inputStyle, width: '60px' }} /></div>
+                  <div><label style={labelStyle}>{t('tabsB.suggestions.upvote')}</label><div><EmojiPicker guildId={guildId} value={settings.suggestions?.upvoteEmoji || '👍'} onChange={(v) => updateSettings('suggestions.upvoteEmoji', v)} /></div></div>
+                  <div><label style={labelStyle}>{t('tabsB.suggestions.downvote')}</label><div><EmojiPicker guildId={guildId} value={settings.suggestions?.downvoteEmoji || '👎'} onChange={(v) => updateSettings('suggestions.downvoteEmoji', v)} /></div></div>
                 </div>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
-                  <input type="checkbox" checked={settings.suggestions?.autoThread || false} onChange={() => updateSettings('suggestions.autoThread', !settings.suggestions?.autoThread)} style={{ accentColor: '#14707A' }} />
-                  <span style={{ color: '#EDE6D8' }}>{t('tabsB.suggestions.autoThread')}</span>
+                  <input type="checkbox" checked={settings.suggestions?.autoThread || false} onChange={() => updateSettings('suggestions.autoThread', !settings.suggestions?.autoThread)} style={{ accentColor: 'var(--accent)' }} />
+                  <span style={{ color: 'var(--text)' }}>{t('tabsB.suggestions.autoThread')}</span>
                 </label>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
-                  <input type="checkbox" checked={settings.suggestions?.anonymousAllowed || false} onChange={() => updateSettings('suggestions.anonymousAllowed', !settings.suggestions?.anonymousAllowed)} style={{ accentColor: '#14707A' }} />
-                  <span style={{ color: '#EDE6D8' }}>{t('tabsB.suggestions.anonymous')}</span>
+                  <input type="checkbox" checked={settings.suggestions?.anonymousAllowed || false} onChange={() => updateSettings('suggestions.anonymousAllowed', !settings.suggestions?.anonymousAllowed)} style={{ accentColor: 'var(--accent)' }} />
+                  <span style={{ color: 'var(--text)' }}>{t('tabsB.suggestions.anonymous')}</span>
                 </label>
+                <MessageDesigner ctx={ctx} path="suggestions.design" value={settings.suggestions?.design} base={panelBase('suggestions', settings)} />
+                <div>
+                  <button type="button" onClick={() => postPanel(t('tabsB.suggestions.title'), 'suggestions')} disabled={!settings.suggestions?.channel} style={btnPrimary}>{t('dash2.orders.post')}</button>
+                </div>
               </div>
             </div>
     </>

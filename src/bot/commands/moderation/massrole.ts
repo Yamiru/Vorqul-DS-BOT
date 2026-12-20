@@ -1,17 +1,25 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
   PermissionFlagsBits,
-  Role
+  Role,
+  GuildMember
 } from 'discord.js';
 import { EmbedHelper } from '../../../utils/embedHelper.js';
+import { getDangerousRolePermissions } from '../../../utils/helpers.js';
 import type { Command } from '../../types.js';
 
 const command: Command = {
@@ -69,9 +77,30 @@ const command: Command = {
       });
       return;
     }
+    if (role.id === interaction.guild!.id) {
+      await interaction.editReply({ embeds: [EmbedHelper.error('Error', '@everyone cannot be assigned or removed.')] });
+      return;
+    }
     if (role.managed) {
       await interaction.editReply({
         embeds: [EmbedHelper.error('Error', `**${role.name}** is managed by an integration and cannot be assigned manually.`)]
+      });
+      return;
+    }
+
+    const executor = interaction.member as GuildMember;
+    if (interaction.guild!.ownerId !== executor.id && role.position >= executor.roles.highest.position) {
+      await interaction.editReply({
+        embeds: [EmbedHelper.error('Error', `**${role.name}** is equal to or above your highest role, so you cannot manage it.`)]
+      });
+      return;
+    }
+
+    // Mass-granting a role with admin/moderation rights would hand them to everybody: only real administrators may.
+    if (add && getDangerousRolePermissions(role.permissions as any).length > 0
+        && !interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
+      await interaction.editReply({
+        embeds: [EmbedHelper.error('Error', `**${role.name}** has dangerous permissions, only administrators can mass-assign it.`)]
       });
       return;
     }
@@ -97,13 +126,17 @@ const command: Command = {
       }
     }
 
-    await interaction.editReply({
+    const result = {
       embeds: [
         EmbedHelper.success(
           add ? '✅ Role added' : '✅ Role removed',
           `${add ? 'Added' : 'Removed'} **${role.name}** ${add ? 'to' : 'from'} **${changed}** member(s)${skipped ? `, ${skipped} skipped` : ''}.`
         )
       ]
+    };
+    // A big server can take longer than the 15 minutes an interaction token lives: fall back to a channel message.
+    await interaction.editReply(result).catch(async () => {
+      if (interaction.channel && 'send' in interaction.channel) await interaction.channel.send(result).catch(() => {});
     });
   }
 };

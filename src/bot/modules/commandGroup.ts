@@ -1,11 +1,17 @@
 /*!
- * Vorqul DS BOT - Command Group
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Vorqul DS BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
-import { ApplicationCommandOptionType, ChatInputCommandInteraction, Collection, MessageFlags } from 'discord.js';
+
+import { ApplicationCommandOptionType, AutocompleteInteraction, ChatInputCommandInteraction, Collection, MessageFlags } from 'discord.js';
 import type { Command } from '../types.js';
 import { isCommandAllowedInChannel } from '../../utils/channelScope.js';
 import { GuildSettings } from '../../utils/models.js';
@@ -66,7 +72,7 @@ export function buildCommandGroup(options: CommandGroupOptions): Command {
       );
       if (nested.length > 0) {
         throw new Error(
-          `Príkaz ${originalName} má vlastné skupiny podpríkazov a nedá sa vnoriť pod /${name}.`
+          `Command ${originalName} has its own subcommand groups and cannot be nested under /${name}.`
         );
       }
 
@@ -86,7 +92,7 @@ export function buildCommandGroup(options: CommandGroupOptions): Command {
     }
 
     if (byKey.has(childName)) {
-      throw new Error(`/${name} má dva podpríkazy s menom ${childName}.`);
+      throw new Error(`/${name} has two subcommands named ${childName}.`);
     }
 
     byKey.set(childName, { command: child, original: originalName });
@@ -94,7 +100,7 @@ export function buildCommandGroup(options: CommandGroupOptions): Command {
   }
 
   if (jsonOptions.length > 25) {
-    throw new Error(`/${name} má ${jsonOptions.length} podpríkazov, Discord povolí najviac 25.`);
+    throw new Error(`/${name} has ${jsonOptions.length} subcommands, Discord allows at most 25.`);
   }
 
   const payload = {
@@ -114,7 +120,20 @@ export function buildCommandGroup(options: CommandGroupOptions): Command {
     data: data as unknown as Command['data'],
     category,
     guildOnly: children.every((entry) => unwrap(entry).command.guildOnly),
-
+    // Without this the autocomplete of every grouped child (/crypto price, nft, stock) never ran.
+    autocomplete: async (interaction: AutocompleteInteraction) => {
+      const key = interaction.options.getSubcommandGroup(false) || interaction.options.getSubcommand();
+      const child = byKey.get(key)?.command;
+      if (!child?.autocomplete) return;
+      const blocked =
+        (child.guildOnly && !interaction.guild) ||
+        (child.permissions && (!interaction.guild || !interaction.memberPermissions?.has(child.permissions)));
+      if (blocked) {
+        await interaction.respond([]).catch(() => {});
+        return;
+      }
+      await child.autocomplete(interaction);
+    },
     execute: async (interaction: ChatInputCommandInteraction) => {
       const groupName = interaction.options.getSubcommandGroup(false);
       const key = groupName || interaction.options.getSubcommand();
@@ -122,7 +141,7 @@ export function buildCommandGroup(options: CommandGroupOptions): Command {
 
       if (!entry) {
         await interaction.reply({
-          embeds: [EmbedHelper.error('Chyba', `Podpríkaz \`${key}\` neexistuje.`)],
+          embeds: [EmbedHelper.error('Error', `Subcommand \`${key}\` does not exist.`)],
           flags: MessageFlags.Ephemeral,
         });
         return;
@@ -133,7 +152,7 @@ export function buildCommandGroup(options: CommandGroupOptions): Command {
 
       if (child.guildOnly && !interaction.guild) {
         await interaction.reply({
-          embeds: [EmbedHelper.error('Chyba', i18n.t('common.guildOnly', guildId))],
+          embeds: [EmbedHelper.error('Error', i18n.t('common.guildOnly', guildId))],
           flags: MessageFlags.Ephemeral,
         });
         return;
@@ -141,19 +160,24 @@ export function buildCommandGroup(options: CommandGroupOptions): Command {
 
       if (child.ownerOnly && !isEnvOwner(interaction.user.id)) {
         await interaction.reply({
-          embeds: [EmbedHelper.error('Chyba', i18n.t('common.ownerOnly', guildId))],
+          embeds: [EmbedHelper.error('Error', i18n.t('common.ownerOnly', guildId))],
+          flags: MessageFlags.Ephemeral,
+        });
+        return;
+      }
+
+      if (child.permissions && !interaction.guild) {
+        await interaction.reply({
+          embeds: [EmbedHelper.error('Error', i18n.t('common.guildOnly', guildId))],
           flags: MessageFlags.Ephemeral,
         });
         return;
       }
 
       if (child.permissions && interaction.guild) {
-        const member = await interaction.guild.members
-          .fetch(interaction.user.id)
-          .catch(() => null);
-        if (!member || !member.permissions.has(child.permissions)) {
+        if (!interaction.memberPermissions?.has(child.permissions)) {
           await interaction.reply({
-            embeds: [EmbedHelper.error('Chyba', i18n.t('common.noPermission', guildId))],
+            embeds: [EmbedHelper.error('Error', i18n.t('common.noPermission', guildId))],
             flags: MessageFlags.Ephemeral,
           });
           return;
@@ -161,10 +185,9 @@ export function buildCommandGroup(options: CommandGroupOptions): Command {
       }
 
       if (child.botPermissions && interaction.guild) {
-        const botMember = await interaction.guild.members.fetchMe().catch(() => null);
-        if (!botMember || !botMember.permissions.has(child.botPermissions)) {
+        if (!interaction.appPermissions?.has(child.botPermissions)) {
           await interaction.reply({
-            embeds: [EmbedHelper.error('Chyba', i18n.t('common.botNoPermission', guildId))],
+            embeds: [EmbedHelper.error('Error', i18n.t('common.botNoPermission', guildId))],
             flags: MessageFlags.Ephemeral,
           });
           return;
@@ -172,7 +195,8 @@ export function buildCommandGroup(options: CommandGroupOptions): Command {
       }
 
       if (child.cooldown) {
-        const cooldownKey = `group:${original}`;
+        const cooldownKey = original;
+        const userKey = `${interaction.guildId ?? 'dm'}:${interaction.user.id}`;
         if (!interaction.client.cooldowns.has(cooldownKey)) {
           interaction.client.cooldowns.set(cooldownKey, new Collection());
         }
@@ -181,8 +205,8 @@ export function buildCommandGroup(options: CommandGroupOptions): Command {
         const timestamps = interaction.client.cooldowns.get(cooldownKey)!;
         const cooldownAmount = child.cooldown * 1000;
 
-        if (timestamps.has(interaction.user.id)) {
-          const expirationTime = timestamps.get(interaction.user.id)! + cooldownAmount;
+        if (timestamps.has(userKey)) {
+          const expirationTime = timestamps.get(userKey)! + cooldownAmount;
 
           if (now < expirationTime) {
             const timeLeft = ((expirationTime - now) / 1000).toFixed(1);
@@ -194,8 +218,8 @@ export function buildCommandGroup(options: CommandGroupOptions): Command {
           }
         }
 
-        timestamps.set(interaction.user.id, now);
-        setTimeout(() => timestamps.delete(interaction.user.id), cooldownAmount);
+        timestamps.set(userKey, now);
+        setTimeout(() => timestamps.delete(userKey), cooldownAmount);
       }
 
       if (interaction.guild && interaction.channel) {
@@ -209,13 +233,19 @@ export function buildCommandGroup(options: CommandGroupOptions): Command {
           });
           if (!allowed) {
             await interaction.reply({
-              embeds: [EmbedHelper.error('Nesprávny kanál', i18n.t('common.wrongChannel', guildId))],
+              embeds: [EmbedHelper.error('Wrong channel', i18n.t('common.wrongChannel', guildId))],
               flags: MessageFlags.Ephemeral,
             });
             return;
           }
         } catch (error) {
+          // Fail closed, like interactionCreate: unreadable scope rules must not let a restricted command run.
           reportError('commandGroup:scopeCheck', error, { group: name, child: original });
+          await interaction.reply({
+            embeds: [EmbedHelper.error('Error', 'Could not check the channel settings for this command. Try again in a moment.')],
+            flags: MessageFlags.Ephemeral,
+          });
+          return;
         }
       }
 

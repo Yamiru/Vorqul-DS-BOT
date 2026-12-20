@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { getModuleConfig, isModuleEnabled } from './settingsSchema.js';
 
 function num(value: any, fallback: number): number {
@@ -88,6 +94,8 @@ export interface LevelingRoleReward {
   roleId: string;
 }
 
+import type { PanelDesign } from './panelDesign.js';
+
 export interface LevelingConfig {
   enabled: boolean;
   xpMin: number;
@@ -103,6 +111,14 @@ export interface LevelingConfig {
   noXpChannels: string[];
   noXpRoles: string[];
   roleRewards: LevelingRoleReward[];
+  roleMultipliers: { roleId: string; multiplier: number }[];
+  levelUpDesign: PanelDesign;
+}
+
+/** The server multiplier times the best boost among the member's roles. */
+export function xpMultiplierFor(config: LevelingConfig, roles?: { has(id: string): boolean }): number {
+  const boosts = config.roleMultipliers.filter((r) => roles?.has(r.roleId)).map((r) => r.multiplier);
+  return config.xpMultiplier * (boosts.length ? Math.max(...boosts) : 1);
 }
 
 function normalizeRoleRewards(source: any): LevelingRoleReward[] {
@@ -149,6 +165,10 @@ export function resolveLeveling(settings: any): LevelingConfig {
     noXpChannels: [...list(top.noXpChannels ?? top.ignoredChannels), ...list(mod.noXpChannels ?? mod.ignoredChannels)],
     noXpRoles: [...list(top.noXpRoles ?? top.ignoredRoles), ...list(mod.noXpRoles ?? mod.ignoredRoles)],
     roleRewards: normalizeRoleRewards(pick(top.roleRewards, mod.roleRewards)),
+    roleMultipliers: (Array.isArray(top.roleMultipliers) ? top.roleMultipliers : [])
+      .map((r: any) => ({ roleId: String(r?.roleId || ''), multiplier: Math.min(10, num(r?.multiplier, 0)) }))
+      .filter((r: { roleId: string; multiplier: number }) => r.roleId && r.multiplier > 0),
+    levelUpDesign: top.levelUpDesign && typeof top.levelUpDesign === 'object' ? top.levelUpDesign : {},
   };
 }
 
@@ -186,7 +206,7 @@ export function resolveEconomy(settings: any): EconomyConfig {
 
   const legacyGambling = pick(top.gamblingEnabled, mod.gamblingEnabled);
   if (typeof legacyGambling === 'boolean' && !legacyGambling) {
-    for (const key of ['coinflip', 'slots', 'roulette', 'blackjack', 'dice', 'crash', 'rps']) {
+    for (const key of ['coinflip', 'rps']) {
       if (gambling[key] === undefined) gambling[key] = false;
     }
   }
@@ -217,10 +237,18 @@ export function gameAllowed(economy: EconomyConfig, game: string): boolean {
   return economy.gambling[game] !== false;
 }
 
+/** The dashboard stores kilobits (64), the Discord API wants bits (64000). 8 kbps is Discord's floor. */
+export function normalizeBitrate(value: number): number {
+  const bits = value > 0 && value < 1000 ? value * 1000 : value;
+  return Math.max(8000, Math.round(bits));
+}
+
 export interface TempChannelsConfig {
   enabled: boolean;
   hubChannel: string;
   category: string;
+  /** Text channel where players manage their own channel (lock, limit, password). Empty = no control channel. */
+  controlChannel: string;
   nameFormat: string;
   bitrate: number;
   userLimit: number;
@@ -234,8 +262,9 @@ export function resolveTempChannels(settings: any): TempChannelsConfig {
     enabled: isModuleEnabled(settings, 'tempChannels', bool(pick(top.enabled, mod.enabled), false)),
     hubChannel: String(pick(top.hubChannel, top.triggerChannel, mod.hubChannel, mod.triggerChannel) || ''),
     category: String(pick(top.category, mod.category) || ''),
+    controlChannel: String(pick(top.controlChannel, mod.controlChannel) || ''),
     nameFormat: String(pick(top.nameFormat, top.defaultName, mod.nameFormat, mod.defaultName) || "{user}'s Channel"),
-    bitrate: Math.max(8000, num(pick(top.bitrate, mod.bitrate, top.defaultBitrate, mod.defaultBitrate), 64000)),
+    bitrate: normalizeBitrate(num(pick(top.bitrate, mod.bitrate, top.defaultBitrate, mod.defaultBitrate), 64000)),
     userLimit: Math.max(0, num(pick(top.userLimit, mod.userLimit, top.defaultUserLimit, mod.defaultUserLimit), 0)),
   };
 }
@@ -277,6 +306,27 @@ export function resolveSuggestions(settings: any): SuggestionsConfig {
     downvoteEmoji: String(pick(top.downvoteEmoji, mod.downvoteEmoji) || '👎'),
     autoThread: bool(pick(top.autoThread, mod.autoThread), false),
     anonymousAllowed: bool(pick(top.anonymousAllowed, mod.anonymousAllowed), false),
+  };
+}
+
+export interface ModmailConfig {
+  enabled: boolean;
+  categoryId: string;
+  staffRoleId: string;
+  logChannelId: string;
+  blocked: string[];
+}
+
+export function resolveModmail(settings: any): ModmailConfig {
+  const top = settings?.modmail && typeof settings.modmail === 'object' ? settings.modmail : {};
+  const mod = getModuleConfig(settings, 'modmail');
+
+  return {
+    enabled: isModuleEnabled(settings, 'modmail', bool(pick(top.enabled, mod.enabled), false)),
+    categoryId: String(pick(top.categoryId, mod.categoryId) || ''),
+    staffRoleId: String(pick(top.staffRoleId, mod.staffRoleId) || ''),
+    logChannelId: String(pick(top.logChannelId, mod.logChannelId) || ''),
+    blocked: (Array.isArray(top.blocked) ? top.blocked : []).map(String).filter((id: string) => /^\d{5,25}$/.test(id)),
   };
 }
 

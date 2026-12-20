@@ -1,11 +1,20 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
-import { SlashCommandBuilder, ChatInputCommandInteraction, PermissionFlagsBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } from 'discord.js';
+
+import { SlashCommandBuilder, ChatInputCommandInteraction, PermissionFlagsBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags , ComponentType,
+  GuildMember
+} from 'discord.js';
+import { suppress } from '../../../utils/suppress.js';
 import { EmbedHelper } from '../../../utils/embedHelper.js';
 import config from '../../../config/config.json' with { type: 'json' };
 import type { Command } from '../../types.js';
@@ -48,6 +57,14 @@ const command: Command = {
       case 'orphanedroles': {
         await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
+        // role.members only knows cached members: without a full fetch a role in use looks empty and would be deleted.
+        try {
+          await guild.members.fetch();
+        } catch {
+          await interaction.editReply({ embeds: [EmbedHelper.error('Error', 'Could not load the member list, so I cannot tell which roles are empty. Nothing was changed.')] });
+          break;
+        }
+
         const orphanedRoles = guild.roles.cache.filter(role =>
           role.members.size === 0 &&
           !role.managed &&
@@ -89,7 +106,36 @@ const command: Command = {
             .setStyle(ButtonStyle.Secondary)
         );
 
-        await interaction.editReply({ embeds: [embed], components: [row] });
+        const reply = await interaction.editReply({ embeds: [embed], components: [row] });
+        const click = await reply.awaitMessageComponent({
+          filter: i => i.user.id === interaction.user.id,
+          componentType: ComponentType.Button,
+          time: 60000
+        }).catch(() => null);
+
+        if (click?.customId !== 'cleanup_delete_roles') {
+          await (click ? click.update({ components: [] }) : interaction.editReply({ components: [] }));
+          break;
+        }
+
+        await click.deferUpdate();
+        if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageRoles)) {
+          await interaction.editReply({ embeds: [EmbedHelper.error('Missing permission', 'You need Manage Roles to delete roles.')], components: [] });
+          break;
+        }
+
+        let deleted = 0;
+        const executorTop = (interaction.member as GuildMember).roles.highest.position;
+        const isOwner = guild.ownerId === interaction.user.id;
+        for (const role of orphanedRoles.values()) {
+          if (!role.editable || (!isOwner && role.position >= executorTop)) continue;
+          if (role.members.size > 0) continue; // someone got it since the list was shown
+          await role.delete(`/cleanup by ${interaction.user.tag}`).then(() => deleted++).catch(suppress('cleanup'));
+        }
+        await interaction.editReply({
+          embeds: [EmbedHelper.success('Roles Deleted', `Deleted ${deleted} of ${orphanedRoles.size} empty roles.`)],
+          components: []
+        });
         break;
       }
 
@@ -212,6 +258,7 @@ const command: Command = {
 
       case 'audit': {
         await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+        await guild.members.fetch().catch(suppress('cleanup'));
 
         const totalRoles = guild.roles.cache.size;
         const orphanedRoles = guild.roles.cache.filter(r =>
@@ -233,7 +280,7 @@ const command: Command = {
         const embed = new EmbedBuilder()
           .setTitle('📊 Server Audit Report')
           .setColor(config.bot.embedColor as `#${string}`)
-          .setThumbnail(guild.iconURL() || '')
+          .setThumbnail(guild.iconURL())
           .addFields(
             { name: '👥 Members', value: `Total: ${guild.memberCount}\nBots: ${botsCount}\nAdmins: ${adminCount}\nMods: ${modCount}`, inline: true },
             { name: '📁 Channels', value: `Total: ${totalChannels}\nText: ${textChannels}\nVoice: ${voiceChannels}\nCategories: ${categories}\nThreads: ${threads}`, inline: true },

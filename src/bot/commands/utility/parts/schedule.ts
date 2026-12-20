@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -27,10 +33,10 @@ const command: Command = {
         .setName('message')
         .setDescription('Schedule a message')
         .addStringOption(opt =>
-          opt.setName('content').setDescription('Message content').setRequired(true)
+          opt.setName('content').setDescription('Message content').setMaxLength(2000).setRequired(true)
         )
         .addStringOption(opt =>
-          opt.setName('time').setDescription('When to send (e.g., 1h, 1d, or YYYY-MM-DD HH:MM)').setRequired(true)
+          opt.setName('time').setDescription('When to send (e.g., 1h, 1d, or YYYY-MM-DD HH:MM in UTC)').setRequired(true)
         )
         .addChannelOption(opt =>
           opt.setName('channel').setDescription('Target channel').setRequired(false)
@@ -81,10 +87,12 @@ const command: Command = {
         if (relativeMs) {
           scheduledFor = new Date(Date.now() + relativeMs);
         } else {
-          const parsed = Date.parse(timeStr);
+          // Without an explicit offset Date.parse would use the bot host's timezone; read it as UTC instead.
+          const iso = timeStr.trim().replace(' ', 'T');
+          const parsed = Date.parse(/(Z|[+-]\d{2}:?\d{2})$/i.test(iso) ? iso : `${iso}Z`);
           if (isNaN(parsed)) {
             await interaction.reply({
-              embeds: [EmbedHelper.error('Invalid Time', 'Use format: 1h, 1d, or YYYY-MM-DD HH:MM')],
+              embeds: [EmbedHelper.error('Invalid Time', 'Use format: 1h, 1d, or YYYY-MM-DD HH:MM (UTC)')],
               flags: MessageFlags.Ephemeral
             });
             return;
@@ -95,6 +103,15 @@ const command: Command = {
         if (scheduledFor <= new Date()) {
           await interaction.reply({
             embeds: [EmbedHelper.error('Invalid Time', 'Scheduled time must be in the future.')],
+            flags: MessageFlags.Ephemeral
+          });
+          return;
+        }
+
+        const target: any = channel;
+        if (!target?.isTextBased?.() || !target.permissionsFor?.(interaction.member as any)?.has(PermissionFlagsBits.SendMessages)) {
+          await interaction.reply({
+            embeds: [EmbedHelper.error('Error', 'You cannot send messages in that channel.')],
             flags: MessageFlags.Ephemeral
           });
           return;

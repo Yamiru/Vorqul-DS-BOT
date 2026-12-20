@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { Client, Events, GuildMember, TextChannel, AttachmentBuilder } from 'discord.js';
 import { logger } from '../../utils/logger.js';
 import { i18n } from '../../utils/i18n.js';
@@ -12,9 +18,14 @@ import { EmbedHelper } from '../../utils/embedHelper.js';
 import { GuildSettings } from '../../utils/models.js';
 import { getDatabase } from '../../utils/database.js';
 import { generateWelcomeCard } from '../../utils/welcomeCard.js';
+import { recordQuest } from '../modules/activity.js';
+import { isModuleEnabled } from '../../shared/settingsSchema.js';
 import { buildConfiguredMessage } from '../../utils/messageRender.js';
 import type { Event } from '../types.js';
 import { reportError } from '../../utils/errorReporter.js';
+import { addSafeRole } from '../../utils/helpers.js';
+import { tallyInvites } from '../../utils/inviteStats.js';
+import { applyJoinGuards } from '../modules/securityGuards.js';
 
 const inviteCache = new Map<string, Map<string, number>>();
 
@@ -43,6 +54,7 @@ const event: Event<typeof Events.GuildMemberAdd> = {
     const db = getDatabase();
 
     try {
+      await applyJoinGuards(member);
       const settings = await GuildSettings.findOne({ guildId: member.guild.id });
       const modules = settings?.modules || {};
       const guildId = member.guild.id;
@@ -57,31 +69,35 @@ const event: Event<typeof Events.GuildMemberAdd> = {
             return inv.uses! > oldUses;
           });
 
-          if (usedInvite?.inviter && !member.user.bot) {
+          // Refresh the snapshot on every join, not only when an invite matched: a stale one misattributes later joins.
+          const guildInvites = new Map<string, number>();
+          newInvites.forEach(inv => guildInvites.set(inv.code, inv.uses || 0));
+          inviteCache.set(guildId, guildInvites);
+
+          // A member who already has a row (left and rejoined) is not counted again: the table is unique per invited member.
+          const alreadyCounted = usedInvite?.inviter
+            ? await db.findOne('invites_tracking', { guild_id: guildId, invited_id: member.id })
+            : null;
+          if (usedInvite?.inviter && !member.user.bot && !alreadyCounted) {
             await db.insert('invites_tracking', {
               guild_id: guildId,
               inviter_id: usedInvite.inviter.id,
               invited_id: member.id,
               bonus_invites: 0
             });
-
-            const guildInvites = new Map<string, number>();
-            newInvites.forEach(inv => guildInvites.set(inv.code, inv.uses || 0));
-            inviteCache.set(guildId, guildInvites);
+            void recordQuest(guildId, usedInvite.inviter.id, ['invites']);
 
             if (modules.invites.rewards?.length > 0) {
-              const inviteCount = await db.query(
-                `SELECT COUNT(*) as count FROM invites_tracking WHERE guild_id = ? AND inviter_id = ?`,
-                [guildId, usedInvite.inviter.id]
-              );
-              const count = inviteCount[0]?.count || 0;
+              const inviterRows = await db.find<any>('invites_tracking', { guild_id: guildId, inviter_id: usedInvite.inviter.id });
+              const tally = tallyInvites(inviterRows).get(usedInvite.inviter.id) ?? { real: 0, bonus: 0 };
+              const count = tally.real + tally.bonus;
 
               for (const reward of modules.invites.rewards) {
                 if (count >= reward.invites && reward.role) {
                   try {
                     const inviter = await member.guild.members.fetch(usedInvite.inviter.id);
                     if (!inviter.roles.cache.has(reward.role)) {
-                      await inviter.roles.add(reward.role);
+                      await addSafeRole(inviter, reward.role);
                     }
                   } catch (error) {
                     reportError('guildMemberAdd:inviteReward', error, { guildId: member.guild.id, roleId: reward.role });
@@ -107,7 +123,7 @@ const event: Event<typeof Events.GuildMemberAdd> = {
             for (const roleId of roles) {
               const role = member.guild.roles.cache.get(roleId);
               if (role) {
-                await member.roles.add(role);
+                await addSafeRole(member, role.id);
               }
             }
           } catch (error) {
@@ -118,13 +134,13 @@ const event: Event<typeof Events.GuildMemberAdd> = {
 
       if (modules.verification?.enabled && modules.verification.unverifiedRole) {
         try {
-          await member.roles.add(modules.verification.unverifiedRole);
+          await addSafeRole(member, modules.verification.unverifiedRole);
         } catch (error) {
           reportError('guildMemberAdd:unverifiedRole', error, { guildId: member.guild.id, userId: member.id });
         }
       }
 
-      if ((settings?.welcomeChannel || modules.welcome?.channel) && modules.welcome?.enabled !== false) {
+      if ((settings?.welcomeChannel || modules.welcome?.channel) && isModuleEnabled(settings, 'welcome', true)) {
        try {
         const channelId = settings?.welcomeChannel || modules.welcome?.channel;
         const channel = member.guild.channels.cache.get(channelId) as TextChannel;
@@ -162,14 +178,26 @@ const event: Event<typeof Events.GuildMemberAdd> = {
           const cardCfg = (settings as any)?.welcomeCard;
           const cardOn = cardCfg?.enabled ?? modules.welcome?.cardEnabled ?? false;
           if (cardOn) {
+            // An image cannot show a mention, so {user} is the display name here.
+            const inviterName = inviterText
+              ? member.guild.members.cache.get(inviterText.replace(/\D/g, ''))?.displayName || 'Unknown'
+              : 'Unknown';
+            const cardVars: Record<string, string> = {
+              ...replacements,
+              user: member.displayName,
+              displayName: member.displayName,
+              tag: member.user.tag,
+              id: member.id,
+              inviter: inviterName
+            };
             const applyVars = (tpl: string) => {
               let out = tpl;
-              for (const [key, value] of Object.entries(replacements)) {
+              for (const [key, value] of Object.entries(cardVars)) {
                 out = out.replace(new RegExp(`\\{${key}\\}`, 'g'), () => value);
               }
               return out;
             };
-            const titleTpl = cardCfg?.title || 'Vitaj, {username}!';
+            const titleTpl = cardCfg?.title || 'Welcome, {username}!';
             const subtitleTpl = cardCfg?.subtitle || '{count}. member of {server}';
             const card = await generateWelcomeCard({
               avatarUrl: member.user.displayAvatarURL({ extension: 'png', size: 256 }),

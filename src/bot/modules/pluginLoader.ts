@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { Client } from 'discord.js';
 import fs from 'fs';
 import path from 'path';
@@ -209,6 +215,7 @@ async function loadOne(client: Client, folder: string, bust = false): Promise<bo
 
   const mainFile = path.join(PLUGINS_PATH, folder, manifest.main);
   const context = buildContext(client, manifest.name, manifest.settings, manifest.guildSettings);
+  let entry: LoadedPlugin | null = null;
 
   try {
     const href = pathToFileURL(mainFile).href + (bust ? `?v=${Date.now()}` : '');
@@ -220,7 +227,7 @@ async function loadOne(client: Client, folder: string, bust = false): Promise<bo
       return false;
     }
 
-    const entry: LoadedPlugin = { plugin, context, folder, listeners: [], commandNames: [] };
+    entry = { plugin, context, folder, listeners: [], commandNames: [] };
 
     for (const command of plugin.commands ?? []) {
       const name = command?.data?.name;
@@ -279,6 +286,11 @@ async function loadOne(client: Client, folder: string, bust = false): Promise<bo
     logger.info(`Loaded plugin: ${manifest.name} v${manifest.version ?? '?'}`);
     return true;
   } catch (error) {
+    // A failing onLoad must not leave its commands and listeners registered.
+    if (entry) {
+      for (const listener of entry.listeners) client.off(listener.name, listener.handler);
+      for (const name of entry.commandNames) client.commands.delete(name);
+    }
     logger.error(`Failed to load plugin ${folder}:`, error as Error);
     statusByFolder.set(folder, {
       state: 'error',

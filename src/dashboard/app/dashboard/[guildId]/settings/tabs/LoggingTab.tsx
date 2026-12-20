@@ -1,16 +1,21 @@
 'use client';
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import MultiSelect from '../../../../components/MultiSelect';
 import type { SettingsTabProps } from './types';
 import { useT } from '../../../../components/LanguageProvider';
 
-// `label` / `desc` hold translation keys, resolved with t() at render time.
 const LOG_CATEGORIES = [
   { key: 'moderation', label: 'tabsB.logging.cat.moderation.label', desc: 'tabsB.logging.cat.moderation.desc' },
   { key: 'messages', label: 'tabsB.logging.cat.messages.label', desc: 'tabsB.logging.cat.messages.desc' },
@@ -54,23 +59,23 @@ export default function LoggingTab({ ctx }: SettingsTabProps) {
     <>
       <div style={cardStyle}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-          <h3 style={{ color: 'white', fontWeight: '600' }}>{t('tabsB.logging.title')}</h3>
+          <h3 style={{ color: 'var(--text)', fontWeight: '600' }}>{t('tabsB.logging.title')}</h3>
           <input
             type="checkbox"
             checked={logs.enabled || false}
             onChange={() => updateSettings('logs.enabled', !logs.enabled)}
-            style={{ accentColor: '#14707A', width: '20px', height: '20px' }}
+            style={{ accentColor: 'var(--accent)', width: '20px', height: '20px' }}
           />
         </div>
-        <p style={{ color: '#948C7C', fontSize: '13px', marginBottom: '16px' }}>
+        <p style={{ color: 'var(--muted)', fontSize: '13px', marginBottom: '16px' }}>
           {t('tabsB.logging.categoryHint')}
         </p>
         <div style={{ display: 'grid', gap: '10px' }}>
           {LOG_CATEGORIES.map(log => (
-            <div key={log.key} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', alignItems: 'center', padding: '10px', backgroundColor: '#1B1815', borderRadius: '6px' }}>
+            <div key={log.key} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', alignItems: 'center', padding: '10px', backgroundColor: 'var(--bg)', borderRadius: '6px' }}>
               <div>
-                <div style={{ color: '#EDE6D8', fontSize: '13px' }}>{t(log.label)}</div>
-                <div style={{ color: '#948C7C', fontSize: '11px' }}>{t(log.desc)}</div>
+                <div style={{ color: 'var(--text)', fontSize: '13px' }}>{t(log.label)}</div>
+                <div style={{ color: 'var(--muted)', fontSize: '11px' }}>{t(log.desc)}</div>
               </div>
               <select
                 value={channels[log.key] || ''}
@@ -86,27 +91,27 @@ export default function LoggingTab({ ctx }: SettingsTabProps) {
       </div>
 
       <div style={cardStyle}>
-        <h3 style={{ color: 'white', marginBottom: '12px', fontWeight: '600' }}>{t('tabsB.logging.events')}</h3>
-        <p style={{ color: '#948C7C', fontSize: '13px', marginBottom: '16px' }}>
+        <h3 style={{ color: 'var(--text)', marginBottom: '12px', fontWeight: '600' }}>{t('tabsB.logging.events')}</h3>
+        <p style={{ color: 'var(--muted)', fontSize: '13px', marginBottom: '16px' }}>
           {t('tabsB.logging.eventsHint')}
         </p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '8px' }}>
           {LOG_EVENTS.map(ev => (
-            <label key={ev.key} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px', backgroundColor: '#1B1815', borderRadius: '6px', cursor: 'pointer' }}>
+            <label key={ev.key} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px', backgroundColor: 'var(--bg)', borderRadius: '6px', cursor: 'pointer' }}>
               <input
                 type="checkbox"
                 checked={events[ev.key] !== false}
                 onChange={() => updateSettings(`logs.events.${ev.key}`, events[ev.key] === false)}
-                style={{ accentColor: '#14707A' }}
+                style={{ accentColor: 'var(--accent)' }}
               />
-              <span style={{ color: '#EDE6D8', fontSize: '12px' }}>{t(ev.label)}</span>
+              <span style={{ color: 'var(--text)', fontSize: '12px' }}>{t(ev.label)}</span>
             </label>
           ))}
         </div>
       </div>
 
       <div style={cardStyle}>
-        <h3 style={{ color: 'white', marginBottom: '12px', fontWeight: '600' }}>{t('tabsB.logging.ignoredChannels')}</h3>
+        <h3 style={{ color: 'var(--text)', marginBottom: '12px', fontWeight: '600' }}>{t('tabsB.logging.ignoredChannels')}</h3>
         <label style={labelStyle}>{t('tabsB.logging.ignoredHint')}</label>
         <MultiSelect
           items={textChannels}

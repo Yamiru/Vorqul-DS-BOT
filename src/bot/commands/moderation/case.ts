@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -45,7 +51,8 @@ const command: Command = {
       `**Reason:** ${c.reason || 'No reason provided'}\n` +
       `**Date:** ${when}`;
 
-    await interaction.reply({ embeds: [EmbedHelper.info(`📋 Moderation case #${c.id}`, desc)] });
+    // ephemeral: cases include private moderator notes
+    await interaction.reply({ embeds: [EmbedHelper.info(`📋 Moderation case #${c.id}`, desc)], flags: MessageFlags.Ephemeral });
   }
 };
 

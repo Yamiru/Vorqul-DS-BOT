@@ -1,13 +1,19 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { buildEmbed, postMessage, truncate, Attachment } from '@/lib/discordMessage';
-import { requireGuildManager, verifyChannelInGuild } from '@/lib/guildAuth';
+import { requireGuildManager, requireGuildAdmin, verifyChannelInGuild } from '@/lib/guildAuth';
 import { rateLimit, clientIp } from '@/lib/rateLimit';
 import { logAudit } from '@/lib/audit';
 
@@ -44,7 +50,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ guil
     if (content && String(content).trim()) {
       payload.content = truncate(String(content).trim(), 2000);
 
-      payload.allowed_mentions = { parse: ['everyone', 'roles', 'users'] };
+      const mayPingAll = (await requireGuildAdmin(params.guildId)).ok;
+      payload.allowed_mentions = { parse: mayPingAll ? ['everyone', 'roles', 'users'] : ['users'] };
     }
     if (embed) payload.embeds = [embed];
 

@@ -1,17 +1,24 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
+
 const SEALED = Object.freeze({
   product: 'Vorqul DS BOT',
   site: 'https://vorqul.com',
   footer: 'vorqul.com',
   author: 'Yamiru',
   repo: 'https://github.com/Yamiru/Vorqul-DS-BOT',
-  version: '1.0.0'
+  version: '2.0.0'
 });
 
 const instance = (process.env.NEXT_PUBLIC_BRAND_NAME || '').trim().slice(0, 40);

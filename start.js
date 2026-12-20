@@ -1,9 +1,34 @@
+/*!
+ * Vorqul DS BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
+ *
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
+ */
+
 import { spawn, execSync } from 'child_process';
-import { existsSync, writeFileSync, mkdirSync, readdirSync, readFileSync, appendFileSync, renameSync, unlinkSync, chmodSync, statSync } from 'fs';
+import {
+  existsSync,
+  writeFileSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  appendFileSync,
+  renameSync,
+  unlinkSync,
+  chmodSync,
+  statSync
+} from 'fs';
+import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { gzipSync } from 'zlib';
-import { createHash } from 'crypto';
+import { createHash, randomBytes } from 'crypto';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -29,8 +54,14 @@ const c = {
 };
 
 const SECRET_ENV_KEYS = [
-  'DISCORD_TOKEN', 'TOKEN', 'DISCORD_CLIENT_SECRET', 'CLIENT_SECRET',
-  'NEXTAUTH_SECRET', 'DATABASE_PASSWORD', 'DB_PASSWORD', 'MYSQL_PASSWORD'
+  'DISCORD_TOKEN',
+  'TOKEN',
+  'DISCORD_CLIENT_SECRET',
+  'CLIENT_SECRET',
+  'NEXTAUTH_SECRET',
+  'DATABASE_PASSWORD',
+  'DB_PASSWORD',
+  'MYSQL_PASSWORD'
 ];
 let secretValues = [];
 
@@ -51,7 +82,10 @@ function redact(text) {
     if (v) out = out.split(v).join('***REDACTED***');
   }
 
-  out = out.replace(/https?:\/\/(?:[a-z0-9.-]+\.)?discord(?:app)?\.com\/api\/webhooks\/\S+/gi, 'https://discord.com/api/webhooks/***REDACTED***');
+  out = out.replace(
+    /https?:\/\/(?:[a-z0-9.-]+\.)?discord(?:app)?\.com\/api\/webhooks\/\S+/gi,
+    'https://discord.com/api/webhooks/***REDACTED***'
+  );
 
   out = out.replace(/\b[A-Za-z0-9_-]{23,28}\.[A-Za-z0-9_-]{6,7}\.[A-Za-z0-9_-]{27,}\b/g, '***REDACTED_TOKEN***');
 
@@ -60,7 +94,11 @@ function redact(text) {
 }
 
 function secureFile(filePath, mode = 0o600) {
-  try { chmodSync(filePath, mode); } catch (error) { ignoreStartupError(error); }
+  try {
+    chmodSync(filePath, mode);
+  } catch (error) {
+    ignoreStartupError(error);
+  }
 }
 
 function getMaxLogs() {
@@ -72,9 +110,9 @@ function getMaxLogs() {
 
 function pruneOldLogs(logsDir, maxLogs) {
   const archives = readdirSync(logsDir)
-    .filter(f => /^\d+\.(tar\.gz|log)$/.test(f))
-    .map(f => ({ name: f, num: parseInt(f.split('.')[0], 10) }))
-    .filter(x => Number.isFinite(x.num))
+    .filter((f) => /^\d+\.(tar\.gz|log)$/.test(f))
+    .map((f) => ({ name: f, num: parseInt(f.split('.')[0], 10) }))
+    .filter((x) => Number.isFinite(x.num))
     .sort((a, b) => a.num - b.num);
 
   let removed = 0;
@@ -83,7 +121,9 @@ function pruneOldLogs(logsDir, maxLogs) {
     try {
       unlinkSync(join(logsDir, oldest.name));
       removed++;
-    } catch (error) { ignoreStartupError(error); }
+    } catch (error) {
+      ignoreStartupError(error);
+    }
   }
   return removed;
 }
@@ -96,8 +136,8 @@ function setupLogging() {
   }
   secureFile(logsDir, 0o700);
 
-  const files = readdirSync(logsDir).filter(f => f.match(/^\d+\.tar\.gz$/));
-  const numbers = files.map(f => parseInt(f.split('.')[0])).filter(n => !isNaN(n));
+  const files = readdirSync(logsDir).filter((f) => f.match(/^\d+\.tar\.gz$/));
+  const numbers = files.map((f) => parseInt(f.split('.')[0])).filter((n) => !isNaN(n));
   const nextNumber = numbers.length > 0 ? Math.max(...numbers) + 1 : 1;
 
   const currentLog = join(logsDir, 'current.log');
@@ -112,7 +152,9 @@ function setupLogging() {
     } catch {
       try {
         renameSync(currentLog, join(logsDir, `${nextNumber}.log`));
-      } catch (e2) { ignoreStartupError(e2); }
+      } catch (e2) {
+        ignoreStartupError(e2);
+      }
     }
   }
 
@@ -132,7 +174,9 @@ function writeLog(message) {
   if (currentLogPath) {
     try {
       appendFileSync(currentLogPath, redact(message) + '\n');
-    } catch (e) { ignoreStartupError(e); }
+    } catch (e) {
+      ignoreStartupError(e);
+    }
   }
 }
 
@@ -140,7 +184,9 @@ function appendLog(text) {
   if (currentLogPath) {
     try {
       appendFileSync(currentLogPath, redact(text));
-    } catch (e) { ignoreStartupError(e); }
+    } catch (e) {
+      ignoreStartupError(e);
+    }
   }
 }
 
@@ -155,11 +201,13 @@ function readVersion() {
   try {
     const v = readFileSync(join(__dirname, '.version'), 'utf-8').trim();
     if (v) return v;
-  } catch (error) { ignoreStartupError(error); }
+  } catch (error) {
+    ignoreStartupError(error);
+  }
   try {
-    return JSON.parse(readFileSync(join(__dirname, 'package.json'), 'utf-8')).version || '1.0.0';
+    return JSON.parse(readFileSync(join(__dirname, 'package.json'), 'utf-8')).version || '2.0.0';
   } catch {
-    return '1.0.0';
+    return '2.0.0';
   }
 }
 
@@ -213,7 +261,9 @@ function banner() {
     console.log(row(`  ${c.bright}${c.magenta}${art_row}${c.reset}`));
   }
   console.log(row(''));
-  console.log(row(`  ${c.bright}DS BOT${c.reset}  ${c.gray}·${c.reset}  ${c.cyan}Discord Community Management Platform${c.reset}`));
+  console.log(
+    row(`  ${c.bright}DS BOT${c.reset}  ${c.gray}·${c.reset}  ${c.cyan}Discord Community Management Platform${c.reset}`)
+  );
   console.log(row(''));
   console.log(`  ${c.cyan}╰${line}╯${c.reset}`);
   console.log();
@@ -221,6 +271,7 @@ function banner() {
   console.log(meta('author', `${c.bright}Yamiru${c.reset}`));
   console.log(meta('website', `${c.cyan}https://vorqul.com${c.reset}`));
   console.log(meta('source', `${c.cyan}https://github.com/Yamiru/Vorqul-DS-BOT${c.reset}`));
+  console.log(meta('license', `${c.bright}Proprietary (see LICENSE)${c.reset}`));
   console.log();
 }
 
@@ -244,8 +295,7 @@ function loadEnvFile() {
     const key = trimmed.substring(0, eqIndex).trim();
     let value = trimmed.substring(eqIndex + 1).trim();
 
-    if ((value.startsWith('"') && value.endsWith('"')) ||
-        (value.startsWith("'") && value.endsWith("'"))) {
+    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
       value = value.slice(1, -1);
     }
 
@@ -272,62 +322,106 @@ function applyEnvFile() {
 function setupEnv() {
   const fileEnv = loadEnvFile();
 
-  const token = process.env.DISCORD_TOKEN || process.env.TOKEN || fileEnv.DISCORD_TOKEN || '';
-  const dbType = process.env.DATABASE_TYPE || fileEnv.DATABASE_TYPE || 'json';
-  const prefix = process.env.BOT_PREFIX || process.env.PREFIX || fileEnv.BOT_PREFIX || '!';
-  const lang = process.env.BOT_LANGUAGE || fileEnv.BOT_LANGUAGE || 'en';
-  const dashboardEnabled = process.env.DASHBOARD_ENABLED || fileEnv.DASHBOARD_ENABLED || 'false';
-  const dashboardPort = process.env.DASHBOARD_PORT || fileEnv.DASHBOARD_PORT || process.env.SERVER_PORT || '3000';
-  const maxLogs = process.env.MAX_LOGS || fileEnv.MAX_LOGS || '10';
+  const pick = (k, fallback = '') => process.env[k] || fileEnv[k] || fallback;
 
-  const pick = (k) => process.env[k] || fileEnv[k] || '';
+  const token = process.env.DISCORD_TOKEN || process.env.TOKEN || fileEnv.DISCORD_TOKEN || '';
+  const dbType = pick('DATABASE_TYPE', 'json');
+  const dataPath = pick('DATA_PATH', './data');
+  const prefix = process.env.BOT_PREFIX || process.env.PREFIX || fileEnv.BOT_PREFIX || '!';
+  const lang = pick('BOT_LANGUAGE', 'en');
+  const dashboardEnabled = pick('DASHBOARD_ENABLED', 'false');
+  const setupCheckEnabled = pick('SETUP_CHECK_ENABLED', 'false');
+  const dashboardPort = process.env.DASHBOARD_PORT || fileEnv.DASHBOARD_PORT || process.env.SERVER_PORT || '3000';
+  const maxLogs = pick('MAX_LOGS', '10');
+
   const clientId = pick('DISCORD_CLIENT_ID');
   const clientSecret = pick('DISCORD_CLIENT_SECRET');
   const nextauthUrl = pick('NEXTAUTH_URL');
-  const nextauthSecret = pick('NEXTAUTH_SECRET');
+  const nextauthSecret = pick('NEXTAUTH_SECRET') || randomBytes(32).toString('hex');
+  const trustProxy = pick('TRUST_PROXY');
   const ownerId = pick('BOT_OWNER_ID');
-  const dbHost = pick('DB_HOST');
-  const dbPort = pick('DB_PORT');
-  const dbName = pick('DB_NAME');
-  const dbUser = pick('DB_USER');
+  const dbHost = pick('DB_HOST', 'localhost');
+  const dbPort = pick('DB_PORT', '3306');
+  const dbName = pick('DB_NAME', 'vorqul');
+  const dbUser = pick('DB_USER', 'vorqul');
   const dbPassword = pick('DB_PASSWORD');
+  const dbSsl = /^(1|true|yes|on)$/i.test(pick('DB_SSL')) ? 'true' : 'false';
+  const dbPublicKey = /^(1|true|yes|on)$/i.test(pick('DB_ALLOW_PUBLIC_KEY')) ? 'true' : 'false';
   const dashboardPassword = pick('DASHBOARD_PASSWORD');
+  const brandName = pick('NEXT_PUBLIC_BRAND_NAME');
+  const brandTagline = pick('NEXT_PUBLIC_BRAND_TAGLINE');
+  const allowedEmails = pick('ALLOWED_EMAILS');
+  const allowedIds = pick('ALLOWED_IDS');
+  const authDeniedMessage = pick(
+    'AUTH_DENIED_MESSAGE',
+    'Your account is not authorized to access this dashboard. Please contact the administrator.'
+  );
+  const nodeEnv = pick('NODE_ENV', 'production');
+  const disabledCommands = pick('DISABLED_COMMANDS', 'crypto,matchmaking,gamestats,adventure,wordle,thisorthat,ship,marry,connect4,digest,whatdidimiss');
+  const logToFile = pick('LOG_TO_FILE', 'true');
+  const logDir = pick('LOG_DIR');
+  const logMaxSize = pick('LOG_MAX_SIZE', '5');
+  const logMaxFiles = pick('LOG_MAX_FILES', '5');
+  const autoBackup = pick('AUTO_BACKUP', 'true');
+  const backupKeep = pick('BACKUP_KEEP', '7');
 
   collectSecrets(fileEnv);
 
-  if (!existsSync('.env') || !fileEnv.DISCORD_TOKEN) {
-    log('ℹ️  Creating/updating the .env file...', c.blue);
+  if (!existsSync('.env') && token) {
+    log('ℹ️  Creating the .env file from environment variables...', c.blue);
 
     const envContent = `# Vorqul DS BOT Configuration
 # Generated automatically
 
+# ---- Discord application ------------------------------------------------
 DISCORD_TOKEN=${token}
 DISCORD_CLIENT_ID=${clientId}
 DISCORD_CLIENT_SECRET=${clientSecret}
-BOT_OWNER_ID=${ownerId}
+
+# ---- Database -----------------------------------------------------------
 DATABASE_TYPE=${dbType}
-DATA_PATH=./data
-BOT_PREFIX=${prefix}
-BOT_LANGUAGE=${lang}
-
-# Logging
-# MAX_LOGS = maximum number of rotated log archives to keep.
-# Older archives are deleted automatically (log rotation).
-MAX_LOGS=${maxLogs}
-
-# Dashboard Settings
-DASHBOARD_ENABLED=${dashboardEnabled}
-DASHBOARD_PORT=${dashboardPort}
-DASHBOARD_PASSWORD=${dashboardPassword}
-NEXTAUTH_URL=${nextauthUrl}
-NEXTAUTH_SECRET=${nextauthSecret}
-
-# Database (len pre DATABASE_TYPE=mysql)
 DB_HOST=${dbHost}
 DB_PORT=${dbPort}
-DB_NAME=${dbName}
 DB_USER=${dbUser}
 DB_PASSWORD=${dbPassword}
+DB_NAME=${dbName}
+DB_SSL=${dbSsl}
+DB_ALLOW_PUBLIC_KEY=${dbPublicKey}
+DATA_PATH=${dataPath}
+
+# ---- Web dashboard ------------------------------------------------------
+DASHBOARD_ENABLED=${dashboardEnabled}
+SETUP_CHECK_ENABLED=${setupCheckEnabled}
+DASHBOARD_PORT=${dashboardPort}
+NEXTAUTH_URL=${nextauthUrl}
+NEXTAUTH_SECRET=${nextauthSecret}
+TRUST_PROXY=${trustProxy}
+DASHBOARD_PASSWORD=${dashboardPassword}
+NEXT_PUBLIC_BRAND_NAME=${brandName}
+NEXT_PUBLIC_BRAND_TAGLINE=${brandTagline}
+ALLOWED_EMAILS=${allowedEmails}
+ALLOWED_IDS=${allowedIds}
+AUTH_DENIED_MESSAGE=${authDeniedMessage}
+
+# ---- Bot behaviour ------------------------------------------------------
+BOT_PREFIX=${prefix}
+BOT_LANGUAGE=${lang}
+BOT_OWNER_ID=${ownerId}
+
+# ---- Runtime ------------------------------------------------------------
+NODE_ENV=${nodeEnv}
+DISABLED_COMMANDS=${disabledCommands}
+
+# ---- Logging ------------------------------------------------------------
+LOG_TO_FILE=${logToFile}
+LOG_DIR=${logDir}
+LOG_MAX_SIZE=${logMaxSize}
+LOG_MAX_FILES=${logMaxFiles}
+MAX_LOGS=${maxLogs}
+
+# ---- Backups ------------------------------------------------------------
+AUTO_BACKUP=${autoBackup}
+BACKUP_KEEP=${backupKeep}
 `;
 
     writeFileSync('.env', envContent);
@@ -342,7 +436,10 @@ DB_PASSWORD=${dbPassword}
     log('✅ ./data directory created', c.green);
   }
 
-  log(`🔧 DASHBOARD_ENABLED="${dashboardEnabled}" | DISCORD_CLIENT_ID=${clientId ? clientId.substring(0, 6) + '...' : 'NENASTAVENÉ'} | NEXTAUTH_URL=${nextauthUrl ? 'OK' : 'NENASTAVENÉ'}`, c.cyan);
+  log(
+    `🔧 DASHBOARD_ENABLED="${dashboardEnabled}" | DISCORD_CLIENT_ID=${clientId ? clientId.substring(0, 6) + '...' : 'NENASTAVENÉ'} | NEXTAUTH_URL=${nextauthUrl ? 'OK' : 'NENASTAVENÉ'}`,
+    c.cyan
+  );
   log(`🔒 DASHBOARD_PASSWORD ${dashboardPassword ? 'is set' : 'is not set - the password gate is off'}`, c.cyan);
 
   return token;
@@ -367,7 +464,11 @@ function depsHash() {
   const hash = createHash('sha256');
   for (const f of ['package.json', 'package-lock.json']) {
     if (existsSync(f)) {
-      try { hash.update(f + '\0' + readFileSync(f)); } catch (error) { ignoreStartupError(error); }
+      try {
+        hash.update(f + '\0' + readFileSync(f));
+      } catch (error) {
+        ignoreStartupError(error);
+      }
     }
   }
   return hash.digest('hex');
@@ -396,7 +497,9 @@ function installDependencies() {
         log('✅ Dependencies are already installed', c.green);
         return true;
       }
-    } catch (e) { ignoreStartupError(e); }
+    } catch (e) {
+      ignoreStartupError(e);
+    }
     if (existsSync('node_modules')) {
       log('♻️  package.json sa zmenil - preinštalúvam závislosti...', c.yellow);
     }
@@ -407,17 +510,23 @@ function installDependencies() {
 
   const attempts = [
     { cmd: 'npm install', note: null },
-    { cmd: 'npm install --legacy-peer-deps', note: 'Skúšam znova s --legacy-peer-deps (konflikt peer závislostí)...' },
+    { cmd: 'npm install --legacy-peer-deps', note: 'Skúšam znova s --legacy-peer-deps (konflikt peer závislostí)...' }
   ];
 
   for (const attempt of attempts) {
     if (attempt.note) log(`⚠️  ${attempt.note}`, c.yellow);
     try {
       execSync(attempt.cmd, { stdio: 'inherit' });
-      try { writeFileSync(stampPath, wanted); } catch (e) { ignoreStartupError(e); }
+      try {
+        writeFileSync(stampPath, wanted);
+      } catch (e) {
+        ignoreStartupError(e);
+      }
       log('✅ Dependencies installed', c.green);
       return true;
-    } catch (e) { ignoreStartupError(e); }
+    } catch (e) {
+      ignoreStartupError(e);
+    }
   }
 
   if (nodeModulesUsable()) {
@@ -465,7 +574,11 @@ function installPluginDependencies() {
     const hash = createHash('sha256');
     for (const f of [manifest, join(dir, 'package-lock.json')]) {
       if (existsSync(f)) {
-        try { hash.update(f + '\0' + readFileSync(f)); } catch (error) { ignoreStartupError(error); }
+        try {
+          hash.update(f + '\0' + readFileSync(f));
+        } catch (error) {
+          ignoreStartupError(error);
+        }
       }
     }
     const wanted = hash.digest('hex');
@@ -474,13 +587,19 @@ function installPluginDependencies() {
     if (existsSync(stamp)) {
       try {
         if (readFileSync(stamp, 'utf-8').trim() === wanted) continue;
-      } catch (error) { ignoreStartupError(error); }
+      } catch (error) {
+        ignoreStartupError(error);
+      }
     }
 
     log(`📦 Inštalujem závislosti pluginu ${folder}...`, c.blue);
     try {
       execSync('npm install --omit=dev --no-audit --no-fund', { cwd: dir, stdio: 'inherit' });
-      try { writeFileSync(stamp, wanted); } catch (error) { ignoreStartupError(error); }
+      try {
+        writeFileSync(stamp, wanted);
+      } catch (error) {
+        ignoreStartupError(error);
+      }
       log(`✅ Plugin ${folder}: závislosti nainštalované`, c.green);
     } catch {
       log(`⚠️  Plugin ${folder}: inštalácia zlyhala, plugin sa nemusí načítať`, c.yellow);
@@ -496,14 +615,22 @@ function botSourceHash() {
 
   const walk = (dir) => {
     let entries;
-    try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
     for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
       if (e.name === 'node_modules' || e.name === 'dist') continue;
       const full = `${dir}/${e.name}`;
       if (e.isDirectory()) {
         walk(full);
       } else if (/\.(tsx?|json)$/.test(e.name) && !e.name.endsWith('.d.ts')) {
-        try { hash.update(full + '\0' + readFileSync(full)); } catch (error) { ignoreStartupError(error); }
+        try {
+          hash.update(full + '\0' + readFileSync(full));
+        } catch (error) {
+          ignoreStartupError(error);
+        }
       }
     }
   };
@@ -511,7 +638,11 @@ function botSourceHash() {
   roots.forEach(walk);
   for (const f of extraFiles) {
     if (existsSync(f)) {
-      try { hash.update(f + '\0' + readFileSync(f)); } catch (error) { ignoreStartupError(error); }
+      try {
+        hash.update(f + '\0' + readFileSync(f));
+      } catch (error) {
+        ignoreStartupError(error);
+      }
     }
   }
   return hash.digest('hex');
@@ -527,14 +658,18 @@ function buildTypeScript() {
         log('✅ Production build found (source unchanged)', c.green);
         return 'dist/bot/index.js';
       }
-    } catch (error) { ignoreStartupError(error); }
+    } catch (error) {
+      ignoreStartupError(error);
+    }
     log('♻️  Bot source change detected, rebuilding...', c.yellow);
   }
 
   if (existsSync('dist')) {
     try {
-      execSync('rm -rf dist', { stdio: 'inherit' });
-    } catch (e) { ignoreStartupError(e); }
+      fs.rmSync('dist', { recursive: true, force: true });
+    } catch (e) {
+      ignoreStartupError(e);
+    }
   }
 
   if (!existsSync('src/bot/index.ts')) {
@@ -549,11 +684,15 @@ function buildTypeScript() {
     execSync('npx tsc -p tsconfig.bot.json', { stdio: 'inherit' });
 
     try {
-      execSync('cp -r src/locales dist/locales', { stdio: 'inherit' });
+      fs.cpSync('src/locales', 'dist/locales', { recursive: true });
     } catch {
       log('⚠️  Nepodarilo sa skopírovať locales do dist/', c.yellow);
     }
-    try { writeFileSync(stampPath, sourceHash); } catch (e) { ignoreStartupError(e); }
+    try {
+      writeFileSync(stampPath, sourceHash);
+    } catch (e) {
+      ignoreStartupError(e);
+    }
     log('✅ TypeScript compiled', c.green);
     return 'dist/bot/index.js';
   } catch {
@@ -564,31 +703,33 @@ function buildTypeScript() {
 
 function dashboardSourceHash() {
   const hash = createHash('sha256');
-  const roots = [
-    'src/dashboard/app',
-    'src/dashboard/components',
-    'src/dashboard/lib',
-
-    'src/shared',
-  ];
+  const roots = ['src/dashboard/app', 'src/dashboard/components', 'src/dashboard/lib', 'src/shared'];
   const extraFiles = [
     'src/dashboard/package.json',
     'src/dashboard/next.config.mjs',
     'src/dashboard/postcss.config.js',
     'src/dashboard/tailwind.config.js',
-    'src/dashboard/tsconfig.json',
+    'src/dashboard/tsconfig.json'
   ];
 
   const walk = (dir) => {
     let entries;
-    try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
     for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
       if (e.name === '.next' || e.name === 'node_modules') continue;
       const full = `${dir}/${e.name}`;
       if (e.isDirectory()) {
         walk(full);
       } else if (/\.(tsx?|css|json|mjs|cjs|js)$/.test(e.name)) {
-        try { hash.update(full + '\0' + readFileSync(full)); } catch (error) { ignoreStartupError(error); }
+        try {
+          hash.update(full + '\0' + readFileSync(full));
+        } catch (error) {
+          ignoreStartupError(error);
+        }
       }
     }
   };
@@ -596,15 +737,19 @@ function dashboardSourceHash() {
   roots.forEach(walk);
   for (const f of extraFiles) {
     if (existsSync(f)) {
-      try { hash.update(f + '\0' + readFileSync(f)); } catch (error) { ignoreStartupError(error); }
+      try {
+        hash.update(f + '\0' + readFileSync(f));
+      } catch (error) {
+        ignoreStartupError(error);
+      }
     }
   }
   return hash.digest('hex');
 }
 
-function buildDashboard() {
+function buildDashboard(force = false) {
   const enabledValue = process.env.DASHBOARD_ENABLED || loadEnvFile().DASHBOARD_ENABLED || 'false';
-  if (enabledValue.trim().toLowerCase() !== 'true') return false;
+  if (!force && enabledValue.trim().toLowerCase() !== 'true') return false;
 
   const sourceHash = dashboardSourceHash();
   const stampPath = 'src/dashboard/.next/VORQUL_BUILD';
@@ -615,7 +760,9 @@ function buildDashboard() {
         log('✅ Dashboard build found (source unchanged)', c.green);
         return true;
       }
-    } catch (error) { ignoreStartupError(error); }
+    } catch (error) {
+      ignoreStartupError(error);
+    }
     log('♻️  Dashboard change detected, rebuilding...', c.yellow);
   }
 
@@ -633,40 +780,63 @@ function buildDashboard() {
 
   if (hadPrev) {
     try {
-      execSync(`rm -rf ${bakDir}`, { stdio: 'ignore' });
+      fs.rmSync(bakDir, { recursive: true, force: true });
       renameSync(nextDir, bakDir);
-    } catch (error) { ignoreStartupError(error); }
+    } catch (error) {
+      ignoreStartupError(error);
+    }
   }
 
   try {
     execSync('npx next build src/dashboard', {
       stdio: ['ignore', 'pipe', 'pipe'],
       maxBuffer: 64 * 1024 * 1024,
-      env: { ...process.env, NODE_ENV: 'production', NODE_OPTIONS: process.env.NODE_OPTIONS || '--max-old-space-size=1536' }
+      env: {
+        ...process.env,
+        NODE_ENV: 'production',
+        NODE_OPTIONS: process.env.NODE_OPTIONS || '--max-old-space-size=1536'
+      }
     });
 
     if (!existsSync(`${nextDir}/BUILD_ID`) || !existsSync(`${nextDir}/prerender-manifest.json`)) {
       throw new Error('Build skončil bez kompletného .next (BUILD_ID/prerender-manifest)');
     }
 
-    if (existsSync(bakDir)) { try { execSync(`rm -rf ${bakDir}`, { stdio: 'ignore' }); } catch (error) { ignoreStartupError(error); } }
-    try { writeFileSync(stampPath, sourceHash, 'utf-8'); } catch (error) { ignoreStartupError(error); }
+    if (existsSync(bakDir)) {
+      try {
+        fs.rmSync(bakDir, { recursive: true, force: true });
+      } catch (error) {
+        ignoreStartupError(error);
+      }
+    }
+    try {
+      writeFileSync(stampPath, sourceHash, 'utf-8');
+    } catch (error) {
+      ignoreStartupError(error);
+    }
     log('✅ Dashboard built', c.green);
     return true;
   } catch (e) {
     log('⚠️  Dashboard build failed - pozri detail nižšie:', c.yellow);
-    const out = `${(e && e.stdout) ? e.stdout.toString() : ''}\n${(e && e.stderr) ? e.stderr.toString() : (e && e.message) || ''}`.trim();
+    const out =
+      `${e && e.stdout ? e.stdout.toString() : ''}\n${e && e.stderr ? e.stderr.toString() : (e && e.message) || ''}`.trim();
     const tail = out.split('\n').slice(-25).join('\n');
     process.stdout.write(tail + '\n');
     appendLog(tail + '\n');
 
-    try { execSync(`rm -rf ${nextDir}`, { stdio: 'ignore' }); } catch (error) { ignoreStartupError(error); }
+    try {
+      fs.rmSync(nextDir, { recursive: true, force: true });
+    } catch (error) {
+      ignoreStartupError(error);
+    }
     if (existsSync(bakDir)) {
       try {
         renameSync(bakDir, nextDir);
         log('↩️  Obnovený predošlý funkčný build dashboardu.', c.cyan);
         return existsSync(`${nextDir}/BUILD_ID`);
-      } catch (error) { ignoreStartupError(error); }
+      } catch (error) {
+        ignoreStartupError(error);
+      }
     }
     return false;
   }
@@ -702,7 +872,7 @@ function startDashboard() {
         secret = readFileSync(secFile, 'utf-8').trim();
       }
       if (!secret) {
-        secret = createHash('sha256').update(Date.now() + ':' + Math.random()).digest('hex');
+        secret = randomBytes(32).toString('hex');
         if (!existsSync(secDir)) mkdirSync(secDir, { recursive: true });
         writeFileSync(secFile, secret);
         secureFile(secFile, 0o600);
@@ -710,7 +880,7 @@ function startDashboard() {
       process.env.NEXTAUTH_SECRET = secret;
       log('🔑 NEXTAUTH_SECRET nie je nastavený - použitý náhodný z data/secrets/', c.yellow);
     } catch {
-      process.env.NEXTAUTH_SECRET = createHash('sha256').update(Date.now() + ':' + Math.random()).digest('hex');
+      process.env.NEXTAUTH_SECRET = randomBytes(32).toString('hex');
     }
   }
 
@@ -752,7 +922,7 @@ function startDashboard() {
   return dashboard;
 }
 
-function startBot(entryPoint) {
+function startBot(entryPoint, onClose) {
   log('🚀 Starting Vorqul DS BOT...', c.green);
   console.log('-'.repeat(50));
   writeLog('-'.repeat(50));
@@ -787,6 +957,7 @@ function startBot(entryPoint) {
     if (code !== 0) {
       log(`❌ Bot exited with code ${code}`, c.red);
     }
+    if (onClose) onClose();
     process.exit(code || 0);
   });
 
@@ -798,6 +969,99 @@ function startBot(entryPoint) {
   return bot;
 }
 
+async function runWebSetup() {
+  log('🌐 .env not found — starting Web Setup Wizard...', c.cyan);
+
+  if (!installDependencies()) {
+    process.exit(1);
+  }
+
+  if (!buildDashboard(true)) {
+    log('❌ Dashboard build failed; cannot launch Web Setup.', c.red);
+    process.exit(1);
+  }
+
+  const dashboardPort = process.env.DASHBOARD_PORT || process.env.SERVER_PORT || '3000';
+  const tempSecret = process.env.NEXTAUTH_SECRET || randomBytes(32).toString('hex');
+  const setupToken = randomBytes(16).toString('hex');
+
+  const setupServer = spawn('npx', ['next', 'start', 'src/dashboard', '-p', dashboardPort], {
+    stdio: ['inherit', 'pipe', 'pipe'],
+    env: {
+      ...process.env,
+      NODE_ENV: 'production',
+      DASHBOARD_ENABLED: 'true',
+      SETUP_CHECK_ENABLED: 'true',
+      VORQUL_SETUP_MODE: '1',
+      VORQUL_SETUP_TOKEN: setupToken,
+      NEXTAUTH_SECRET: tempSecret,
+      ...(process.env.NEXTAUTH_URL ? {} : { AUTH_TRUST_HOST: 'true' })
+    }
+  });
+
+  setupServer.stdout.on('data', (data) => {
+    const text = data.toString();
+    process.stdout.write(`[SETUP] ${text}`);
+    appendLog(`[SETUP] ${text}`);
+  });
+
+  setupServer.stderr.on('data', (data) => {
+    const text = data.toString();
+    process.stderr.write(`[SETUP] ${text}`);
+    appendLog(`[SETUP ERROR] ${text}`);
+  });
+
+  const onSig = () => {
+    setupServer.kill('SIGTERM');
+    process.exit(0);
+  };
+  process.once('SIGINT', onSig);
+  process.once('SIGTERM', onSig);
+
+  log(`🌐 Web Setup Wizard is running on port ${dashboardPort}!`, c.green);
+  log(`👉 Open http://localhost:${dashboardPort}/setup (or http://<your-server-ip>:${dashboardPort}/setup)`, c.cyan);
+  console.log(`🔑 Setup token (paste it into the wizard): ${setupToken}`);
+  log('⏳ Waiting for configuration to be saved...', c.blue);
+
+  await new Promise((resolve) => {
+    const timer = setInterval(() => {
+      if (existsSync('.env')) {
+        const saved = loadEnvFile();
+        if (saved.DISCORD_TOKEN) {
+          globalThis.clearInterval(timer);
+          resolve();
+        }
+      }
+    }, 1000);
+  });
+
+  process.removeListener('SIGINT', onSig);
+  process.removeListener('SIGTERM', onSig);
+
+  log('✅ .env saved via Web Setup! Switching to normal mode...', c.green);
+
+  await new Promise((resolve) => {
+    const killTimeout = setTimeout(() => {
+      try {
+        setupServer.kill('SIGKILL');
+      } catch {
+        /* ignore */
+      }
+      resolve();
+    }, 3000);
+    setupServer.once('exit', () => {
+      globalThis.clearTimeout(killTimeout);
+      resolve();
+    });
+    setupServer.kill('SIGTERM');
+  });
+
+  applyEnvFile();
+  const savedEnv = loadEnvFile();
+  collectSecrets(savedEnv);
+  return savedEnv.DISCORD_TOKEN || '';
+}
+
 async function main() {
   const { nextNumber, maxLogs, removed } = setupLogging();
 
@@ -806,8 +1070,14 @@ async function main() {
   const sealBroken = verifySeal();
   if (sealBroken.length > 0) {
     process.env.VORQUL_TAMPERED = '1';
-    log('⚠️  Modified build: the protected branding/licence files were changed (' + sealBroken.join(', ') + ').', c.yellow);
-    log('⚠️  The Vorqul DS BOT name and vorqul.com link must stay (see LICENSE). Restore the original files.', c.yellow);
+    log(
+      '⚠️  Modified build: the protected branding/licence files were changed (' + sealBroken.join(', ') + ').',
+      c.yellow
+    );
+    log(
+      '⚠️  The Vorqul DS BOT name and vorqul.com link must stay (see LICENSE). Restore the original files.',
+      c.yellow
+    );
   }
 
   if (nextNumber > 1) {
@@ -821,9 +1091,13 @@ async function main() {
   log('🔍 Checking the environment...', c.cyan);
   console.log();
 
-  const token = setupEnv();
+  let token = setupEnv();
 
   applyEnvFile();
+
+  if (!token && !existsSync('.env')) {
+    token = await runWebSetup();
+  }
 
   if (!checkToken(token)) {
     process.exit(1);
@@ -848,7 +1122,10 @@ async function main() {
 
   const dashboard = startDashboard();
 
-  const bot = startBot(entryPoint);
+  // Do not leave the dashboard orphaned (and holding its port) when the bot exits.
+  const bot = startBot(entryPoint, () => {
+    if (dashboard) dashboard.kill('SIGTERM');
+  });
 
   const cleanup = () => {
     log('⏹️  Stopping services...', c.yellow);
@@ -860,7 +1137,7 @@ async function main() {
   process.on('SIGINT', cleanup);
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error('Fatal error:', err);
   writeLog(`FATAL ERROR: ${err.message}`);
   process.exit(1);

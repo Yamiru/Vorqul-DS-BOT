@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -16,7 +22,10 @@ import {
   MessageFlags
 } from 'discord.js';
 import { getDatabase } from '../../../utils/database.js';
+import { GuildSettings } from '../../../utils/models.js';
+import { getGameSetting } from '../../../utils/gameRegistry.js';
 import { reportError } from '../../../utils/errorReporter.js';
+import { withLock } from '../../../utils/moderation.js';
 
 const EMPTY = '⬜';
 const X = '❌';
@@ -61,7 +70,7 @@ function createButtons(board: string[], disabled: boolean = false): ActionRowBui
       row.addComponents(
         new ButtonBuilder()
           .setCustomId(`ttt_${index}`)
-          .setLabel(cell === EMPTY ? '‎' : ' ')
+          .setLabel(cell === EMPTY ? '\u200E' : ' ')
           .setEmoji(cell)
           .setStyle(cell === EMPTY ? ButtonStyle.Secondary :
                    cell === X ? ButtonStyle.Danger : ButtonStyle.Success)
@@ -90,13 +99,14 @@ export default {
     .setName('tictactoe')
     .setDescription('Play Tic-Tac-Toe!')
     .addUserOption(opt =>
-      opt.setName('hrac')
+      opt.setName('player')
         .setDescription('Opponent')
         .setRequired(true)
     ),
 
+  category: 'fun',
   async execute(interaction: ChatInputCommandInteraction) {
-    const opponent = interaction.options.getUser('hrac', true);
+    const opponent = interaction.options.getUser('player', true);
     const db = getDatabase();
 
     if (opponent.id === interaction.user.id) {
@@ -164,6 +174,14 @@ export default {
         return;
       }
 
+      if (activeGames.has(gameKey) || activeGames.has(`ttt-${interaction.guildId}-${opponent.id}`)) {
+        await response.update({
+          embeds: [new EmbedBuilder().setTitle('❌ Game cancelled').setDescription('One of the players is already in a game.').setColor(0xFF0000)],
+          components: []
+        });
+        return;
+      }
+
       const game: Game = {
         board: Array(9).fill(EMPTY),
         players: [interaction.user.id, opponent.id],
@@ -178,7 +196,7 @@ export default {
         .setTitle('🎮 Tic-Tac-Toe')
         .addFields(
           { name: `${X} X`, value: `<@${interaction.user.id}>`, inline: true },
-          { name: `${O} Koliesko`, value: `<@${opponent.id}>`, inline: true }
+          { name: `${O} O`, value: `<@${opponent.id}>`, inline: true }
         )
         .setFooter({ text: `Turn: ${interaction.user.username}` })
         .setColor(0xFF0000);
@@ -188,9 +206,10 @@ export default {
         components: createButtons(game.board)
       });
 
+      const settings = await GuildSettings.findOne({ guildId: interaction.guildId });
       const collector = msg.createMessageComponentCollector({
         componentType: ComponentType.Button,
-        time: 120000
+        idle: Number(getGameSetting(settings, 'tictactoe', 'timeoutSeconds')) * 1000
       });
 
       collector.on('collect', async (i) => {
@@ -226,6 +245,10 @@ export default {
         }
 
         const index = parseInt(i.customId.split('_')[1]);
+        if (!Number.isInteger(index) || index < 0 || index > 8 || currentGame.board[index] !== EMPTY) {
+          await i.reply({ content: '❌ That square is not available.', flags: MessageFlags.Ephemeral });
+          return;
+        }
         const piece = currentGame.currentPlayer === 0 ? X : O;
         currentGame.board[index] = piece;
 
@@ -276,7 +299,7 @@ export default {
           .setTitle('🎮 Tic-Tac-Toe')
           .addFields(
             { name: `${X} X`, value: `<@${interaction.user.id}>`, inline: true },
-            { name: `${O} Koliesko`, value: `<@${opponent.id}>`, inline: true }
+            { name: `${O} O`, value: `<@${opponent.id}>`, inline: true }
           )
           .setFooter({ text: `Turn: ${nextUser.username}` })
           .setColor(currentGame.currentPlayer === 0 ? 0xFF0000 : 0x00FF00);
@@ -288,12 +311,12 @@ export default {
       });
 
       collector.on('end', async (_, reason) => {
-        const currentGame = activeGames.get(gameKey);
-        if (!currentGame || currentGame.gameOver) return;
+        // Always release the players, even when a handler failed after the game was marked over.
+        if (activeGames.get(gameKey) === game) cleanup(gameKey, opponent.id, interaction.guildId!);
+        const currentGame = game;
+        if (currentGame.gameOver) return;
 
-        cleanup(gameKey, opponent.id, interaction.guildId!);
-
-        if (reason === 'time') {
+        if (reason === 'idle') {
           try {
             await msg.edit({
               embeds: [
@@ -309,6 +332,8 @@ export default {
         }
       });
     } catch {
+      const stuck = activeGames.get(gameKey);
+      if (stuck && stuck.players[1] === opponent.id) cleanup(gameKey, opponent.id, interaction.guildId!);
       await msg.edit({
         embeds: [
           new EmbedBuilder()
@@ -316,12 +341,17 @@ export default {
             .setColor(0xFF0000)
         ],
         components: []
-      });
+      }).catch(() => {});
     }
   }
 };
 
-async function updateStats(
+// Read-modify-write on game_stats: one lock per guild so two games ending together cannot lose a win.
+function updateStats(...args: Parameters<typeof updateStatsUnlocked>): Promise<void> {
+  return withLock(`gamestats:${args[1]}`, () => updateStatsUnlocked(...args));
+}
+
+async function updateStatsUnlocked(
   db: any,
   guildId: string,
   winnerId: string | null,

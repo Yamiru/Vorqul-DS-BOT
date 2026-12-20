@@ -1,15 +1,24 @@
 'use client';
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
+
 import ListInput from '../../../../components/ListInput';
 import MultiSelect from '../../../../components/MultiSelect';
 import type { SettingsTabProps } from './types';
 import { useT } from '@/app/components/LanguageProvider';
+import Icon from '@/app/components/Icon';
+import { BAD_WORDS, DEFAULT_DOMAINS } from '@/lib/automodPresets';
 
 type FieldKind = 'number' | 'action' | 'boolean';
 type AnyObj = Record<string, any>;
@@ -169,38 +178,54 @@ const FILTERS: FilterDefinition[] = [
 ];
 
 export default function AutomodTab({ ctx }: SettingsTabProps) {
-  const { cardStyle, inputStyle, labelStyle, roles, settings, textChannels, updateSettings } = ctx;
+  const { btnSecondary, cardStyle, inputStyle, labelStyle, roles, settings, textChannels, updateSettings } = ctx;
   const t = useT();
 
   const am = settings.automod || {};
+  const addUnique = (path: string, current: string[], extra: string[]) =>
+    updateSettings(path, [...new Set([...current, ...extra.map((x) => x.toLowerCase())])]);
+  const exemptPickers = (base: string, rule: AnyObj) => (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px', marginTop: '12px' }}>
+      <div>
+        <label style={labelStyle}>{t('automod.exemptRoles')}</label>
+        <MultiSelect items={roles} value={rule.exemptRoles || []} onChange={(v) => updateSettings(`${base}.exemptRoles`, v)}
+          placeholder={t('tabsA.automod.searchRole')} emptyLabel={t('tabsA.automod.noExemptRole')} prefix="@" />
+      </div>
+      <div>
+        <label style={labelStyle}>{t('automod.exemptChannels')}</label>
+        <MultiSelect items={textChannels} value={rule.exemptChannels || []} onChange={(v) => updateSettings(`${base}.exemptChannels`, v)}
+          placeholder={t('tabsA.automod.searchChannel')} emptyLabel={t('tabsA.automod.allChannels')} prefix="#" />
+      </div>
+    </div>
+  );
   const get = (branch: string, key: string, fallback: any) => {
     const value = am?.[branch]?.[key];
     return value === undefined || value === null ? fallback : value;
   };
   const escRules: AnyObj[] = am.escalation?.rules || [];
 
-  const sectionTitle = { color: 'white', marginBottom: '12px', fontWeight: '600' as const };
-  const hintStyle = { color: '#948C7C', fontSize: '11px', marginTop: '4px' };
+  const sectionTitle = { color: 'var(--text)', marginBottom: '12px', fontWeight: '600' as const };
+  const hintStyle = { color: 'var(--muted)', fontSize: '11px', marginTop: '4px' };
 
   return (
     <>
       <div>
         <div style={cardStyle}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-            <h3 style={sectionTitle}>🛡️ {t('nav.automod')}</h3>
+            <h3 style={sectionTitle}>{t('nav.automod')}</h3>
             <input
               type="checkbox"
               checked={am.enabled || false}
               onChange={() => updateSettings('automod.enabled', !am.enabled)}
-              style={{ accentColor: '#14707A', width: '20px', height: '20px' }}
+              style={{ accentColor: 'var(--accent)', width: '20px', height: '20px' }}
             />
           </div>
-          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#EDE6D8', fontSize: '13px' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text)', fontSize: '13px' }}>
             <input
               type="checkbox"
               checked={am.ignoreAdmins !== false}
               onChange={() => updateSettings('automod.ignoreAdmins', am.ignoreAdmins === false)}
-              style={{ accentColor: '#14707A' }}
+              style={{ accentColor: 'var(--accent)' }}
             />
             {t('tabsA.automod.ignoreAdmins')}
           </label>
@@ -246,6 +271,20 @@ export default function AutomodTab({ ctx }: SettingsTabProps) {
           <div style={hintStyle}>
             {t('tabsA.automod.bannedWordsHint')}
           </div>
+          <button type="button" onClick={() => addUnique('automod.blacklist', am.blacklist || [], BAD_WORDS)} style={{ ...btnSecondary, marginTop: '10px' }}>
+            {t('tabsA.automod.importWords')}
+          </button>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '12px', color: 'var(--text)', fontSize: '13px' }}>
+            <input
+              type="checkbox"
+              checked={am.blacklistMatch !== 'contains'}
+              onChange={(e) => updateSettings('automod.blacklistMatch', e.target.checked ? 'word' : 'contains')}
+              style={{ accentColor: 'var(--accent)', width: '16px', height: '16px' }}
+            />
+            {t('tabsA.automod.wholeWords')}
+          </label>
+          <div style={hintStyle}>{t('tabsA.automod.wholeWordsHint')}</div>
+          {exemptPickers('automod.blacklistExempt', am.blacklistExempt || {})}
           <div style={{ marginTop: '12px', maxWidth: '260px' }}>
             <label style={labelStyle}>{t('automod.field.action')}</label>
             <select
@@ -272,6 +311,9 @@ export default function AutomodTab({ ctx }: SettingsTabProps) {
           <div style={hintStyle}>
             {t('tabsA.automod.allowedDomainsHint')}
           </div>
+          <button type="button" onClick={() => addUnique('automod.links.whitelist', am.links?.whitelist || [], DEFAULT_DOMAINS)} style={{ ...btnSecondary, marginTop: '10px' }}>
+            {t('tabsA.automod.importDomains')}
+          </button>
         </div>
 
         <div style={cardStyle}>
@@ -283,22 +325,23 @@ export default function AutomodTab({ ctx }: SettingsTabProps) {
               return (
                 <div
                   key={filter.key}
-                  style={{ backgroundColor: '#1B1815', borderRadius: '8px', padding: '12px', border: '1px solid #2A251F' }}
+                  style={{ backgroundColor: 'var(--bg)', borderRadius: '8px', padding: '12px', border: '1px solid var(--border)' }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
-                      <div style={{ color: '#EDE6D8', fontSize: '13px', fontWeight: 500 }}>{t(filter.label)}</div>
-                      <div style={{ color: '#948C7C', fontSize: '11px' }}>{t(filter.desc)}</div>
+                      <div style={{ color: 'var(--text)', fontSize: '13px', fontWeight: 500 }}>{t(filter.label)}</div>
+                      <div style={{ color: 'var(--muted)', fontSize: '11px' }}>{t(filter.desc)}</div>
                     </div>
                     <input
                       type="checkbox"
                       checked={on}
                       onChange={() => updateSettings(`automod.${filter.key}.enabled`, !on)}
-                      style={{ accentColor: '#14707A', width: '18px', height: '18px' }}
+                      style={{ accentColor: 'var(--accent)', width: '18px', height: '18px' }}
                     />
                   </div>
 
                   {on && (
+                    <>
                     <div
                       style={{
                         display: 'grid',
@@ -315,13 +358,13 @@ export default function AutomodTab({ ctx }: SettingsTabProps) {
                           return (
                             <label
                               key={field.key}
-                              style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#EDE6D8', fontSize: '13px' }}
+                              style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text)', fontSize: '13px' }}
                             >
                               <input
                                 type="checkbox"
                                 checked={current !== false}
                                 onChange={() => updateSettings(path, current === false)}
-                                style={{ accentColor: '#14707A' }}
+                                style={{ accentColor: 'var(--accent)' }}
                               />
                               {t(field.label)}
                             </label>
@@ -359,6 +402,8 @@ export default function AutomodTab({ ctx }: SettingsTabProps) {
                         );
                       })}
                     </div>
+                    {exemptPickers(`automod.${filter.key}`, branch)}
+                    </>
                   )}
                 </div>
               );
@@ -368,13 +413,13 @@ export default function AutomodTab({ ctx }: SettingsTabProps) {
 
         <div style={cardStyle}>
           <h3 style={sectionTitle}>{t('cfg.automod.escalationTitle')}</h3>
-          <p style={{ color: '#948C7C', fontSize: '11px', marginBottom: '12px' }}>{t('cfg.automod.escalationDesc')}</p>
-          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#EDE6D8', fontSize: '13px', marginBottom: '12px' }}>
+          <p style={{ color: 'var(--muted)', fontSize: '11px', marginBottom: '12px' }}>{t('cfg.automod.escalationDesc')}</p>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text)', fontSize: '13px', marginBottom: '12px' }}>
             <input
               type="checkbox"
               checked={!!am.escalation?.enabled}
               onChange={() => updateSettings('automod.escalation.enabled', !am.escalation?.enabled)}
-              style={{ accentColor: '#14707A' }}
+              style={{ accentColor: 'var(--accent)' }}
             />
             {t('cfg.automod.escalationEnable')}
           </label>
@@ -390,15 +435,15 @@ export default function AutomodTab({ ctx }: SettingsTabProps) {
                 />
               </div>
               {escRules.map((r: AnyObj, i: number) => (
-                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', backgroundColor: '#1B1815', borderRadius: '8px', padding: '10px' }}>
-                  <span style={{ color: '#948C7C', fontSize: '11px' }}>{t('cfg.automod.after')}</span>
+                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', backgroundColor: 'var(--bg)', borderRadius: '8px', padding: '10px' }}>
+                  <span style={{ color: 'var(--muted)', fontSize: '11px' }}>{t('cfg.automod.after')}</span>
                   <input
                     type="number"
                     value={r.infractions ?? 3}
                     onChange={(e) => { const next = [...escRules]; next[i] = { ...r, infractions: parseInt(e.target.value, 10) || 0 }; updateSettings('automod.escalation.rules', next); }}
                     style={{ ...inputStyle, width: '70px' }}
                   />
-                  <span style={{ color: '#948C7C', fontSize: '11px' }}>{t('cfg.automod.infractions')} →</span>
+                  <span style={{ color: 'var(--muted)', fontSize: '11px' }}>{t('cfg.automod.infractions')} <Icon name="arrowRight" size={12} style={{ verticalAlign: '-2px' }} /></span>
                   <select
                     value={r.action || 'timeout'}
                     onChange={(e) => { const next = [...escRules]; next[i] = { ...r, action: e.target.value }; updateSettings('automod.escalation.rules', next); }}
@@ -416,22 +461,23 @@ export default function AutomodTab({ ctx }: SettingsTabProps) {
                         onChange={(e) => { const next = [...escRules]; next[i] = { ...r, duration: parseInt(e.target.value, 10) || 0 }; updateSettings('automod.escalation.rules', next); }}
                         style={{ ...inputStyle, width: '80px' }}
                       />
-                      <span style={{ color: '#948C7C', fontSize: '11px' }}>{t('cfg.automod.secShort')}</span>
+                      <span style={{ color: 'var(--muted)', fontSize: '11px' }}>{t('cfg.automod.secShort')}</span>
                     </>
                   )}
                   <button
                     type="button"
                     onClick={() => updateSettings('automod.escalation.rules', escRules.filter((_: AnyObj, j: number) => j !== i))}
-                    style={{ marginLeft: 'auto', color: '#f23f43', background: 'none', border: 'none', cursor: 'pointer', fontSize: '14px' }}
+                    style={{ marginLeft: 'auto', color: 'var(--danger)', background: 'none', border: 'none', cursor: 'pointer' }}
+                    aria-label={t('cfg.links.remove')}
                   >
-                    ✕
+                    <Icon name="close" size={14} />
                   </button>
                 </div>
               ))}
               <button
                 type="button"
                 onClick={() => updateSettings('automod.escalation.rules', [...escRules, { infractions: 3, action: 'timeout', duration: 600 }])}
-                style={{ color: '#14707A', background: 'none', border: 'none', cursor: 'pointer', fontSize: '13px', textAlign: 'left' }}
+                style={{ color: 'var(--link)', background: 'none', border: 'none', cursor: 'pointer', fontSize: '13px', textAlign: 'left' }}
               >
                 {t('cfg.automod.addRule')}
               </button>

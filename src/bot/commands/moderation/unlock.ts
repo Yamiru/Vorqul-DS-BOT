@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -41,6 +47,15 @@ const command: Command = {
     if (!channel || !('permissionOverwrites' in channel)) {
       await interaction.reply({
         embeds: [EmbedHelper.error('Error', 'This channel cannot be unlocked.')],
+        flags: MessageFlags.Ephemeral
+      });
+      return;
+    }
+
+    // The slash-command permission check covers the channel the command was typed in, not the chosen target channel.
+    if (!channel.permissionsFor(interaction.member as any)?.has(PermissionFlagsBits.ManageChannels)) {
+      await interaction.reply({
+        embeds: [EmbedHelper.error('Error', 'You need Manage Channels in that channel.')],
         flags: MessageFlags.Ephemeral
       });
       return;

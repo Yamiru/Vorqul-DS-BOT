@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   Client,
   Events,
@@ -20,9 +26,11 @@ import { i18n } from '../../utils/i18n.js';
 import { EmbedHelper } from '../../utils/embedHelper.js';
 import { GuildSettings } from '../../utils/models.js';
 import { commandAllowed, featureAllowed } from '../modules/channelGuard.js';
-import { COMMAND_TO_GAME, isGameEnabled, resolveGameScopeFeature, getGame } from '../../utils/gameRegistry.js';
+import { COMMAND_TO_GAME, isGameEnabled, resolveGameScopeFeature } from '../../utils/gameRegistry.js';
 import { reportError } from '../../utils/errorReporter.js';
 import { isEnvOwner } from '../../shared/ownerCheck.js';
+import { addSafeRole } from '../../utils/helpers.js';
+import { handleContextMenuCommand } from '../contextMenus/index.js';
 import type { Event } from '../types.js';
 
 const event: Event<typeof Events.InteractionCreate> = {
@@ -35,6 +43,11 @@ const event: Event<typeof Events.InteractionCreate> = {
 
     if (interaction.isChatInputCommand()) {
       await handleCommand(client, interaction);
+      return;
+    }
+
+    if (interaction.isMessageContextMenuCommand() || interaction.isUserContextMenuCommand()) {
+      await handleContextMenuCommand(interaction);
       return;
     }
 
@@ -108,8 +121,17 @@ async function handleRoleMenuSelect(interaction: StringSelectMenuInteraction): P
     if (interaction.customId === 'rolemenu_single') {
       const target = chosen[0];
       if (!canManage(target)) {
-        await interaction.editReply({ content: `❌ I cannot assign **${nameOf(target)}** - my own role must be placed **above** it in Server Settings → Roles.` });
+        await interaction.editReply({
+          content: `❌ I cannot assign **${nameOf(target)}** - my own role must be placed **above** it in Server Settings → Roles.`
+        });
         return;
+      }
+
+      // Add the new role first: if that fails (missing permission) the member keeps the roles they had.
+      const hadTarget = member.roles.cache.has(target);
+      if (!hadTarget) {
+        await addSafeRole(member, target);
+        added.push(nameOf(target));
       }
 
       for (const otherId of menuRoleIds) {
@@ -119,21 +141,21 @@ async function handleRoleMenuSelect(interaction: StringSelectMenuInteraction): P
         removed.push(nameOf(otherId));
       }
 
-      if (member.roles.cache.has(target)) {
+      if (hadTarget) {
         await member.roles.remove(target);
         removed.push(nameOf(target));
-      } else {
-        await member.roles.add(target);
-        added.push(nameOf(target));
       }
     } else {
       for (const roleId of chosen) {
-        if (!canManage(roleId)) { denied.push(nameOf(roleId)); continue; }
+        if (!canManage(roleId)) {
+          denied.push(nameOf(roleId));
+          continue;
+        }
         if (member.roles.cache.has(roleId)) {
           await member.roles.remove(roleId);
           removed.push(nameOf(roleId));
         } else {
-          await member.roles.add(roleId);
+          await addSafeRole(member, roleId);
           added.push(nameOf(roleId));
         }
       }
@@ -142,13 +164,15 @@ async function handleRoleMenuSelect(interaction: StringSelectMenuInteraction): P
     const lines: string[] = [];
     if (added.length) lines.push(`✅ Added: ${added.map((n) => `**${n}**`).join(', ')}`);
     if (removed.length) lines.push(`➖ Removed: ${removed.map((n) => `**${n}**`).join(', ')}`);
-    if (denied.length) lines.push(`❌ Could not manage: ${denied.map((n) => `**${n}**`).join(', ')} (my role must be above them)`);
+    if (denied.length)
+      lines.push(`❌ Could not manage: ${denied.map((n) => `**${n}**`).join(', ')} (my role must be above them)`);
     await interaction.editReply({ content: lines.join('\n') || 'ℹ️ No change.' });
   } catch (error: any) {
     logger.error('Error handling role menu select:', error);
-    const content = error?.code === 50013
-      ? '❌ I could not change the role - make sure my role is **above** it in the role list and I have **Manage Roles**.'
-      : '❌ An error occurred while changing the role.';
+    const content =
+      error?.code === 50013
+        ? '❌ I could not change the role - make sure my role is **above** it in the role list and I have **Manage Roles**.'
+        : '❌ An error occurred while changing the role.';
     try {
       await interaction.editReply({ content });
     } catch (error) {
@@ -157,10 +181,7 @@ async function handleRoleMenuSelect(interaction: StringSelectMenuInteraction): P
   }
 }
 
-async function handleCommand(
-  client: Client,
-  interaction: ChatInputCommandInteraction
-): Promise<void> {
+async function handleCommand(client: Client, interaction: ChatInputCommandInteraction): Promise<void> {
   const command = client.commands.get(interaction.commandName);
 
   if (!command) {
@@ -172,6 +193,7 @@ async function handleCommand(
   }
 
   const guildId = interaction.guildId || 'dm';
+  let cooldownSeconds = command.cooldown;
 
   if (command.guildOnly && !interaction.guild) {
     await safeReply(interaction, {
@@ -194,10 +216,7 @@ async function handleCommand(
       const settings = await GuildSettings.findOne({ guildId: interaction.guild.id });
       if (settings && !commandAllowed(settings, command.data.name, command.category, interaction.channel)) {
         await safeReply(interaction, {
-          embeds: [EmbedHelper.error(
-            'Nesprávny kanál',
-            i18n.t('common.wrongChannel', guildId)
-          )],
+          embeds: [EmbedHelper.error('Wrong channel', i18n.t('common.wrongChannel', guildId))],
           flags: MessageFlags.Ephemeral
         });
         return;
@@ -205,12 +224,11 @@ async function handleCommand(
 
       const gameKey = settings ? COMMAND_TO_GAME[command.data.name] : undefined;
       if (settings && gameKey) {
+        const ownCooldown = (settings as any).games?.[gameKey]?.cooldown;
+        if (typeof ownCooldown === 'number') cooldownSeconds = ownCooldown;
         if (!isGameEnabled(settings, gameKey)) {
           await safeReply(interaction, {
-            embeds: [EmbedHelper.error(
-              'Hra je vypnutá',
-              `**${getGame(gameKey)?.label || gameKey}** je na tomto serveri vypnutá.`
-            )],
+            embeds: [EmbedHelper.error('Game turned off', `**/${command.data.name}** is turned off on this server.`)],
             flags: MessageFlags.Ephemeral
           });
           return;
@@ -219,25 +237,34 @@ async function handleCommand(
         const scopeFeature = resolveGameScopeFeature(settings, gameKey);
         if (!featureAllowed(settings, scopeFeature, interaction.channel)) {
           await safeReply(interaction, {
-            embeds: [EmbedHelper.error(
-              'Nesprávny kanál',
-              i18n.t('common.wrongChannel', guildId)
-            )],
+            embeds: [EmbedHelper.error('Wrong channel', i18n.t('common.wrongChannel', guildId))],
             flags: MessageFlags.Ephemeral
           });
           return;
         }
       }
     } catch (error) {
+      // Fail closed: if the scope rules cannot be read, do not run a command that may be restricted.
       logger.error('Channel scope check failed:', error as Error);
+      await safeReply(interaction, {
+        embeds: [EmbedHelper.error('Error', 'Could not check the channel settings for this command. Try again in a moment.')],
+        flags: MessageFlags.Ephemeral
+      });
+      return;
     }
   }
 
+  if (command.permissions && !interaction.guild) {
+    // Permission-gated commands cannot be checked outside a server (e.g. in DMs): refuse instead of running unchecked.
+    await safeReply(interaction, {
+      embeds: [EmbedHelper.error('Error', i18n.t('common.guildOnly', guildId))],
+      flags: MessageFlags.Ephemeral
+    });
+    return;
+  }
+
   if (command.permissions && interaction.guild) {
-    const member = interaction.member
-      ? await interaction.guild.members.fetch(interaction.user.id).catch(() => null)
-      : null;
-    if (!member || !member.permissions.has(command.permissions)) {
+    if (!interaction.memberPermissions?.has(command.permissions)) {
       await safeReply(interaction, {
         embeds: [EmbedHelper.error('Error', i18n.t('common.noPermission', guildId))],
         flags: MessageFlags.Ephemeral
@@ -247,8 +274,7 @@ async function handleCommand(
   }
 
   if (command.botPermissions && interaction.guild) {
-    const botMember = await interaction.guild.members.fetchMe().catch(() => null);
-    if (!botMember || !botMember.permissions.has(command.botPermissions)) {
+    if (!interaction.appPermissions?.has(command.botPermissions)) {
       await safeReply(interaction, {
         embeds: [EmbedHelper.error('Error', i18n.t('common.botNoPermission', guildId))],
         flags: MessageFlags.Ephemeral
@@ -257,62 +283,71 @@ async function handleCommand(
     }
   }
 
-  if (command.cooldown) {
+  if (cooldownSeconds) {
     if (!client.cooldowns.has(command.data.name)) {
       client.cooldowns.set(command.data.name, new Collection());
     }
 
     const now = Date.now();
     const timestamps = client.cooldowns.get(command.data.name)!;
-    const cooldownAmount = command.cooldown * 1000;
+    const cooldownAmount = cooldownSeconds * 1000;
 
-    if (timestamps.has(interaction.user.id)) {
-      const expirationTime = timestamps.get(interaction.user.id)! + cooldownAmount;
+    const cooldownKey = `${interaction.guildId ?? 'dm'}:${interaction.user.id}`;
+    if (timestamps.has(cooldownKey)) {
+      const expirationTime = timestamps.get(cooldownKey)! + cooldownAmount;
 
       if (now < expirationTime) {
         const timeLeft = ((expirationTime - now) / 1000).toFixed(1);
         await safeReply(interaction, {
-          embeds: [EmbedHelper.warning(
-            'Cooldown',
-            i18n.t('common.cooldown', guildId, { time: `${timeLeft}s` })
-          )],
+          embeds: [EmbedHelper.warning('Cooldown', i18n.t('common.cooldown', guildId, { time: `${timeLeft}s` }))],
           flags: MessageFlags.Ephemeral
         });
         return;
       }
     }
 
-    timestamps.set(interaction.user.id, now);
-    setTimeout(() => timestamps.delete(interaction.user.id), cooldownAmount);
+    timestamps.set(cooldownKey, now);
+    setTimeout(() => timestamps.delete(cooldownKey), cooldownAmount);
   }
 
   try {
     await command.execute(interaction);
   } catch (error) {
-    logger.error(`Error executing command ${interaction.commandName}:`, error as Error);
+    logger.error(`Error executing command ${commandLabel(interaction)} (guild ${interaction.guildId ?? 'dm'}, user ${interaction.user.id}, channel ${interaction.channelId}):`, error as Error);
 
-    const errorEmbed = EmbedHelper.error(
-      'Error',
-      i18n.t('common.unknownError', guildId)
-    );
+    const errorEmbed = EmbedHelper.error('Error', i18n.t('common.unknownError', guildId));
 
     await safeReply(interaction, { embeds: [errorEmbed], flags: MessageFlags.Ephemeral });
   }
 }
 
-async function handleAutocomplete(
-  client: Client,
-  interaction: AutocompleteInteraction
-): Promise<void> {
+async function handleAutocomplete(client: Client, interaction: AutocompleteInteraction): Promise<void> {
   const command = client.commands.get(interaction.commandName);
 
   if (!command || !command.autocomplete) return;
 
+  // Same gates as execution: suggestions may contain guild data (cases, notes, tickets).
+  if (command.guildOnly && !interaction.guild) {
+    await interaction.respond([]).catch(() => {});
+    return;
+  }
+  if (command.permissions && interaction.guild && !interaction.memberPermissions?.has(command.permissions)) {
+    await interaction.respond([]).catch(() => {});
+    return;
+  }
+
   try {
     await command.autocomplete(interaction);
   } catch (error) {
-    logger.error(`Error in autocomplete ${interaction.commandName}:`, error as Error);
+    logger.error(`Error in autocomplete /${interaction.commandName} (guild ${interaction.guildId ?? 'dm'}, user ${interaction.user.id}):`, error as Error);
   }
+}
+
+/** "/market buy" or "/config set" for the log, never the option values (they can hold private text). */
+function commandLabel(interaction: ChatInputCommandInteraction): string {
+  const group = interaction.options.getSubcommandGroup(false);
+  const sub = interaction.options.getSubcommand(false);
+  return `/${interaction.commandName}${group ? ` ${group}` : ''}${sub ? ` ${sub}` : ''}`;
 }
 
 export default event;

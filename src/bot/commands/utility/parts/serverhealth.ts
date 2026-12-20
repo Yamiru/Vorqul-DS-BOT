@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -133,11 +139,7 @@ async function calculateHealthMetrics(guildId: string, guild: any): Promise<Heal
   const toxicityRatio = Math.min(modActions / Math.max(totalMembers * 0.1, 10), 1);
   const toxicity = Math.round(toxicityRatio * 100);
 
-  const xpGained = await UserData.aggregate([
-    { $match: { guildId, updatedAt: { $gte: weekAgo } } },
-    { $group: { _id: null, total: { $sum: '$totalXp' } } }
-  ]);
-  const totalXp = xpGained[0]?.total || 0;
+  const totalXp = await UserData.sumTotalXpSince(guildId, weekAgo);
   const expectedXp = totalMembers * 500;
   const engagementRatio = Math.min(totalXp / Math.max(expectedXp, 1000), 1);
   const engagement = Math.round(engagementRatio * 100);

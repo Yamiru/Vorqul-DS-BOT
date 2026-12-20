@@ -1,13 +1,19 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { requireGuildManager } from '@/lib/guildAuth';
-import { loadAllSettings, loadAllSettingsForWrite, saveAllSettings } from '@/lib/guildSettings';
+import { loadAllSettings, updateAllSettings, nextRowId } from '@/lib/guildSettings';
 import { logAudit } from '@/lib/audit';
 
 interface LinkEntry {
@@ -19,10 +25,10 @@ interface LinkEntry {
 function sanitizeLinks(input: any): LinkEntry[] {
   if (!Array.isArray(input)) return [];
   return input
-    .filter((l: any) => l && typeof l.name === 'string' && typeof l.url === 'string')
+    .filter((l: any) => l && typeof l.name === 'string' && typeof l.url === 'string' && /^https?:\/\/\S+$/i.test(l.url.trim()))
     .map((l: any) => ({
       name: String(l.name).slice(0, 80),
-      url: String(l.url).slice(0, 512),
+      url: String(l.url).trim().slice(0, 512),
       description: l.description ? String(l.description).slice(0, 200) : undefined
     }))
     .slice(0, 25);
@@ -59,24 +65,23 @@ export async function PUT(request: NextRequest, props: { params: Promise<{ guild
     const links = sanitizeLinks(body.links);
     const linksEnabled = body.linksEnabled !== false;
 
-    const all = loadAllSettingsForWrite();
-    const index = all.findIndex(s => s.guild_id === guildId);
-
-    if (index >= 0) {
-      const record = all[index];
-      record.modules = record.modules || {};
-      record.modules.general = { ...(record.modules.general || {}), linksEnabled, links };
-      record.updated_at = new Date().toISOString();
-      all[index] = record;
-    } else {
-      all.push({
-        guild_id: guildId,
-        modules: { general: { enabled: true, linksEnabled, links } },
-        created_at: new Date().toISOString()
-      });
-    }
-
-    saveAllSettings(all);
+    updateAllSettings((all) => {
+      const index = all.findIndex(s => s.guild_id === guildId);
+      if (index >= 0) {
+        const record = all[index];
+        record.modules = record.modules || {};
+        record.modules.general = { ...(record.modules.general || {}), linksEnabled, links };
+        record.updated_at = new Date().toISOString();
+        all[index] = record;
+      } else {
+        all.push({
+          id: nextRowId(all),
+          guild_id: guildId,
+          modules: { general: { enabled: true, linksEnabled, links } },
+          created_at: new Date().toISOString()
+        });
+      }
+    });
 
     const actor = __auth.session?.user?.email || __auth.session?.user?.name || 'unknown';
     logAudit(guildId, actor, 'links_update', `Updated the custom links list (${links.length} link(s))`);

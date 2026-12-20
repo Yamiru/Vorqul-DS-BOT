@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -13,6 +19,9 @@ import {
   MessageFlags
 } from 'discord.js';
 import { getDatabase } from '../../../utils/database.js';
+import { clampLines } from '../../../utils/clampLines.js';
+import { getDangerousRolePermissions } from '../../../utils/helpers.js';
+
 
 export default {
   data: new SlashCommandBuilder()
@@ -21,7 +30,7 @@ export default {
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
     .addSubcommand(sub =>
       sub.setName('add')
-        .setDescription('Pridaj level rolu')
+        .setDescription('Add a level role')
         .addIntegerOption(opt =>
           opt.setName('level')
             .setDescription('Level required for the role')
@@ -30,8 +39,8 @@ export default {
             .setMaxValue(1000)
         )
         .addRoleOption(opt =>
-          opt.setName('rola')
-            .setDescription('Rola na pridanie')
+          opt.setName('role')
+            .setDescription('Role to give')
             .setRequired(true)
         )
         .addBooleanOption(opt =>
@@ -57,6 +66,8 @@ export default {
         .setDescription('Clear all level roles')
     ),
 
+  category: 'admin',
+  guildOnly: true,
   permissions: [PermissionFlagsBits.ManageRoles],
 
   async execute(interaction: ChatInputCommandInteraction) {
@@ -65,8 +76,19 @@ export default {
 
     if (subcommand === 'add') {
       const level = interaction.options.getInteger('level', true);
-      const role = interaction.options.getRole('rola', true);
+      const role = interaction.options.getRole('role', true);
       const removePrevious = interaction.options.getBoolean('remove_previous') || false;
+
+      // The bot hands this role out on level-up: the caller may only pick roles they could give out themselves.
+      const caller: any = interaction.member;
+      const isOwner = interaction.guild?.ownerId === interaction.user.id;
+      const me = interaction.guild?.members.me;
+      const refuse = async (why: string) => { await interaction.reply({ content: `❌ ${why}`, flags: MessageFlags.Ephemeral }); };
+      if (role.id === interaction.guildId || (role as any).managed) { await refuse('@everyone and bot-managed roles cannot be level roles.'); return; }
+      if (me && (role as any).position >= me.roles.highest.position) { await refuse('That role is above my highest role, I cannot assign it.'); return; }
+      if (!isOwner && caller?.roles?.highest && (role as any).position >= caller.roles.highest.position) { await refuse('That role is not below your highest role.'); return; }
+      const dangerous = getDangerousRolePermissions((role as any).permissions);
+      if (dangerous.length > 0) { await refuse(`That role has sensitive permissions (${dangerous.join(', ')}).`); return; }
 
       const existing = await db.findOne('level_roles', {
         guild_id: interaction.guildId,
@@ -94,7 +116,7 @@ export default {
             .setDescription(`Level **${level}** → ${role}`)
             .addFields({
               name: 'Remove previous',
-              value: removePrevious ? 'Yes' : 'Nie',
+              value: removePrevious ? 'Yes' : 'No',
               inline: true
             })
             .setColor(0x00FF00)
@@ -113,13 +135,13 @@ export default {
 
       if (!deleted) {
         return interaction.reply({
-          content: '❌ Level rola pre tento level neexistuje.',
+          content: '❌ There is no level role for this level.',
           flags: MessageFlags.Ephemeral
         });
       }
 
       await interaction.reply({
-        content: `✅ Level rola pre level **${level}** has been removed.`,
+        content: `✅ The level role for level **${level}** has been removed.`,
         flags: MessageFlags.Ephemeral
       });
     }
@@ -143,7 +165,7 @@ export default {
 
       const embed = new EmbedBuilder()
         .setTitle('📊 Level Role')
-        .setDescription(lines.join('\n'))
+        .setDescription(clampLines(lines))
         .setFooter({ text: '🔄 = removes previous level roles' })
         .setColor(0x9B59B6);
 

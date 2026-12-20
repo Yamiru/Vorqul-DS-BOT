@@ -1,25 +1,33 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { Client, GuildMember, EmbedBuilder, TextChannel } from 'discord.js';
 import { GuildSettings } from '../../utils/models.js';
 import { reportError } from '../../utils/errorReporter.js';
 import { logger } from '../../utils/logger.js';
 import { suppress } from '../../utils/suppress.js';
+import { addSafeRole } from '../../utils/helpers.js';
 
 const LOCKDOWN_DURATION_MS = 5 * 60 * 1000;
 
-const joinTracker = new Map<string, { timestamps: number[], lockdown: boolean }>();
+const joinTracker = new Map<string, { timestamps: number[]; lockdown: boolean }>();
 const JOIN_MAX_AGE_MS = 10 * 60 * 1000;
 
-async function persistLockdownUntil(guildId: string, until: number | null): Promise<void> {
+async function persistLockdownUntil(guildId: string, until: number | null, sendWasAllowed?: boolean): Promise<void> {
   try {
     const settings = await GuildSettings.findOne({ guildId });
-    const antiRaid = { ...(settings?.modules?.antiRaid || {}), lockdownUntil: until };
+    const antiRaid: Record<string, unknown> = { ...(settings?.modules?.antiRaid || {}), lockdownUntil: until };
+    if (sendWasAllowed !== undefined) antiRaid.lockdownSendWasAllowed = sendWasAllowed;
     await GuildSettings.findOneAndUpdate(
       { guildId },
       { $set: { modules: { ...(settings?.modules || {}), antiRaid } } },
@@ -35,9 +43,11 @@ async function liftLockdown(client: Client, guildId: string, notify: boolean): P
     const guild = client.guilds.cache.get(guildId);
     if (!guild) return;
 
-    await guild.roles.everyone.setPermissions(
-      guild.roles.everyone.permissions.add('SendMessages')
-    );
+    const before = await GuildSettings.findOne({ guildId }).catch(() => null);
+    // Give @everyone SendMessages back only if the lockdown took it away: it may have been off on purpose.
+    if (before?.modules?.antiRaid?.lockdownSendWasAllowed !== false) {
+      await guild.roles.everyone.setPermissions(guild.roles.everyone.permissions.add('SendMessages'));
+    }
     await persistLockdownUntil(guildId, null);
 
     const tracker = joinTracker.get(guildId);
@@ -46,16 +56,18 @@ async function liftLockdown(client: Client, guildId: string, notify: boolean): P
     if (notify) {
       const settings = await GuildSettings.findOne({ guildId }).catch(() => null);
       const notifyChannelId = settings?.modules?.antiRaid?.notifyChannel;
-      const notifyChannel = notifyChannelId ? guild.channels.cache.get(notifyChannelId) as TextChannel : null;
+      const notifyChannel = notifyChannelId ? (guild.channels.cache.get(notifyChannelId) as TextChannel) : null;
       if (notifyChannel) {
-        await notifyChannel.send({
-          embeds: [
-            new EmbedBuilder()
-              .setTitle('🔓 Lockdown ended')
-              .setDescription('The server has been automatically unlocked.')
-              .setColor(0x00FF00)
-          ]
-        }).catch(suppress('antiRaid'));
+        await notifyChannel
+          .send({
+            embeds: [
+              new EmbedBuilder()
+                .setTitle('🔓 Lockdown ended')
+                .setDescription('The server has been automatically unlocked.')
+                .setColor(0x00ff00)
+            ]
+          })
+          .catch(suppress('antiRaid'));
       }
     }
   } catch (error) {
@@ -76,7 +88,9 @@ export async function reconcileAntiRaidLockdowns(client: Client): Promise<void> 
       if (until <= now) {
         await liftLockdown(client, guildId, true);
       } else {
-        setTimeout(() => { void liftLockdown(client, guildId, true); }, until - now);
+        setTimeout(() => {
+          void liftLockdown(client, guildId, true);
+        }, until - now);
       }
     }
   } catch (error) {
@@ -84,13 +98,16 @@ export async function reconcileAntiRaidLockdowns(client: Client): Promise<void> 
   }
 }
 
-const joinSweeper = setInterval(() => {
-  const cutoff = Date.now() - JOIN_MAX_AGE_MS;
-  for (const [guildId, entry] of joinTracker) {
-    entry.timestamps = entry.timestamps.filter(ts => ts > cutoff);
-    if (entry.timestamps.length === 0 && !entry.lockdown) joinTracker.delete(guildId);
-  }
-}, 5 * 60 * 1000);
+const joinSweeper = setInterval(
+  () => {
+    const cutoff = Date.now() - JOIN_MAX_AGE_MS;
+    for (const [guildId, entry] of joinTracker) {
+      entry.timestamps = entry.timestamps.filter((ts) => ts > cutoff);
+      if (entry.timestamps.length === 0 && !entry.lockdown) joinTracker.delete(guildId);
+    }
+  },
+  5 * 60 * 1000
+);
 joinSweeper.unref?.();
 
 export default function antiRaidHandler(client: Client) {
@@ -113,18 +130,21 @@ export default function antiRaidHandler(client: Client) {
           const ageAction = antiRaid.accountAgeAction || 'kick';
           const ageDays = Math.floor(accountAgeMs / (24 * 60 * 60 * 1000));
           const ageHours = Math.floor(accountAgeMs / (60 * 60 * 1000));
-          const ageLabel = ageDays >= 1 ? `${ageDays} dní` : `${ageHours} hodín`;
-          const reason = `Anti-Raid: konto staré ${ageLabel}, vyžaduje sa ${minAgeDays} dní`;
+          const ageLabel = ageDays >= 1 ? `${ageDays} days` : `${ageHours} hours`;
+          const reason = `Anti-Raid: account is ${ageLabel} old, ${minAgeDays} days required`;
 
           if (antiRaid.dmOnReject !== false && ageAction !== 'log') {
-            const template = antiRaid.rejectMessage
-              || 'Na server **{server}** sa zatiaľ nedostaneš - tvoj účet musí mať aspoň {days} dní. Skús to neskôr.';
-            await member.send(
-              template
-                .replace(/\{server\}/g, member.guild.name)
-                .replace(/\{days\}/g, String(minAgeDays))
-                .replace(/\{user\}/g, member.user.username)
-            ).catch(suppress('antiRaid'));
+            const template =
+              antiRaid.rejectMessage ||
+              'You cannot join **{server}** yet: your account must be at least {days} days old. Please try again later.';
+            await member
+              .send(
+                template
+                  .replace(/\{server\}/g, member.guild.name)
+                  .replace(/\{days\}/g, String(minAgeDays))
+                  .replace(/\{user\}/g, member.user.username)
+              )
+              .catch(suppress('antiRaid'));
           }
 
           try {
@@ -136,31 +156,39 @@ export default function antiRaidHandler(client: Client) {
               const minutes = Number(antiRaid.accountAgeTimeoutMinutes || 60);
               await member.timeout(minutes * 60 * 1000, reason).catch(suppress('antiRaid'));
             } else if (ageAction === 'role' && antiRaid.accountAgeRole) {
-              await member.roles.add(antiRaid.accountAgeRole, reason).catch(suppress('antiRaid'));
+              await addSafeRole(member, antiRaid.accountAgeRole, reason).catch(suppress('antiRaid'));
             }
           } catch (error) {
-              logger.debug('antiRaid: suppressed error', error);
-            }
+            logger.debug('antiRaid: suppressed error', error);
+          }
 
           const ageChannel = antiRaid.notifyChannel
-            ? member.guild.channels.cache.get(antiRaid.notifyChannel) as TextChannel
+            ? (member.guild.channels.cache.get(antiRaid.notifyChannel) as TextChannel)
             : null;
 
           if (ageChannel && typeof ageChannel.send === 'function') {
-            await ageChannel.send({
-              embeds: [new EmbedBuilder()
-                .setTitle('🕒 Zamietnuté nové konto')
-                .setDescription(
-                  `${member.user.tag} (\`${member.id}\`) sa pokúsil pripojiť.\n` +
-                  `Vek konta: **${ageLabel}**, vyžaduje sa **${minAgeDays} dní**.`
-                )
-                .addFields(
-                  { name: 'Opatrenie', value: ageAction, inline: true },
-                  { name: 'Konto vytvorené', value: `<t:${Math.floor(member.user.createdTimestamp / 1000)}:R>`, inline: true }
-                )
-                .setColor(0xFAA61A)
-                .setTimestamp()]
-            }).catch(suppress('antiRaid'));
+            await ageChannel
+              .send({
+                embeds: [
+                  new EmbedBuilder()
+                    .setTitle('🕒 New account rejected')
+                    .setDescription(
+                      `${member.user.tag} (\`${member.id}\`) tried to join.\n` +
+                        `Account age: **${ageLabel}**, required: **${minAgeDays} days**.`
+                    )
+                    .addFields(
+                      { name: 'Action', value: ageAction, inline: true },
+                      {
+                        name: 'Account created',
+                        value: `<t:${Math.floor(member.user.createdTimestamp / 1000)}:R>`,
+                        inline: true
+                      }
+                    )
+                    .setColor(0xfaa61a)
+                    .setTimestamp()
+                ]
+              })
+              .catch(suppress('antiRaid'));
           }
 
           if (ageAction === 'kick' || ageAction === 'ban') return;
@@ -176,7 +204,7 @@ export default function antiRaidHandler(client: Client) {
       tracker.timestamps.push(now);
 
       const interval = (antiRaid.joinInterval || 10) * 1000;
-      tracker.timestamps = tracker.timestamps.filter(t => now - t < interval);
+      tracker.timestamps = tracker.timestamps.filter((t) => now - t < interval);
 
       const threshold = antiRaid.joinThreshold || 10;
 
@@ -185,43 +213,49 @@ export default function antiRaidHandler(client: Client) {
 
         const action = antiRaid.action || 'kick';
         const notifyChannel = antiRaid.notifyChannel
-          ? member.guild.channels.cache.get(antiRaid.notifyChannel) as TextChannel
+          ? (member.guild.channels.cache.get(antiRaid.notifyChannel) as TextChannel)
           : null;
 
         if (notifyChannel) {
           const embed = new EmbedBuilder()
             .setTitle('🚨 RAID DETECTED!')
-            .setDescription(`Detected **${tracker.timestamps.length}** joins in **${antiRaid.joinInterval}** seconds!`)
+            .setDescription(`Detected **${tracker.timestamps.length}** joins in **${Math.round(interval / 1000)}** seconds!`)
             .addFields(
               { name: 'Akcia', value: action.toUpperCase(), inline: true },
               { name: 'Time', value: `<t:${Math.floor(now / 1000)}:F>`, inline: true }
             )
-            .setColor(0xFF0000)
+            .setColor(0xff0000)
             .setTimestamp();
 
           await notifyChannel.send({
             content: '@everyone',
-            embeds: [embed]
-          });
+            embeds: [embed],
+            allowedMentions: { parse: ['everyone'] }
+          }).catch(suppress('antiRaid')); // a failed notice must not skip the lockdown/kick below and leave tracker.lockdown stuck
         }
 
         if (action === 'lockdown') {
           try {
+            const wasAllowed = member.guild.roles.everyone.permissions.has('SendMessages');
             await member.guild.roles.everyone.setPermissions(
               member.guild.roles.everyone.permissions.remove('SendMessages')
             );
 
             const until = now + LOCKDOWN_DURATION_MS;
-            await persistLockdownUntil(member.guild.id, until);
+            await persistLockdownUntil(member.guild.id, until, wasAllowed);
 
-            setTimeout(() => { void liftLockdown(client, member.guild.id, true); }, LOCKDOWN_DURATION_MS);
+            setTimeout(() => {
+              void liftLockdown(client, member.guild.id, true);
+            }, LOCKDOWN_DURATION_MS);
           } catch (error) {
+            // A failed lockdown must not block the next attempt.
+            tracker.lockdown = false;
             reportError('antiRaid:lockdown', error, { guildId: member.guild.id });
           }
         }
 
         if (action === 'kick' || action === 'ban') {
-          const recentMembers = member.guild.members.cache.filter(m => {
+          const recentMembers = member.guild.members.cache.filter((m) => {
             const joinedAt = m.joinedTimestamp;
             return joinedAt && now - joinedAt < interval;
           });

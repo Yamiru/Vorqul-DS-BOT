@@ -1,0 +1,48 @@
+# Vorqul DS BOT
+#
+#   cp .env.example .env      # fill in DISCORD_TOKEN and the dashboard values
+#   docker compose up -d      # JSON storage (default)
+#
+# With MySQL instead of JSON files, set in .env:
+#   DATABASE_TYPE=mysql   DB_HOST=mysql   DB_PASSWORD=<your password>
+# and start with:
+#   docker compose --profile mysql up -d
+#
+# The first start compiles the bot and the dashboard (a few minutes).
+
+services:
+  vorqul:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATA_PATH: ./data
+      DASHBOARD_PORT: "3000"
+    ports:
+      - "${DASHBOARD_PORT:-3000}:3000"
+    volumes:
+      - data:/app/data
+      - logs:/app/logs
+      - plugins:/app/plugins
+      - bot-build:/app/dist
+      - dashboard-build:/app/src/dashboard/.next
+
+  mysql:
+    image: mysql:8.4
+    profiles: ["mysql"]
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-vorqul}
+      MYSQL_USER: ${DB_USER:-vorqul}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - mysql:/var/lib/mysql
+
+volumes:
+  data:
+  logs:
+  plugins:
+  bot-build:
+  dashboard-build:
+  mysql:

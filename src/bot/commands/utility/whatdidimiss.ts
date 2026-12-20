@@ -1,11 +1,17 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
-import { SlashCommandBuilder, ChatInputCommandInteraction, EmbedBuilder, TextChannel } from 'discord.js';
+
+import { SlashCommandBuilder, ChatInputCommandInteraction, EmbedBuilder, TextChannel, MessageFlags } from 'discord.js';
 import config from '../../../config/config.json' with { type: 'json' };
 import type { Command } from '../../types.js';
 import { logger } from '../../../utils/logger.js';
@@ -28,7 +34,7 @@ const command: Command = {
   cooldown: 30,
 
   execute: async (interaction: ChatInputCommandInteraction) => {
-    await interaction.deferReply();
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
     const hours = interaction.options.getInteger('hours') || 24;
     const since = new Date(Date.now() - hours * 60 * 60 * 1000);
@@ -55,6 +61,9 @@ const command: Command = {
 
         if (!textChannel.permissionsFor(interaction.client.user!)?.has('ViewChannel')) continue;
         if (!textChannel.permissionsFor(interaction.client.user!)?.has('ReadMessageHistory')) continue;
+        // The summary quotes messages, so the caller must be able to read the channel too.
+        const caller = interaction.member ? textChannel.permissionsFor(interaction.member as any) : null;
+        if (!caller?.has('ViewChannel') || !caller.has('ReadMessageHistory')) continue;
 
         const messages = await textChannel.messages.fetch({ limit: 100 });
         const recentMessages = messages.filter(m => m.createdAt > since);

@@ -1,4 +1,21 @@
+/*!
+ * Vorqul DS BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
+ *
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
+ */
+
 import { getDatabase } from './database.js';
+import { logger } from './logger.js';
+import { withFileLockSync } from '../shared/fileLock.js';
+import { withRecordLock } from './recordLock.js';
+import type { Order as OrderData } from '../shared/orders.js';
 import fs from 'fs';
 import path from 'path';
 import { toDashboardFormat } from '../shared/settingsSchema.js';
@@ -17,16 +34,31 @@ function ensureJsonDir() {
   }
 }
 
+// Parsed copy of guild_settings.json, reloaded only when mtime/size change (the dashboard writes this file too).
+// On a parse error the last good copy is kept instead of silently returning [] (fail-open for automod etc.).
+let settingsCache: { sig: string; records: any[] } | null = null;
+
 function loadJsonSettings(): any[] {
   ensureJsonDir();
-  if (!fs.existsSync(GUILD_SETTINGS_FILE)) return [];
+  let stat: fs.Stats;
+  try {
+    stat = fs.statSync(GUILD_SETTINGS_FILE);
+  } catch {
+    settingsCache = null;
+    return [];
+  }
+
+  const sig = `${stat.mtimeMs}:${stat.size}`;
+  if (settingsCache && settingsCache.sig === sig) return settingsCache.records;
 
   try {
     const raw = JSON.parse(fs.readFileSync(GUILD_SETTINGS_FILE, 'utf-8'));
-
-    return migrateAllRecords(raw).records;
-  } catch {
-    return [];
+    const records = migrateAllRecords(raw).records;
+    settingsCache = { sig, records };
+    return records;
+  } catch (error) {
+    logger.error('guild_settings.json is unreadable, using last good copy:', error as Error);
+    return settingsCache?.records ?? [];
   }
 }
 
@@ -40,9 +72,10 @@ function loadJsonSettingsForWrite(): any[] {
 
 function saveJsonSettings(settings: any[]): void {
   ensureJsonDir();
-  const tmp = `${GUILD_SETTINGS_FILE}.tmp`;
+  const tmp = `${GUILD_SETTINGS_FILE}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(settings, null, 2), 'utf-8');
   fs.renameSync(tmp, GUILD_SETTINGS_FILE);
+  settingsCache = null;
 }
 
 export const GuildSettings = {
@@ -53,13 +86,14 @@ export const GuildSettings = {
     const found = all.find(s => s.guild_id === where.guildId);
     if (!found) return null;
 
-    return toDashboardFormat(found);
+    // clone: the cached record is shared, callers may mutate what they get
+    return toDashboardFormat(structuredClone(found));
   },
 
   async find(_where: Record<string, any> = {}) {
     const all = loadJsonSettings();
     return all.map((r: any) => ({
-      ...r,
+      ...structuredClone(r),
       guildId: r.guild_id,
       language: r.language || 'en'
     }));
@@ -70,36 +104,38 @@ export const GuildSettings = {
     update: Record<string, any>,
     options?: { upsert?: boolean }
   ) {
-    const all = loadJsonSettingsForWrite();
-    const index = all.findIndex(s => s.guild_id === where.guildId);
+    withFileLockSync(GUILD_SETTINGS_FILE, () => {
+      const all = loadJsonSettingsForWrite();
+      const index = all.findIndex(s => s.guild_id === where.guildId);
 
-    let data: any = { guild_id: where.guildId };
+      let data: any = { guild_id: where.guildId };
 
-    if (index >= 0) {
-      data = { ...all[index] };
-    }
-
-    if (update.$set) {
-      Object.assign(data, update.$set);
-    }
-
-    if (update.$inc) {
-      for (const [key, val] of Object.entries(update.$inc)) {
-        data[key] = (data[key] || 0) + (val as number);
+      if (index >= 0) {
+        data = { ...all[index] };
       }
-    }
 
-    data.updated_at = new Date().toISOString();
-    data.schema_version = SETTINGS_SCHEMA_VERSION;
+      if (update.$set) {
+        Object.assign(data, update.$set);
+      }
 
-    if (index >= 0) {
-      all[index] = data;
-    } else if (options?.upsert) {
-      data.created_at = new Date().toISOString();
-      all.push(data);
-    }
+      if (update.$inc) {
+        for (const [key, val] of Object.entries(update.$inc)) {
+          data[key] = (data[key] || 0) + (val as number);
+        }
+      }
 
-    saveJsonSettings(all);
+      data.updated_at = new Date().toISOString();
+      data.schema_version = SETTINGS_SCHEMA_VERSION;
+
+      if (index >= 0) {
+        all[index] = data;
+      } else if (options?.upsert) {
+        data.created_at = new Date().toISOString();
+        all.push(data);
+      }
+
+      saveJsonSettings(all);
+    });
     return this.findOne(where);
   },
 
@@ -119,15 +155,17 @@ export const GuildSettings = {
   },
 
   async create(data: any) {
-    const all = loadJsonSettingsForWrite();
     const newSettings = {
       guild_id: data.guildId,
       ...data,
       created_at: new Date().toISOString()
     };
     delete newSettings.guildId;
-    all.push(newSettings);
-    saveJsonSettings(all);
+    withFileLockSync(GUILD_SETTINGS_FILE, () => {
+      const all = loadJsonSettingsForWrite();
+      all.push(newSettings);
+      saveJsonSettings(all);
+    });
     return { ...newSettings, guildId: data.guildId };
   }
 };
@@ -149,6 +187,10 @@ const USER_DATA_ALIASES: Record<string, string> = {
 
 const DATE_FIELDS = new Set(['last_daily', 'last_work', 'last_bank_interest', 'last_wheel_spin', 'afk_since']);
 
+const userColumn = (key: string): string => USER_DATA_ALIASES[key] || key;
+const userColumns = (values: Record<string, any>): Record<string, any> =>
+  Object.fromEntries(Object.entries(values).map(([key, value]) => [userColumn(key), value]));
+
 function hydrateUserData(row: any): any {
   if (!row) return row;
 
@@ -163,24 +205,38 @@ function hydrateUserData(row: any): any {
     doc[camel] = DATE_FIELDS.has(column) ? new Date(value) : value;
   }
 
-  doc.save = async function save() {
+  const fields = (source: any): Record<string, any> => {
     const data: Record<string, any> = {};
 
     for (const [camel, column] of Object.entries(USER_DATA_ALIASES)) {
       if (camel === 'odId' || camel === 'guildId') continue;
-      const value = this[camel];
+      const value = source[camel];
       if (value === undefined) continue;
       data[column] = value instanceof Date ? value.toISOString() : value;
     }
 
     for (const key of ['xp', 'level', 'reputation', 'messages', 'inventory', 'warnings']) {
-      if (this[key] !== undefined) data[key] = this[key];
+      if (source[key] !== undefined) data[key] = source[key];
     }
 
-    await db().update('user_data', data, {
-      user_id: this.user_id || this.odId,
-      guild_id: this.guild_id || this.guildId,
-    });
+    return data;
+  };
+
+  // Only changed fields are written, so a save never puts back values another command updated meanwhile.
+  const snapshot = (data: Record<string, any>) => new Map(Object.entries(data).map(([k, v]) => [k, JSON.stringify(v)]));
+  let loaded = snapshot(fields(doc));
+
+  doc.save = async function save() {
+    const data = fields(this);
+    const changed = Object.fromEntries(Object.entries(data).filter(([k, v]) => loaded.get(k) !== JSON.stringify(v)));
+
+    if (Object.keys(changed).length > 0) {
+      await db().update('user_data', changed, {
+        user_id: this.user_id || this.odId,
+        guild_id: this.guild_id || this.guildId,
+      });
+      loaded = snapshot(data);
+    }
 
     return this;
   };
@@ -218,17 +274,14 @@ export const UserData = {
       guild_id: where.guildId
     };
 
-    if (update.$set) Object.assign(data, update.$set);
-
-    delete data.$set;
-    delete data.$inc;
+    if (update.$set) Object.assign(data, userColumns(update.$set));
 
     const rowWhere = { user_id: where.odId, guild_id: where.guildId };
     const increments: Record<string, number> = {};
 
     if (update.$inc) {
       for (const [key, val] of Object.entries(update.$inc)) {
-        increments[key] = Number(val) || 0;
+        increments[userColumn(key)] = Number(val) || 0;
       }
     }
 
@@ -263,15 +316,17 @@ export const UserData = {
     toId: string,
     amount: number
   ): Promise<{ ok: boolean; reason?: 'invalid_amount' | 'insufficient' }> {
-    if (!Number.isFinite(amount) || amount <= 0) {
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
       return { ok: false, reason: 'invalid_amount' };
     }
 
-    if (!(await this.findOne({ odId: fromId, guildId }))) {
-      await this.create({ odId: fromId, guildId });
-    }
-    if (!(await this.findOne({ odId: toId, guildId }))) {
-      await this.create({ odId: toId, guildId });
+    // find-then-create is racy: two first-time transfers could create duplicate rows (JSON mode has no UNIQUE).
+    for (const id of [fromId, toId]) {
+      await withRecordLock(`user-row:${guildId}:${id}`, async () => {
+        if (!(await this.findOne({ odId: id, guildId }))) {
+          await this.create({ odId: id, guildId });
+        }
+      });
     }
 
     return db().transaction(async () => {
@@ -282,10 +337,16 @@ export const UserData = {
 
       if (!debited) return { ok: false, reason: 'insufficient' as const };
 
-      await db().increment('user_data', { balance: amount }, {
+      const credited = await db().increment('user_data', { balance: amount }, {
         user_id: toId,
         guild_id: guildId
       });
+
+      if (!credited) {
+        // Receiver row vanished: put the coins back instead of destroying them.
+        await db().increment('user_data', { balance: amount }, { user_id: fromId, guild_id: guildId });
+        return { ok: false, reason: 'insufficient' as const };
+      }
 
       return { ok: true };
     });
@@ -308,12 +369,19 @@ export const UserData = {
       xp: data.xp || 0,
       level: data.level || 1,
       balance: data.balance ?? startingBalance,
+      // The returned document is built from this row, so the counters commands increment must exist on it (not only in the database defaults).
+      bank: 0,
+      daily_streak: 0,
+      reputation: 0,
+      messages: 0,
+      wheel_spins: 0,
       ...data
     };
     delete insertData.odId;
     delete insertData.guildId;
-    const id = await db().insert('user_data', insertData);
-    return hydrateUserData({ id, ...insertData, user_id: data.odId, guild_id: data.guildId });
+    const row = userColumns(insertData);
+    const id = await db().insert('user_data', row);
+    return hydrateUserData({ id, ...row });
   },
 
   async find(where: { guildId: string; [key: string]: any }, options?: { sort?: Record<string, number>; limit?: number }) {
@@ -342,23 +410,34 @@ export const UserData = {
     }).length;
   },
 
-  async aggregate(_pipeline: any[]): Promise<any[]> {
-    return [];
+  async sumTotalXpSince(guildId: string, since: Date): Promise<number> {
+    const rows = await db().find('user_data', { guild_id: guildId });
+    let total = 0;
+    for (const r of rows) {
+      const updated = r.updated_at ? new Date(r.updated_at) : null;
+      if (updated && updated >= since) {
+        total += Number(r.total_xp) || 0;
+      }
+    }
+    return total;
   },
 
   async updateOne(
     where: { odId: string; guildId: string },
     update: Record<string, any>
   ) {
+    const rowWhere = { user_id: where.odId, guild_id: where.guildId };
     const data: Record<string, any> = {};
-    if (update.$set) Object.assign(data, update.$set);
+    if (update.$set) Object.assign(data, userColumns(update.$set));
     if (update.$inc) {
-      const existing = await this.findOne({ odId: where.odId, guildId: where.guildId });
+      const increments: Record<string, number> = {};
       for (const [key, val] of Object.entries(update.$inc)) {
-        data[key] = (existing?.[key] || 0) + (val as number);
+        increments[userColumn(key)] = Number(val) || 0;
       }
+      await db().increment('user_data', increments, rowWhere, data);
+      return;
     }
-    await db().update('user_data', data, { user_id: where.odId, guild_id: where.guildId });
+    await db().update('user_data', data, rowWhere);
   }
 };
 
@@ -387,6 +466,46 @@ export const Warning = {
   }
 };
 
+type Columns = Record<string, string>;
+
+function toDoc(table: string, columns: Columns, row: any, dates: string[] = [], beforeSave?: (doc: any) => void): any {
+  if (!row) return null;
+  const doc: any = { ...row, _id: row.id };
+  for (const [field, column] of Object.entries(columns)) {
+    const value = row[column];
+    doc[field] = dates.includes(field) && value ? new Date(value) : value;
+  }
+  Object.defineProperty(doc, 'save', {
+    enumerable: false,
+    value: async () => {
+      beforeSave?.(doc);
+      await db().update(table, toRow(columns, doc), { id: row.id });
+      return doc;
+    },
+  });
+  return doc;
+}
+
+function toRow(columns: Columns, data: any): Record<string, any> {
+  const row: Record<string, any> = {};
+  for (const [field, column] of Object.entries(columns)) {
+    const value = data[field];
+    if (value === undefined) continue;
+    if (value instanceof Date) row[column] = value.toISOString();
+    else row[column] = typeof value === 'boolean' ? Number(value) : value;
+  }
+  return row;
+}
+
+const numericId = (id: string | number) => (typeof id === 'string' ? parseInt(id, 10) : id);
+
+const GIVEAWAY_COLUMNS: Columns = {
+  guildId: 'guild_id', channelId: 'channel_id', messageId: 'message_id', hostId: 'host_id', prize: 'prize',
+  winnersCount: 'winners_count', endsAt: 'ends_at', participants: 'participants', winners: 'winner_ids',
+  requiredRole: 'required_role', ended: 'ended',
+};
+const giveawayDoc = (row: any) => toDoc('giveaways', GIVEAWAY_COLUMNS, row, ['endsAt']);
+
 export const Giveaway = {
   async create(data: any) {
     const id = await db().insert('giveaways', {
@@ -404,17 +523,17 @@ export const Giveaway = {
   },
 
   async findOne(where: any) {
-    return db().findOne('giveaways', this.convertWhere(where));
+    return giveawayDoc(await db().findOne('giveaways', this.convertWhere(where)));
   },
 
   async find(where: any) {
-    return db().find('giveaways', this.convertWhere(where));
+    return (await db().find('giveaways', this.convertWhere(where))).map(giveawayDoc);
   },
 
   async findOneAndUpdate(where: any, update: any) {
     const data = update.$set || update;
-    await db().update('giveaways', data, this.convertWhere(where));
-    return this.findOne(where);
+    await db().update('giveaways', toRow(GIVEAWAY_COLUMNS, data), this.convertWhere(where));
+    return this.findOne({ ...where, ended: data.ended ?? where.ended });
   },
 
   convertWhere(where: any) {
@@ -624,11 +743,16 @@ export const Quest = {
   }
 };
 
+const TAG_ROLE_COLUMNS: Columns = {
+  guildId: 'guild_id', name: 'name', roleId: 'role_id', description: 'description', emoji: 'emoji', category: 'category',
+};
+const tagRoleDoc = (row: any) => toDoc('tag_roles', TAG_ROLE_COLUMNS, row);
+
 export const TagRole = {
   async create(data: any) {
     const id = await db().insert('tag_roles', {
       guild_id: data.guildId,
-      name: data.name,
+      name: data.name ?? data.roleId,
       role_id: data.roleId,
       description: data.description,
       emoji: data.emoji,
@@ -638,11 +762,14 @@ export const TagRole = {
   },
 
   async find(where: any) {
-    return db().find('tag_roles', { guild_id: where.guildId });
+    return (await db().find('tag_roles', { guild_id: where.guildId })).map(tagRoleDoc);
   },
 
   async findOne(where: any) {
-    return db().findOne('tag_roles', { guild_id: where.guildId, name: where.name });
+    const converted: any = { guild_id: where.guildId };
+    if (where.roleId) converted.role_id = where.roleId;
+    if (where.name) converted.name = where.name;
+    return tagRoleDoc(await db().findOne('tag_roles', converted));
   },
 
   async findOneAndDelete(where: any) {
@@ -653,13 +780,29 @@ export const TagRole = {
     if (existing) {
       await db().delete('tag_roles', converted);
     }
-    return existing;
+    return tagRoleDoc(existing);
   },
 
   async deleteOne(where: any) {
     return db().delete('tag_roles', { guild_id: where.guildId, name: where.name });
   }
 };
+
+const WIKI_COLUMNS: Columns = {
+  guildId: 'guild_id', slug: 'slug', title: 'title', content: 'content', category: 'category',
+  createdBy: 'author_id', lastEditedBy: 'last_edited_by', views: 'views', createdAt: 'created_at', updatedAt: 'updated_at',
+};
+
+function wikiDoc(row: any): any {
+  const doc = toDoc('wiki_pages', WIKI_COLUMNS, row, ['createdAt', 'updatedAt'], page => {
+    page.updatedAt = new Date();
+    page.createdAt = undefined;
+  });
+  if (!doc) return null;
+  doc.views = doc.views || 0;
+  doc.updatedAt = doc.updatedAt || doc.createdAt;
+  return doc;
+}
 
 export const WikiPage = {
   async create(data: any) {
@@ -668,14 +811,14 @@ export const WikiPage = {
       slug: data.slug,
       title: data.title,
       content: data.content,
-      category: data.category,
-      author_id: data.authorId
+      category: data.category || 'General',
+      author_id: data.authorId ?? data.createdBy
     });
     return { id, ...data };
   },
 
   async find(where: any, options?: { sort?: Record<string, number>; limit?: number }) {
-    let results = await db().find('wiki_pages', { guild_id: where.guildId });
+    let results = (await db().find('wiki_pages', { guild_id: where.guildId })).map(wikiDoc);
 
     if (where.$or) {
       const query = where.$or[0]?.title?.$regex?.toLowerCase() || '';
@@ -689,33 +832,28 @@ export const WikiPage = {
       const entries = Object.entries(options.sort);
       results.sort((a: any, b: any) => {
         for (const [field, order] of entries) {
-          const aVal = a[field] || '';
-          const bVal = b[field] || '';
-          const cmp = aVal.localeCompare?.(bVal) || 0;
+          const cmp = String(a[field] || '').localeCompare(String(b[field] || ''));
           if (cmp !== 0) return order === 1 ? cmp : -cmp;
         }
         return 0;
       });
     }
 
-    if (options?.limit) {
-      results = results.slice(0, options.limit);
-    }
-
-    return results;
+    return options?.limit ? results.slice(0, options.limit) : results;
   },
 
   async findOne(where: any) {
-    return db().findOne('wiki_pages', { guild_id: where.guildId, slug: where.slug });
+    return wikiDoc(await db().findOne('wiki_pages', { guild_id: where.guildId, slug: where.slug }));
   },
 
   async findOneAndUpdate(where: any, update: any) {
-    const data = update.$set || update;
+    const data = { ...(update.$set || update) };
+    delete data.$inc;
     if (update.$inc?.views) {
       const existing = await this.findOne(where);
       data.views = (existing?.views || 0) + update.$inc.views;
     }
-    await db().update('wiki_pages', data, { guild_id: where.guildId, slug: where.slug });
+    await db().update('wiki_pages', toRow(WIKI_COLUMNS, data), { guild_id: where.guildId, slug: where.slug });
     return this.findOne(where);
   },
 
@@ -752,7 +890,8 @@ export const Referral = {
   },
 
   async find(where: any) {
-    return db().find('referrals', { guild_id: where.guildId, referrer_id: where.referrerId });
+    const rows = await db().find('referrals', { guild_id: where.guildId, referrer_id: where.referrerId });
+    return rows.map((r: any) => ({ ...r, referrerId: r.referrer_id, referredId: r.referred_id }));
   },
 
   async countDocuments(where: any) {
@@ -760,8 +899,9 @@ export const Referral = {
     return results.length;
   },
 
-  async aggregate(_pipeline: any[]): Promise<any[]> {
-    const all = await db().find('referrals', {});
+  async aggregate(pipeline: any[]): Promise<any[]> {
+    const guildId = pipeline.find(stage => stage.$match)?.$match.guildId;
+    const all = await db().find('referrals', guildId ? { guild_id: guildId } : {});
     const counts: Record<string, number> = {};
     for (const ref of all) {
       counts[ref.referrer_id] = (counts[ref.referrer_id] || 0) + 1;
@@ -816,7 +956,7 @@ export const ScheduledMessage = {
     const id = await db().insert('scheduled_messages', {
       guild_id: data.guildId,
       channel_id: data.channelId,
-      author_id: data.authorId,
+      author_id: data.authorId ?? data.createdBy,
       content: data.content,
       scheduled_for: data.scheduledFor,
       recurring: data.recurring || 'none'
@@ -838,7 +978,7 @@ export const ScheduledMessage = {
 
   async findOneAndDelete(where: any) {
     const converted: any = {};
-    if (where._id) converted.id = where._id;
+    if (where._id) converted.id = numericId(where._id);
     if (where.guildId) converted.guild_id = where.guildId;
     const existing = await db().findOne('scheduled_messages', converted);
     if (existing) {
@@ -905,73 +1045,57 @@ export const CryptoAlert = {
   }
 };
 
+const QUEUE_COLUMNS: Columns = {
+  guildId: 'guild_id', channelId: 'channel_id', messageId: 'message_id', hostId: 'host_id', game: 'game_name',
+  teamSize: 'team_size', teams: 'team_count', players: 'players', status: 'status',
+};
+const queueDoc = (row: any) => toDoc('matchmaking_queues', QUEUE_COLUMNS, row);
+
+function queueWhere(where: any): Record<string, any> {
+  const { guildId, channelId, messageId, status } = where;
+  return toRow(QUEUE_COLUMNS, { guildId, channelId, messageId, status });
+}
+
 export const MatchmakingQueue = {
   async create(data: any) {
-    const id = await db().insert('matchmaking_queues', {
-      guild_id: data.guildId,
-      channel_id: data.channelId,
-      message_id: data.messageId,
-      host_id: data.hostId,
-      game_name: data.gameName,
-      team_size: data.teamSize,
-      team_count: data.teamCount,
-      players: data.players || []
-    });
+    const id = await db().insert('matchmaking_queues', toRow(QUEUE_COLUMNS, {
+      ...data,
+      hostId: data.hostId ?? data.players?.[0]?.odId,
+      players: data.players || [],
+      status: data.status || 'open'
+    }));
     return { id, ...data };
   },
 
   async findOne(where: any) {
-    const converted: any = {};
-    if (where.guildId) converted.guild_id = where.guildId;
-    if (where.messageId) converted.message_id = where.messageId;
-    if (where.status) converted.status = where.status;
-    return db().findOne('matchmaking_queues', converted);
+    return queueDoc(await db().findOne('matchmaking_queues', queueWhere(where)));
   },
 
   async findOneAndUpdate(where: any, update: any) {
     const data = update.$set || update;
-    const converted: any = {};
-    if (where.guildId) converted.guild_id = where.guildId;
-    if (where.messageId) converted.message_id = where.messageId;
-    await db().update('matchmaking_queues', data, converted);
-    return this.findOne(where);
+    await db().update('matchmaking_queues', toRow(QUEUE_COLUMNS, data), queueWhere(where));
+    return this.findOne({ ...where, status: data.status ?? where.status });
   }
 };
 
+const STREAK_COLUMNS: Columns = {
+  odId: 'user_id', guildId: 'guild_id', currentStreak: 'current_streak', longestStreak: 'longest_streak',
+  totalActiveDays: 'total_active_days', lastActiveDate: 'last_active_date',
+};
+const streakDoc = (row: any) => toDoc('activity_streaks', STREAK_COLUMNS, row);
+
 export const ActivityStreak = {
   async create(data: any) {
-    const id = await db().insert('activity_streaks', {
-      user_id: data.odId,
-      guild_id: data.guildId,
-      current_streak: data.currentStreak || 1,
-      longest_streak: data.longestStreak || 1,
-      last_activity: new Date().toISOString()
-    });
-    return { id, ...data };
+    const row = toRow(STREAK_COLUMNS, { currentStreak: 0, longestStreak: 0, totalActiveDays: 0, ...data });
+    const id = await db().insert('activity_streaks', row);
+    return streakDoc({ id, ...row });
   },
 
   async findOne(where: any) {
-    return db().findOne('activity_streaks', {
+    return streakDoc(await db().findOne('activity_streaks', {
       user_id: where.odId,
       guild_id: where.guildId
-    });
-  },
-
-  async findOneAndUpdate(where: any, update: any, options?: { upsert?: boolean }) {
-    const data = update.$set || update;
-    if (options?.upsert) {
-      await db().upsert('activity_streaks', {
-        user_id: where.odId,
-        guild_id: where.guildId,
-        ...data
-      }, ['user_id', 'guild_id']);
-    } else {
-      await db().update('activity_streaks', data, {
-        user_id: where.odId,
-        guild_id: where.guildId
-      });
-    }
-    return this.findOne(where);
+    }));
   }
 };
 
@@ -1053,44 +1177,56 @@ export const ConfigSnapshot = {
   }
 };
 
+function backupDoc(row: any): any {
+  if (!row) return null;
+  let data = row.backup_data;
+  if (typeof data === 'string') {
+    try { data = JSON.parse(data); } catch { data = null; }
+  }
+  return {
+    ...row,
+    _id: row.id,
+    guildId: row.guild_id,
+    name: row.channel_name || `Backup #${row.id}`,
+    channels: data?.channels || [],
+    roles: data?.roles || [],
+    createdAt: row.created_at
+  };
+}
+
 export const ChannelBackup = {
   async create(data: any) {
     const id = await db().insert('channel_backups', {
       guild_id: data.guildId,
-      channel_id: data.channelId,
-      channel_name: data.channelName,
+      channel_id: data.guildId,
+      channel_name: data.name,
       created_by: data.createdBy,
-      messages_count: data.messagesCount,
-      backup_data: data.backupData
+      messages_count: 0,
+      backup_data: {
+        channels: data.channels || [],
+        roles: data.roles || [],
+        serverName: data.serverName,
+        serverIcon: data.serverIcon
+      }
     });
     return { id, _id: id, ...data };
   },
 
   async find(where: any) {
-    const results = await db().find('channel_backups', { guild_id: where.guildId });
-    return results.map((r: any) => ({ ...r, _id: r.id }));
-  },
-
-  async findOne(where: any) {
-    const result = await db().findOne('channel_backups', { id: where._id });
-    return result ? { ...result, _id: result.id } : null;
+    return (await db().find('channel_backups', { guild_id: where.guildId })).map(backupDoc);
   },
 
   async findById(id: string | number) {
-    const numId = typeof id === 'string' ? parseInt(id, 10) : id;
-    const result = await db().findOne('channel_backups', { id: numId });
-    return result ? { ...result, _id: result.id } : null;
+    const numId = numericId(id);
+    if (!Number.isFinite(numId)) return null;
+    return backupDoc(await db().findOne('channel_backups', { id: numId }));
   },
 
-  async findOneAndDelete(where: any) {
-    const converted: any = {};
-    if (where._id) converted.id = where._id;
-    if (where.guildId) converted.guild_id = where.guildId;
-    const existing = await db().findOne('channel_backups', converted);
-    if (existing) {
-      await db().delete('channel_backups', converted);
-    }
-    return existing;
+  async findOneAndDelete(where: { _id: string | number; guildId: string }) {
+    const filter = { id: numericId(where._id), guild_id: where.guildId };
+    const existing = await db().findOne('channel_backups', filter);
+    if (existing) await db().delete('channel_backups', filter);
+    return backupDoc(existing);
   }
 };
 
@@ -1124,39 +1260,20 @@ export const MarketItem = {
   }
 };
 
+function digestWhere(where: any): { guild_id: string; week_start: string } {
+  return { guild_id: where.guildId, week_start: new Date(where.weekStart).toISOString().slice(0, 10) };
+}
+
 export const WeeklyDigest = {
-  async create(data: any) {
-    await db().upsert('guild_settings', {
-      guild_id: `digest_${data.guildId}_${data.weekStart}`,
-      modules: JSON.stringify(data)
-    }, ['guild_id']);
-    return data;
-  },
-
   async findOne(where: any) {
-    const result = await db().findOne('guild_settings', {
-      guild_id: `digest_${where.guildId}_${where.weekStart}`
-    });
-    if (result?.modules) {
-      return typeof result.modules === 'string' ? JSON.parse(result.modules) : result.modules;
-    }
-    return null;
+    const row: any = await db().findOne('weekly_digests', digestWhere(where));
+    if (!row?.data) return null;
+    return typeof row.data === 'string' ? JSON.parse(row.data) : row.data;
   },
 
-  async findOneAndUpdate(where: any, update: any, options?: { upsert?: boolean }) {
-    const data = update.$set || update;
-    const key = `digest_${where.guildId}_${where.weekStart}`;
-
-    if (options?.upsert) {
-      await db().upsert('guild_settings', {
-        guild_id: key,
-        modules: JSON.stringify(data)
-      }, ['guild_id']);
-    } else {
-      await db().update('guild_settings', {
-        modules: JSON.stringify(data)
-      }, { guild_id: key });
-    }
+  async findOneAndUpdate(where: any, update: any, _options?: { upsert?: boolean }) {
+    const key = digestWhere(where);
+    await db().upsert('weekly_digests', { ...key, data: update.$set || update }, ['guild_id', 'week_start']);
     return this.findOne(where);
   }
 };
@@ -1231,59 +1348,73 @@ export const ModLog = {
   }
 };
 
+const LISTING_COLUMNS: Columns = {
+  guildId: 'guild_id', sellerId: 'seller_id', buyerId: 'buyer_id', itemName: 'item_name', itemType: 'item_type',
+  description: 'description', price: 'price', quantity: 'quantity', sold: 'sold', createdAt: 'created_at',
+};
+const listingDoc = (row: any) => toDoc('market_items', LISTING_COLUMNS, row);
+
+function listingWhere(where: any): Record<string, any> {
+  const converted: any = {};
+  if (where._id !== undefined) converted.id = numericId(where._id);
+  if (where.guildId) converted.guild_id = where.guildId;
+  if (where.sellerId) converted.seller_id = where.sellerId;
+  if (where.buyerId) converted.buyer_id = where.buyerId;
+  if (where.sold !== undefined) converted.sold = where.sold ? 1 : 0;
+  if (where.status === 'active') converted.sold = 0;
+  if (where.status === 'sold') converted.sold = 1;
+  if (where.status === 'escrow') converted.sold = 2;
+  return converted;
+}
+
 export const MarketListing = {
   async create(data: any) {
     const id = await db().insert('market_items', {
       guild_id: data.guildId,
       seller_id: data.sellerId,
-      item_type: data.itemType,
+      item_type: data.itemType || 'item',
       item_name: data.itemName,
+      description: data.description || null,
       price: data.price,
       quantity: data.quantity || 1,
-      sold: 0,
-      created_at: new Date().toISOString()
+      sold: 0
     });
     return { id, _id: id, ...data };
   },
 
   async find(where: any) {
-    const converted: any = {};
-    if (where.guildId) converted.guild_id = where.guildId;
-    if (where.sellerId) converted.seller_id = where.sellerId;
-    if (where.sold !== undefined) converted.sold = where.sold ? 1 : 0;
-    if (where.status === 'active') converted.sold = 0;
-    if (where.status === 'sold') converted.sold = 1;
-    const results = await db().find('market_items', converted);
-    return results.map((r: any) => ({ ...r, _id: r.id }));
+    return (await db().find('market_items', listingWhere(where))).map(listingDoc);
   },
 
   async findOne(where: any) {
-    if (where._id) return db().findOne('market_items', { id: typeof where._id === 'string' ? parseInt(where._id, 10) : where._id });
-    const converted: any = {};
-    if (where.guildId) converted.guild_id = where.guildId;
-    if (where.status === 'active') converted.sold = 0;
-    if (where.status === 'sold') converted.sold = 1;
-    return db().findOne('market_items', converted);
+    return listingDoc(await db().findOne('market_items', listingWhere(where)));
   },
 
-  async findOneAndUpdate(where: any, update: any) {
-    await db().update('market_items', update.$set || update, { id: where._id });
-    return this.findOne(where);
-  },
-
-  async claimForPurchase(id: number, buyerId: string): Promise<boolean> {
+  /** Marks a listing as bought. With `escrow` the coins stay held (state 2) until the buyer confirms or the hold expires. */
+  async claimForPurchase(id: number, buyerId: string, escrow = false): Promise<boolean> {
     const affected = await db().update(
       'market_items',
-      { sold: 1, buyer_id: buyerId, sold_at: new Date().toISOString() },
+      { sold: escrow ? 2 : 1, buyer_id: buyerId, sold_at: new Date().toISOString() },
       { id, sold: 0 }
     );
     return affected > 0;
   },
 
+  /** Closes an escrow exactly once: 1 = paid to the seller, 3 = refunded to the buyer. False if it was already closed. */
+  async settleEscrow(id: number, finalState: 1 | 3): Promise<boolean> {
+    const affected = await db().update('market_items', { sold: finalState }, { id, sold: 2 });
+    return affected > 0;
+  },
+
+  /** Puts a closed escrow back (used when the payout itself failed). */
+  async reopenEscrow(id: number, finalState: 1 | 3): Promise<void> {
+    await db().update('market_items', { sold: 2 }, { id, sold: finalState });
+  },
+
   async findOneAndDelete(where: any) {
     const existing = await this.findOne(where);
     if (existing) {
-      await db().delete('market_items', { id: where._id });
+      await db().delete('market_items', { id: existing.id });
     }
     return existing;
   },
@@ -1291,10 +1422,6 @@ export const MarketListing = {
   async countDocuments(where: any) {
     const results = await this.find(where);
     return results.length;
-  },
-
-  async deleteOne(where: any) {
-    await db().delete('market_items', { id: where._id });
   }
 };
 
@@ -1332,63 +1459,46 @@ export const AfkStatus = {
   }
 };
 
+const QUEST_DEFAULTS = () => ({
+  dailyProgress: {} as Record<string, number>,
+  weeklyProgress: {} as Record<string, number>,
+  claimedQuests: [] as string[],
+  lastDailyReset: null as Date | null,
+  lastWeeklyReset: null as Date | null,
+  totalCoinsEarned: 0,
+  totalXpEarned: 0,
+  questsCompleted: 0,
+});
+
+function questDoc(row: any): any {
+  if (!row) return null;
+  let data = row.data;
+  if (typeof data === 'string') {
+    try { data = JSON.parse(data); } catch { data = {}; }
+  }
+  const doc: any = { ...QUEST_DEFAULTS(), ...structuredClone(data || {}) };
+  for (const key of ['lastDailyReset', 'lastWeeklyReset']) {
+    if (doc[key]) doc[key] = new Date(doc[key]);
+  }
+  Object.defineProperty(doc, 'save', {
+    enumerable: false,
+    value: async () => {
+      await db().update('quest_progress', { data: JSON.parse(JSON.stringify(doc)) }, { id: row.id });
+      return doc;
+    },
+  });
+  return doc;
+}
+
 export const UserQuest = {
-  async create(data: any) {
-    const id = await db().insert('user_quests', {
-      guild_id: data.guildId,
-      user_id: data.userId,
-      quest_id: data.questId,
-      progress: data.progress || 0,
-      completed: 0,
-      created_at: new Date().toISOString()
-    });
-    return { id, ...data };
+  async findOne(where: { guildId: string; odId: string }) {
+    return questDoc(await db().findOne('quest_progress', { guild_id: where.guildId, user_id: where.odId }));
   },
 
-  async findOne(where: any) {
-    const converted: any = {};
-    if (where.guildId) converted.guild_id = where.guildId;
-    if (where.odId) converted.user_id = where.odId;
-    if (where.questId) converted.quest_id = where.questId;
-    return db().findOne('user_quests', converted);
-  },
-
-  async find(where: any) {
-    const converted: any = {};
-    if (where.guildId) converted.guild_id = where.guildId;
-    if (where.odId) converted.user_id = where.odId;
-    if (where.completed !== undefined) converted.completed = where.completed ? 1 : 0;
-    return db().find('user_quests', converted);
-  },
-
-  async findOneAndUpdate(where: any, update: any, options?: any) {
-    const converted: any = {};
-    if (where.guildId) converted.guild_id = where.guildId;
-    if (where.odId) converted.user_id = where.odId;
-    if (where.questId) converted.quest_id = where.questId;
-
-    const existing = await db().findOne('user_quests', converted);
-
-    if (!existing && options?.upsert) {
-      return this.create({
-        guildId: where.guildId,
-        odId: where.odId,
-        questId: where.questId,
-        ...update.$set
-      });
-    }
-
-    if (existing) {
-      const updateData = { ...update.$set };
-      if (update.$inc) {
-        for (const [key, val] of Object.entries(update.$inc)) {
-          updateData[key] = (existing[key] || 0) + (val as number);
-        }
-      }
-      await db().update('user_quests', updateData, { id: existing.id });
-    }
-
-    return db().findOne('user_quests', converted);
+  async create(where: { guildId: string; odId: string }) {
+    const row = { guild_id: where.guildId, user_id: where.odId, data: {} };
+    const id = await db().insert('quest_progress', row);
+    return questDoc({ id, ...row });
   }
 };
 
@@ -1408,6 +1518,7 @@ export const Ticket = {
     channelId: string;
     ticketNumber: number;
     status?: string;
+    priority?: string;
     createdAt?: Date;
   }) {
     const id = await db().insert('tickets', {
@@ -1416,9 +1527,17 @@ export const Ticket = {
       channel_id: data.channelId,
       ticket_number: data.ticketNumber,
       status: data.status || 'open',
+      ...(data.priority ? { priority: data.priority } : {}),
       created_at: (data.createdAt || new Date()).toISOString()
     });
     return { id, ...data, save: async () => {} };
+  },
+
+  async findOpenByUser(guildId: string, odId: string) {
+    const results = await db().find('tickets', { guild_id: guildId, user_id: odId });
+    return results
+      .filter((r: any) => r.status === 'open' || r.status === 'claimed')
+      .map((r: any) => this._wrapTicket(r));
   },
 
   async findOne(where: any) {
@@ -1447,6 +1566,16 @@ export const Ticket = {
     return results.length;
   },
 
+  /** Open and claimed tickets of all servers. */
+  async active() {
+    const rows = [...await db().find('tickets', { status: 'open' }), ...await db().find('tickets', { status: 'claimed' })];
+    return rows.map((r: any) => this._wrapTicket(r));
+  },
+
+  async recordResponse(id: number, answered: { first_response_at: string; first_responder: string }) {
+    await db().update('tickets', answered, { id });
+  },
+
   async deleteOne(where: any) {
     const converted: any = {};
     if (where.channelId) converted.channel_id = where.channelId;
@@ -1462,13 +1591,16 @@ export const Ticket = {
       channelId: data.channel_id,
       ticketNumber: data.ticket_number,
       status: data.status,
+      priority: data.priority,
       claimedBy: data.claimed_by,
       closedBy: data.closed_by,
       closedAt: data.closed_at ? new Date(data.closed_at) : undefined,
       createdAt: new Date(data.created_at),
+      firstResponseAt: data.first_response_at,
       save: async function() {
         await db().update('tickets', {
           status: this.status,
+          ...(this.priority !== undefined ? { priority: this.priority } : {}),
           claimed_by: this.claimedBy,
           closed_by: this.closedBy,
           closed_at: this.closedAt?.toISOString()
@@ -1476,6 +1608,64 @@ export const Ticket = {
       }
     };
     return ticket;
+  }
+};
+
+export const Order = {
+  async create(guildId: string, data: Pick<OrderData, 'customer_id' | 'service' | 'details' | 'budget' | 'deadline'>) {
+    const existing = await db().find('orders', { guild_id: guildId });
+    const highest = existing.reduce((max: number, row: any) => Math.max(max, Number(row.number) || 0), 0);
+    const row: OrderData = {
+      ...data,
+      guild_id: guildId,
+      number: await db().nextCounterValue('order', guildId, highest),
+      status: 'pending',
+      channel_id: '',
+      control_message_id: '',
+      claimed_by: '',
+      completed_by: '',
+      closed_by: '',
+      created_at: new Date().toISOString(),
+      closed_at: '',
+      delete_at: 0,
+      review_rating: 0,
+      review_comment: '',
+      price: '',
+      payment: '',
+      first_response_at: '',
+      first_responder: ''
+    };
+    const id = await db().insert('orders', row);
+    return { ...row, id };
+  },
+
+  async find(guildId: string, where: Partial<OrderData> = {}): Promise<(OrderData & { id: number })[]> {
+    const rows = await db().find('orders', { guild_id: guildId, ...where });
+    return rows.map((r: any) => this._row(r));
+  },
+
+  async findOne(guildId: string, where: Partial<OrderData>) {
+    const row = await db().findOne('orders', { guild_id: guildId, ...where });
+    return row ? this._row(row) : null;
+  },
+
+  async update(id: number, patch: Partial<OrderData>) {
+    await db().update('orders', patch, { id });
+  },
+
+  /** Orders of all servers that still have an open channel. */
+  async active() {
+    const rows = await db().find('orders', {});
+    return rows.map((r: any) => this._row(r)).filter((o) => o.status !== 'closed' && o.channel_id);
+  },
+
+  async pendingDeletion(now: number) {
+    const rows = await db().find('orders', { status: 'closed' });
+    return rows.map((r: any) => this._row(r)).filter((o) => o.delete_at > 0 && o.delete_at <= now);
+  },
+
+  _row(r: any): OrderData & { id: number } {
+    return { ...r, number: Number(r.number), delete_at: Number(r.delete_at) || 0, review_rating: Number(r.review_rating) || 0 };
   }
 };
 

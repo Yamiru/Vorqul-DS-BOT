@@ -1,10 +1,16 @@
 /*!
- * Vorqul DS BOT - Starboard Core
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Vorqul DS BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   EmbedBuilder,
   TextChannel,
@@ -15,6 +21,7 @@ import {
 } from 'discord.js';
 import { StarboardMessage } from '../../utils/models.js';
 import { featureAllowed } from './channelGuard.js';
+import { withLock } from '../../utils/moderation.js';
 import { logger } from '../../utils/logger.js';
 
 export interface StarboardConfig {
@@ -58,13 +65,13 @@ function emojiMatches(reaction: MessageReaction | PartialMessageReaction, wanted
 function buildEmbed(message: any, emoji: string, count: number): EmbedBuilder {
   const embed = new EmbedBuilder()
     .setAuthor({
-      name: message.author?.tag || message.author?.username || 'Neznámy',
+      name: message.author?.tag || message.author?.username || 'Unknown',
       iconURL: message.author?.displayAvatarURL?.(),
     })
     .setDescription(message.content || '*Bez textu*')
     .addFields(
-      { name: 'Zdroj', value: `[Prejsť na správu](${message.url})`, inline: true },
-      { name: 'Kanál', value: `<#${message.channelId}>`, inline: true }
+      { name: 'Source', value: `[Jump to message](${message.url})`, inline: true },
+      { name: 'Channel', value: `<#${message.channelId}>`, inline: true }
     )
     .setColor(0xffd700)
     .setTimestamp(message.createdAt)
@@ -111,6 +118,18 @@ export async function handleStarboardReaction(
   const starboardChannel = message.guild.channels.cache.get(cfg.channelId) as TextChannel | undefined;
   if (!starboardChannel || typeof starboardChannel.send !== 'function') return;
 
+  const guildId = message.guild.id;
+  // Two quick reactions would both see "no starboard post yet" and post twice.
+  await withLock(`starboard:${guildId}:${message.id}`, () => syncStarboard(settings, cfg, reaction, message, starboardChannel));
+}
+
+async function syncStarboard(
+  _settings: any,
+  cfg: StarboardConfig,
+  reaction: MessageReaction | PartialMessageReaction,
+  message: any,
+  starboardChannel: TextChannel
+): Promise<void> {
   const guildId = message.guild.id;
   const starCount = reaction.count || 0;
 

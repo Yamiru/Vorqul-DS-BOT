@@ -1,18 +1,20 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { NextRequest, NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
 import { verifyKey } from '@/lib/apiKeys';
 import { rateLimit, clientIp } from '@/lib/rateLimit';
-
-const DATA_DIR = process.env.DATA_PATH || './data';
-const FILE = path.join(DATA_DIR, 'json', 'user_data.json');
+import { loadRows } from '@/lib/tables';
 
 function bearer(req: NextRequest): string {
   const h = req.headers.get('authorization') || '';
@@ -31,15 +33,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ guild
 
   const limit = Math.min(100, Math.max(1, parseInt(request.nextUrl.searchParams.get('limit') || '20', 10) || 20));
 
-  let rows: any[] = [];
-  try {
-    if (fs.existsSync(FILE)) rows = JSON.parse(fs.readFileSync(FILE, 'utf-8'));
-  } catch (error) {
-    console.debug('route: suppressed error', error);
-  }
-
-  const top = rows
-    .filter(r => r.guild_id === gid)
+  const top = (await loadRows('user_data', gid))
     .sort((a, b) => (b.level || 0) - (a.level || 0) || (b.xp || 0) - (a.xp || 0))
     .slice(0, limit)
     .map((r, i) => ({ rank: i + 1, userId: r.user_id, level: r.level || 0, xp: r.xp || 0 }));

@@ -1,6 +1,20 @@
+/*!
+ * Vorqul DS BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
+ *
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
+ */
+
 import { NextResponse } from 'next/server';
 import { getAppSession } from './auth';
 import { ownerIdsFromEnv } from '../../shared/ownerCheck';
+import { sectionsFor } from '../../shared/panelAccess';
 import { getDashboardSettings } from './guildSettings';
 import { fetchUserGuilds } from './discordGuildCache';
 
@@ -22,6 +36,7 @@ export async function verifyChannelInGuild(
   try {
     const res = await fetch(`https://discord.com/api/v10/channels/${channelId}`, {
       headers: { Authorization: `Bot ${botToken}` },
+      signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) return false;
     const channel: any = await res.json();
@@ -32,8 +47,6 @@ export async function verifyChannelInGuild(
   }
 }
 
-// Discord-level check only: guild owner, or Administrator/Manage Server permission.
-// Used where the configured Manager role must NOT be enough (plugin management).
 export async function requireGuildAdmin(guildId: string): Promise<AuthResult> {
   const session: any = await getAppSession();
 
@@ -86,7 +99,8 @@ async function hasManagerRole(guildId: string, userId: string | undefined): Prom
 
   try {
     const res = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${userId}`, {
-      headers: { Authorization: `Bot ${botToken}` }
+      headers: { Authorization: `Bot ${botToken}` },
+      signal: AbortSignal.timeout(8000)
     });
     if (!res.ok) return false;
     const member: any = await res.json();
@@ -97,8 +111,6 @@ async function hasManagerRole(guildId: string, userId: string | undefined): Prom
   }
 }
 
-// Discord Admin/Manage Server, OR the guild's configured Manager role.
-// The Manager role does NOT grant plugin management - use requireGuildAdmin there.
 export async function requireGuildManager(guildId: string): Promise<AuthResult> {
   const admin = await requireGuildAdmin(guildId);
   if (admin.ok) return admin;
@@ -108,6 +120,50 @@ export async function requireGuildManager(guildId: string): Promise<AuthResult> 
     return { ok: true, session };
   }
   return admin;
+}
+
+export interface AccessResult extends AuthResult {
+  sections?: string[];
+}
+
+async function memberRoleIds(guildId: string, userId: string): Promise<string[]> {
+  const botToken = process.env.DISCORD_TOKEN;
+  if (!botToken) return [];
+  try {
+    const res = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${userId}`, {
+      headers: { Authorization: `Bot ${botToken}` },
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!res.ok) return [];
+    const member: any = await res.json();
+    return Array.isArray(member.roles) ? member.roles.map(String) : [];
+  } catch (err) {
+    console.warn(`[guildAuth] role lookup failed for ${guildId}:`, err);
+    return [];
+  }
+}
+
+export async function requireGuildAccess(guildId: string): Promise<AccessResult> {
+  const full = await requireGuildManager(guildId);
+  if (full.ok) return full;
+
+  const session: any = await getAppSession();
+  const userId = session?.user?.id;
+  const rules = getDashboardSettings(guildId)?.panelAccess;
+  if (userId && Array.isArray(rules) && rules.length > 0) {
+    const sections = sectionsFor(rules, await memberRoleIds(guildId, String(userId)));
+    if (sections.length > 0) return { ok: true, session, sections };
+  }
+  return full;
+}
+
+/** Only the owner and Discord admins decide who gets into the dashboard. */
+export async function dropAccessKeys<T extends Record<string, any>>(guildId: string, settings: T): Promise<T> {
+  if ((await requireGuildAdmin(guildId)).ok) return settings;
+  const rest: Record<string, any> = { ...settings };
+  delete rest.managerRoleId;
+  delete rest.panelAccess;
+  return rest as T;
 }
 
 export function botOwnerIds(): string[] {

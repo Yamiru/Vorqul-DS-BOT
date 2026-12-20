@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { CronJob } from 'cron';
 import { getDatabase } from '../../utils/database.js';
 import { logger } from '../../utils/logger.js';
@@ -15,6 +21,7 @@ interface DailyDelta { messages: number; joins: number; leaves: number; commands
 const daily = new Map<string, DailyDelta>();
 const hourly = new Map<string, number>();
 const channels = new Map<string, { count: number; name: string }>();
+const channelDays = new Map<string, number>();
 const users = new Map<string, { count: number; name: string }>();
 const commands = new Map<string, number>();
 
@@ -40,6 +47,10 @@ export function recordMessage(guildId: string, channelId: string, channelName: s
   const c = channels.get(cKey) || { count: 0, name: channelName };
   c.count += 1; if (channelName) c.name = channelName;
   channels.set(cKey, c);
+
+  // Per-day channel counts feed the weekly digest; the plain channel total above is all-time.
+  const cdKey = `${guildId}|${channelId}|${today()}`;
+  channelDays.set(cdKey, (channelDays.get(cdKey) || 0) + 1);
 
   const uKey = `${guildId}|${userId}`;
   const u = users.get(uKey) || { count: 0, name: userName };
@@ -78,29 +89,49 @@ export async function flush(): Promise<void> {
     const d = new Map(daily); daily.clear();
     const h = new Map(hourly); hourly.clear();
     const ch = new Map(channels); channels.clear();
+    const cd = new Map(channelDays); channelDays.clear();
     const us = new Map(users); users.clear();
     const cm = new Map(commands); commands.clear();
 
-    for (const [key, v] of d) {
+    // A failed write puts that entry back, so a database hiccup does not lose the counts.
+    const each = async <V>(map: Map<string, V>, back: Map<string, V>, merge: (a: V, b: V) => V, write: (key: string, v: V) => Promise<void>) => {
+      for (const [key, v] of map) {
+        try {
+          await write(key, v);
+        } catch (err) {
+          const now = back.get(key);
+          back.set(key, now === undefined ? v : merge(now, v));
+          logger.debug('Analytics entry kept for the next flush', err);
+        }
+      }
+    };
+    const add = (a: number, b: number) => a + b;
+    const addCount = (a: { count: number; name: string }, b: { count: number; name: string }) => ({ count: a.count + b.count, name: a.name });
+
+    await each(d, daily, (a, b) => ({ messages: a.messages + b.messages, joins: a.joins + b.joins, leaves: a.leaves + b.leaves, commands: a.commands + b.commands, voice: a.voice + b.voice }), async (key, v) => {
       const [guild_id, date] = key.split('|');
       await incRow('analytics_daily', { guild_id, date }, { messages: v.messages, joins: v.joins, leaves: v.leaves, commands: v.commands, voice_minutes: v.voice });
-    }
-    for (const [key, v] of h) {
+    });
+    await each(h, hourly, add, async (key, v) => {
       const [guild_id, dow, hour] = key.split('|');
       await incRow('analytics_hourly', { guild_id, dow: Number(dow), hour: Number(hour) }, { messages: v });
-    }
-    for (const [key, v] of ch) {
+    });
+    await each(ch, channels, addCount, async (key, v) => {
       const [guild_id, channel_id] = key.split('|');
       await incRow('analytics_channels', { guild_id, channel_id }, { messages: v.count }, { name: v.name });
-    }
-    for (const [key, v] of us) {
+    });
+    await each(cd, channelDays, add, async (key, v) => {
+      const [guild_id, channel_id, date] = key.split('|');
+      await incRow('analytics_channel_days', { guild_id, channel_id, date }, { messages: v });
+    });
+    await each(us, users, addCount, async (key, v) => {
       const [guild_id, user_id] = key.split('|');
       await incRow('analytics_users', { guild_id, user_id }, { messages: v.count }, { name: v.name });
-    }
-    for (const [key, v] of cm) {
+    });
+    await each(cm, commands, add, async (key, v) => {
       const [guild_id, name] = key.split('|');
       await incRow('analytics_commands', { guild_id, name }, { count: v });
-    }
+    });
   } catch (err) {
     logger.error('Analytics flush failed:', err as Error);
   } finally {

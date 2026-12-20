@@ -1,10 +1,15 @@
 'use client';
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
 import { useEffect, useState } from 'react';
 import { useT } from '../../../components/LanguageProvider';
@@ -26,6 +31,7 @@ interface AnalyticsData {
   moderation?: { totalActions: number; warnings: number; actionBreakdown: TopItem[]; topReasons: TopItem[]; byDay: number[] };
   tickets?: { total: number; open: number; closed: number; avgResolutionMins: number; byDay: number[] };
   predictions?: { avgNetPerDay: number; projected7: number; projected30: number; msgTrendPct: number };
+  staffActivity?: { moderatorId: string; actions: number; tickets: number }[];
   hasData: boolean;
 }
 
@@ -35,9 +41,9 @@ const muted: React.CSSProperties = { color: '#948C7C', fontSize: '12px' };
 
 function StatCard({ label, value, accent }: { label: string; value: string; accent: string }) {
   return (
-    <div style={{ flex: '1 1 130px', backgroundColor: '#1B1815', borderRadius: '10px', padding: '14px 16px', borderLeft: `3px solid ${accent}` }}>
-      <div style={{ color: 'white', fontSize: '22px', fontWeight: 700 }}>{value}</div>
-      <div style={{ ...muted, marginTop: '2px' }}>{label}</div>
+    <div style={{ flex: '1 1 140px', backgroundColor: 'var(--bg)', borderRadius: '12px', padding: '16px 18px', border: '1px solid var(--border)', borderTop: `3px solid ${accent}`, boxShadow: '0 2px 12px rgba(0,0,0,0.08)' }}>
+      <div style={{ color: 'var(--text)', fontSize: '24px', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{value}</div>
+      <div style={{ ...muted, marginTop: '4px', textTransform: 'uppercase', letterSpacing: '0.04em', fontSize: '11px' }}>{label}</div>
     </div>
   );
 }
@@ -199,7 +205,10 @@ export default function AnalyticsTab({ guildId }: { guildId: string }) {
     if (isRefresh) setRefreshing(true);
     try {
       const res = await fetch(`/api/guilds/${guildId}/analytics`);
+      // An error body ({ error }) has no "days": rendering it would crash the whole tab.
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
+      if (!Array.isArray(json?.days)) throw new Error('bad analytics payload');
       setData(json);
       setError(false);
     } catch {
@@ -297,6 +306,20 @@ export default function AnalyticsTab({ guildId }: { guildId: string }) {
           <div style={card}>
             <h3 style={h3}>{t('sx.analytics.topReasons')}</h3>
             <TopList items={data.moderation.topReasons} color="#B0567E" />
+          </div>
+        </div>
+      )}
+
+      {data.staffActivity && data.staffActivity.length > 0 && (
+        <div style={card}>
+          <h3 style={h3}>Staff Activity (ModStats)</h3>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {data.staffActivity.map((s, i) => (
+              <div key={s.moderatorId} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', backgroundColor: 'var(--bg)', borderRadius: '6px' }}>
+                <span style={{ color: 'var(--text)', fontSize: '13px', fontFamily: 'var(--mono)' }}>#{i + 1} · {s.moderatorId}</span>
+                <span style={{ color: 'var(--muted)', fontSize: '13px' }}>{s.actions} mod actions · {s.tickets} ticket responses</span>
+              </div>
+            ))}
           </div>
         </div>
       )}

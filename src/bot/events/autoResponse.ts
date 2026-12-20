@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { Client, Message, EmbedBuilder, TextChannel } from 'discord.js';
 import { getDatabase } from '../../utils/database.js';
 import { GuildSettings } from '../../utils/models.js';
@@ -12,6 +18,7 @@ import { featureAllowed } from '../modules/channelGuard.js';
 import { isModuleEnabled } from '../../shared/settingsSchema.js';
 import { reportError } from '../../utils/errorReporter.js';
 import { logger } from '../../utils/logger.js';
+import { safeRegexTest } from '../../utils/safeRegex.js';
 
 const cooldowns = new Map<string, Map<string, number>>();
 const COOLDOWN_MAX_AGE_MS = 60 * 60 * 1000;
@@ -72,12 +79,7 @@ export default function autoResponseHandler(client: Client) {
         let matches = false;
 
         if (ar.use_regex) {
-          try {
-            const regex = new RegExp(ar.trigger_text, 'i');
-            matches = regex.test(message.content);
-          } catch {
-            continue;
-          }
+          matches = safeRegexTest(ar.trigger_text, 'i', message.content);
         } else {
           matches = content.includes(ar.trigger_text.toLowerCase());
         }
@@ -148,10 +150,10 @@ export default function autoResponseHandler(client: Client) {
 
               await (message.channel as TextChannel).send({ embeds: [embed] });
             } catch {
-              await (message.channel as TextChannel).send(responseText);
+              await (message.channel as TextChannel).send({ content: responseText, allowedMentions: { parse: ["users", "roles"] } });
             }
           } else {
-            await (message.channel as TextChannel).send(responseText);
+            await (message.channel as TextChannel).send({ content: responseText, allowedMentions: { parse: ["users", "roles"] } });
           }
         }
 

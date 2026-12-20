@@ -1,14 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
 
-// The dashboard polls /api/status every 15s, but GitHub must only be asked
-// once every few hours - one shared in-memory cache serves every request in
-// between, and a failed check is retried sooner than a successful one.
 const VERSION_URL = 'https://raw.githubusercontent.com/Yamiru/Vorqul-DS-BOT/main/.version';
 const CACHE_MS = 6 * 60 * 60_000;
 const RETRY_MS = 30 * 60_000;

@@ -1,10 +1,16 @@
 /*!
- * Vorqul DS BOT - Status Reporter
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Vorqul DS BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
@@ -100,12 +106,45 @@ function write(status: BotStatus): void {
   }
 }
 
+let lastHealthAlertAt = 0;
+const HEALTH_ALERT_COOLDOWN_MS = 30 * 60_000;
+const HIGH_PING_WARN_MS = 800;
+const HIGH_PING_CRITICAL_MS = 1000;
+let consecutiveHighPing = 0;
+
+async function checkHealthAlerts(_client: Client, status: BotStatus): Promise<void> {
+  if (status.ping > HIGH_PING_WARN_MS) {
+    consecutiveHighPing++;
+  } else {
+    consecutiveHighPing = 0;
+  }
+
+  const highPing = status.ping >= HIGH_PING_CRITICAL_MS || (status.ping > HIGH_PING_WARN_MS && consecutiveHighPing >= 2);
+  const highRam = status.memory.usedMb > 1024;
+  if (!highPing && !highRam) return;
+
+  const now = Date.now();
+  if (now - lastHealthAlertAt < HEALTH_ALERT_COOLDOWN_MS) return;
+  lastHealthAlertAt = now;
+
+  const reasons = [
+    highPing ? `High WebSocket ping: **${status.ping}ms**` : '',
+    highRam ? `High RSS memory usage: **${status.memory.usedMb} MB**` : '',
+  ].filter(Boolean);
+
+  logger.warn(`[healthCheck] ${reasons.join(' | ')}`);
+
+  // Not posted to a server: the first guild with a log channel would receive the host's memory and ping figures.
+}
+
 export function startStatusReporter(client: Client): void {
   write(collect(client));
 
   const timer = setInterval(() => {
     try {
-      write(collect(client));
+      const status = collect(client);
+      write(status);
+      void checkHealthAlerts(client, status);
     } catch (error) {
       logger.error('Status heartbeat failed:', error as Error);
     }

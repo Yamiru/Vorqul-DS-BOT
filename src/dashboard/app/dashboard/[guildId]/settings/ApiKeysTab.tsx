@@ -1,22 +1,28 @@
 'use client';
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { useEffect, useState } from 'react';
 import { useT } from '../../../components/LanguageProvider';
 import { TabToolbar } from '../../../components/TabToolbar';
 
 interface KeyRow { id: string; name: string; prefix: string; created_at: string; last_used: string | null; }
 
-const card: React.CSSProperties = { backgroundColor: '#221E19', borderRadius: '12px', padding: '18px', border: '1px solid #3A332A', marginBottom: '16px', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.25)' };
-const h3: React.CSSProperties = { color: 'white', marginBottom: '12px', fontWeight: 600, fontSize: '15px' };
-const muted: React.CSSProperties = { color: '#948C7C', fontSize: '12px' };
-const input: React.CSSProperties = { backgroundColor: '#1B1815', border: '1px solid #3A332A', borderRadius: '6px', color: 'white', padding: '9px 12px', width: '100%' };
-const btn: React.CSSProperties = { backgroundColor: '#14707A', color: 'white', border: 'none', borderRadius: '6px', padding: '9px 16px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' };
+const card: React.CSSProperties = { backgroundColor: 'var(--raised)', borderRadius: '6px', padding: '18px', border: '1px solid var(--border)', marginBottom: '16px' };
+const h3: React.CSSProperties = { color: 'var(--text)', marginBottom: '12px', fontWeight: 600, fontSize: '15px' };
+const muted: React.CSSProperties = { color: 'var(--muted)', fontSize: '12px' };
+const input: React.CSSProperties = { backgroundColor: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '6px', color: 'var(--text)', padding: '9px 12px', width: '100%' };
+const btn: React.CSSProperties = { backgroundColor: 'var(--accent)',color: 'white', border: 'none', borderRadius: '6px', padding: '9px 16px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' };
 
 export default function ApiKeysTab({ guildId }: { guildId: string }) {
   const t = useT();
@@ -52,7 +58,7 @@ export default function ApiKeysTab({ guildId }: { guildId: string }) {
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.key) {
-        alert(`❌ ${json.error || t('sx.apikeys.createFailed', { status: res.status })}`);
+        alert(json.error || t('sx.apikeys.createFailed', { status: res.status }));
         return;
       }
       setNewKey(json.key); setName(''); await load();
@@ -70,7 +76,7 @@ export default function ApiKeysTab({ guildId }: { guildId: string }) {
       const res = await fetch(`/api/guilds/${guildId}/apikeys/${id}`, { method: 'DELETE' });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        alert(`❌ ${err.error || t('sx.apikeys.revokeFailed', { status: res.status })}`);
+        alert(err.error || t('sx.apikeys.revokeFailed', { status: res.status }));
         return;
       }
       await load();
@@ -95,9 +101,9 @@ export default function ApiKeysTab({ guildId }: { guildId: string }) {
         </div>
 
         {newKey && (
-          <div style={{ marginTop: '14px', padding: '12px', backgroundColor: '#1B1815', border: '1px solid #D9A441', borderRadius: '8px' }}>
-            <div style={{ color: '#D9A441', fontSize: '12px', marginBottom: '6px' }}>{t('sx.apikeys.copyNow')}</div>
-            <code style={{ color: '#EDE6D8', fontSize: '13px', wordBreak: 'break-all' }}>{newKey}</code>
+          <div style={{ marginTop: '14px', padding: '12px', backgroundColor: 'var(--bg)', border: '1px solid var(--warn)', borderRadius: '8px' }}>
+            <div style={{ color: 'var(--warn)', fontSize: '12px', marginBottom: '6px' }}>{t('sx.apikeys.copyNow')}</div>
+            <code style={{ color: 'var(--text)',fontSize: '13px', wordBreak: 'break-all' }}>{newKey}</code>
           </div>
         )}
       </div>
@@ -110,12 +116,12 @@ export default function ApiKeysTab({ guildId }: { guildId: string }) {
         {loading ? <p style={muted}>{t('sx.common.loading')}</p> : keys.length === 0 ? <p style={muted}>{t('sx.apikeys.empty')}</p> : (
           <div style={{ display: 'grid', gap: '8px' }}>
             {keys.map(k => (
-              <div key={k.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '10px 12px', backgroundColor: '#1B1815', borderRadius: '8px' }}>
+              <div key={k.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '10px 12px', backgroundColor: 'var(--bg)', borderRadius: '8px' }}>
                 <div style={{ overflow: 'hidden' }}>
-                  <div style={{ color: '#EDE6D8', fontSize: '13px' }}>{k.name}</div>
+                  <div style={{ color: 'var(--text)',fontSize: '13px' }}>{k.name}</div>
                   <div style={muted}><code>{k.prefix}…</code> · {k.last_used ? t('sx.apikeys.lastUsed', { date: new Date(k.last_used).toLocaleDateString() }) : t('sx.apikeys.neverUsed')}</div>
                 </div>
-                <button style={{ background: 'none', border: '1px solid #D06450', color: '#D06450', borderRadius: '6px', padding: '6px 12px', fontSize: '12px', cursor: 'pointer' }} onClick={() => revoke(k.id)}>{t('sx.apikeys.revoke')}</button>
+                <button style={{ background: 'none', border: '1px solid var(--danger)', color: 'var(--danger)', borderRadius: '6px', padding: '6px 12px', fontSize: '12px', cursor: 'pointer' }} onClick={() => revoke(k.id)}>{t('sx.apikeys.revoke')}</button>
               </div>
             ))}
           </div>
@@ -124,7 +130,7 @@ export default function ApiKeysTab({ guildId }: { guildId: string }) {
 
       <div style={card}>
         <h3 style={h3}>{t('sx.apikeys.example')}</h3>
-        <code style={{ color: '#EDE6D8', fontSize: '12px', wordBreak: 'break-all', display: 'block' }}>
+        <code style={{ color: 'var(--text)', fontSize: '12px', wordBreak: 'break-all', display: 'block' }}>
           {`curl -H "Authorization: Bearer vdb_…" ${base}/api/v1/${guildId}/stats`}
         </code>
       </div>

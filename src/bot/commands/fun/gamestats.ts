@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -18,11 +24,11 @@ export default {
     .setName('gamestats')
     .setDescription('Show game statistics')
     .addUserOption(opt =>
-      opt.setName('hrac')
+      opt.setName('player')
         .setDescription('Player (default: you)')
     )
     .addStringOption(opt =>
-      opt.setName('hra')
+      opt.setName('game')
         .setDescription('Specific game')
         .addChoices(
           { name: 'Connect 4', value: 'connect4' },
@@ -31,9 +37,10 @@ export default {
         )
     ),
 
+  category: 'fun',
   async execute(interaction: ChatInputCommandInteraction) {
-    const user = interaction.options.getUser('hrac') || interaction.user;
-    const gameFilter = interaction.options.getString('hra') || 'all';
+    const user = interaction.options.getUser('player') || interaction.user;
+    const gameFilter = interaction.options.getString('game') || 'all';
     const db = getDatabase();
 
     const where: any = {
@@ -72,7 +79,7 @@ export default {
         name: `🎲 ${gameName}`,
         value: [
           `✅ Wins: **${stat.wins}**`,
-          `❌ Prehry: **${stat.losses}**`,
+          `❌ Losses: **${stat.losses}**`,
           `🤝 Draws: **${stat.ties}**`,
           `📈 Win Rate: **${winRate}%**`
         ].join('\n'),
@@ -89,11 +96,11 @@ export default {
       const overallWinRate = totalGames > 0 ? ((totalWins / totalGames) * 100).toFixed(1) : '0';
 
       embed.addFields({
-        name: '📊 Celkovo',
+        name: '📊 Overall',
         value: [
-          `🎮 Hier: **${totalGames}**`,
+          `🎮 Games: **${totalGames}**`,
           `✅ Wins: **${totalWins}**`,
-          `❌ Prehry: **${totalLosses}**`,
+          `❌ Losses: **${totalLosses}**`,
           `🤝 Draws: **${totalTies}**`,
           `📈 Win Rate: **${overallWinRate}%**`
         ].join('\n'),

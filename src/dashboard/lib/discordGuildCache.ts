@@ -1,11 +1,15 @@
-// Shared, cached access to Discord's "/users/@me/guilds" endpoint.
-//
-// Discord rate-limits this endpoint much more aggressively than most others.
-// Several parts of the dashboard (the guild picker, every settings API route's
-// permission check, and the sign-in gate) each need the same data, and used
-// to fetch it independently and uncached - enough parallel/rapid calls on the
-// same token triggered 429s, which made permission checks fail closed and
-// denied real admins. Centralizing the fetch behind one cache fixes both.
+/*!
+ * Vorqul DS BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
+ *
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
+ */
 
 export interface DiscordUserGuild {
   id: string;
@@ -26,13 +30,12 @@ function pruneUserCache(now: number): void {
   if (userGuildCache.size >= MAX_CACHED_TOKENS) userGuildCache.clear();
 }
 
-// Guilds the signed-in user belongs to, from their own OAuth token.
-export async function fetchUserGuilds(accessToken: string): Promise<DiscordUserGuild[]> {
+export async function fetchUserGuilds(accessToken: string, refresh = false): Promise<DiscordUserGuild[]> {
   const now = Date.now();
   pruneUserCache(now);
 
   const cached = userGuildCache.get(accessToken);
-  if (cached && now - cached.ts < USER_CACHE_MS) return cached.guilds;
+  if (!refresh && cached && now - cached.ts < USER_CACHE_MS) return cached.guilds;
 
   const running = userInflight.get(accessToken);
   if (running) return running;
@@ -40,10 +43,15 @@ export async function fetchUserGuilds(accessToken: string): Promise<DiscordUserG
   const p = (async (): Promise<DiscordUserGuild[]> => {
     try {
       const res = await fetch('https://discord.com/api/v10/users/@me/guilds', {
-        headers: { Authorization: `Bearer ${accessToken}` }
+        headers: { Authorization: `Bearer ${accessToken}` },
+        signal: AbortSignal.timeout(10_000)
       });
       if (!res.ok) {
         console.warn(`[discordGuildCache] /users/@me/guilds (user) -> HTTP ${res.status}`);
+        if (res.status === 401 || res.status === 403) {
+          userGuildCache.delete(accessToken);
+          return [];
+        }
         if (cached) return cached.guilds;
         return [];
       }
@@ -68,11 +76,9 @@ const BOT_RETRY_MS = 30_000;
 let botGuildsCache: { guilds: DiscordUserGuild[]; expires: number } | null = null;
 let botInflight: Promise<DiscordUserGuild[]> | null = null;
 
-// Guilds the bot itself is a member of. Membership changes rarely, so this
-// can be cached far longer than the per-user list.
-export async function fetchBotGuilds(): Promise<DiscordUserGuild[]> {
+export async function fetchBotGuilds(refresh = false): Promise<DiscordUserGuild[]> {
   const now = Date.now();
-  if (botGuildsCache && now < botGuildsCache.expires) return botGuildsCache.guilds;
+  if (!refresh && botGuildsCache && now < botGuildsCache.expires) return botGuildsCache.guilds;
   if (botInflight) return botInflight;
 
   const botToken = process.env.DISCORD_TOKEN;
@@ -80,16 +86,27 @@ export async function fetchBotGuilds(): Promise<DiscordUserGuild[]> {
 
   botInflight = (async (): Promise<DiscordUserGuild[]> => {
     try {
-      const res = await fetch('https://discord.com/api/v10/users/@me/guilds?limit=200', {
-        headers: { Authorization: `Bot ${botToken}` }
-      });
-      if (!res.ok) {
-        console.warn(`[discordGuildCache] /users/@me/guilds (bot) -> HTTP ${res.status}`);
+      // Discord returns at most 200 guilds a page: without paging, guilds past the first 200 would never show up.
+      const guilds: DiscordUserGuild[] = [];
+      let failed: number | null = null;
+      for (let page = 0; page < 50; page++) {
+        const after = guilds.length ? `&after=${guilds[guilds.length - 1].id}` : '';
+        const res = await fetch(`https://discord.com/api/v10/users/@me/guilds?limit=200${after}`, {
+          headers: { Authorization: `Bot ${botToken}` },
+          signal: AbortSignal.timeout(10_000)
+        });
+        if (!res.ok) { failed = res.status; break; }
+        const batch = (await res.json()) as DiscordUserGuild[];
+        if (!Array.isArray(batch)) { failed = 0; break; }
+        guilds.push(...batch);
+        if (batch.length < 200) break;
+      }
+      if (failed !== null) {
+        console.warn(`[discordGuildCache] /users/@me/guilds (bot) -> HTTP ${failed}`);
         if (botGuildsCache) return botGuildsCache.guilds;
         botGuildsCache = { guilds: [], expires: now + BOT_RETRY_MS };
         return [];
       }
-      const guilds = (await res.json()) as DiscordUserGuild[];
       botGuildsCache = { guilds, expires: Date.now() + BOT_CACHE_MS };
       return guilds;
     } catch (err) {
@@ -105,6 +122,6 @@ export async function fetchBotGuilds(): Promise<DiscordUserGuild[]> {
   return botInflight;
 }
 
-export async function fetchBotGuildIds(): Promise<Set<string>> {
-  return new Set((await fetchBotGuilds()).map((g) => g.id));
+export async function fetchBotGuildIds(refresh = false): Promise<Set<string>> {
+  return new Set((await fetchBotGuilds(refresh)).map((g) => g.id));
 }

@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   Client,
   Events,
@@ -36,10 +42,10 @@ async function nextNumber(guildId: string): Promise<number> {
   return db.nextCounterValue('confession', guildId, max);
 }
 
-async function fetchTextChannel(client: Client, id?: string): Promise<TextChannel | null> {
+async function fetchTextChannel(client: Client, id: string | undefined, guildId: string): Promise<TextChannel | null> {
   if (!id) return null;
   const ch = await client.channels.fetch(id).catch(() => null);
-  return ch && (ch as TextChannel).send ? (ch as TextChannel) : null;
+  return ch && (ch as TextChannel).send && (ch as TextChannel).guildId === guildId ? (ch as TextChannel) : null;
 }
 
 const event: Event<typeof Events.InteractionCreate> = {
@@ -47,6 +53,11 @@ const event: Event<typeof Events.InteractionCreate> = {
   execute: async (client: Client, interaction: Interaction) => {
     try {
       if (interaction.isButton() && interaction.customId.startsWith('confess_reply_')) {
+        const btnCfg: any = ((await GuildSettings.findOne({ guildId: interaction.guildId })) as any)?.confessions;
+        if (Array.isArray(btnCfg?.blockedUsers) && btnCfg.blockedUsers.includes(interaction.user.id)) {
+          await interaction.reply({ embeds: [EmbedHelper.error('Not allowed', 'You are not allowed to use confessions on this server.')], flags: MessageFlags.Ephemeral });
+          return;
+        }
         const num = interaction.customId.slice('confess_reply_'.length);
         const modal = new ModalBuilder().setCustomId(`confess_replymodal_${num}`).setTitle(`Reply to confession #${num}`);
         const input = new TextInputBuilder()
@@ -66,13 +77,20 @@ const event: Event<typeof Events.InteractionCreate> = {
       const settings = await GuildSettings.findOne({ guildId });
       const cfg: any = (settings as any)?.confessions;
 
+      // Blocked users must not get through by submitting a modal they opened earlier.
+      if (cfg && Array.isArray(cfg.blockedUsers) && cfg.blockedUsers.includes(interaction.user.id)
+        && (interaction.customId === 'confess_modal' || interaction.customId.startsWith('confess_replymodal_'))) {
+        await interaction.reply({ embeds: [EmbedHelper.error('Not allowed', 'You are not allowed to use confessions on this server.')], flags: MessageFlags.Ephemeral });
+        return;
+      }
+
       if (interaction.customId === 'confess_modal') {
         if (!cfg || cfg.enabled !== true || !cfg.channel) {
           await interaction.reply({ embeds: [EmbedHelper.error('Confessions are off', 'Confessions are not configured.')], flags: MessageFlags.Ephemeral });
           return;
         }
         const content = interaction.fields.getTextInputValue('confess_text');
-        const channel = await fetchTextChannel(client, cfg.channel);
+        const channel = await fetchTextChannel(client, cfg.channel, guildId);
         if (!channel) {
           await interaction.reply({ embeds: [EmbedHelper.error('Error', 'The confession channel could not be found.')], flags: MessageFlags.Ephemeral });
           return;
@@ -99,7 +117,7 @@ const event: Event<typeof Events.InteractionCreate> = {
         await db.insert('confessions', { guild_id: guildId, number, user_id: interaction.user.id, content, message_id: sent.id });
 
         if (cfg.logChannel) {
-          const log = await fetchTextChannel(client, cfg.logChannel);
+          const log = await fetchTextChannel(client, cfg.logChannel, guildId);
           if (log) {
             await log.send({ embeds: [new EmbedBuilder()
               .setTitle(`Confession #${number} - staff log`)
@@ -121,7 +139,7 @@ const event: Event<typeof Events.InteractionCreate> = {
         }
         const num = interaction.customId.slice('confess_replymodal_'.length);
         const reply = interaction.fields.getTextInputValue('reply_text');
-        const channel = await fetchTextChannel(client, cfg.channel);
+        const channel = await fetchTextChannel(client, cfg.channel, guildId);
         if (!channel) {
           await interaction.reply({ embeds: [EmbedHelper.error('Error', 'The confession channel could not be found.')], flags: MessageFlags.Ephemeral });
           return;
@@ -135,7 +153,7 @@ const event: Event<typeof Events.InteractionCreate> = {
         await channel.send({ embeds: [embed] });
 
         if (cfg.logChannel) {
-          const log = await fetchTextChannel(client, cfg.logChannel);
+          const log = await fetchTextChannel(client, cfg.logChannel, guildId);
           if (log) {
             await log.send({ embeds: [new EmbedBuilder()
               .setTitle(`Reply to #${num} - staff log`)

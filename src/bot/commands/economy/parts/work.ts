@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -16,24 +22,25 @@ import { UserData, GuildSettings } from '../../../../utils/models.js';
 import { resolveEconomy } from '../../../../shared/featureConfig.js';
 import { formatNumber, randomInt } from '../../../../utils/helpers.js';
 import { getDatabase } from '../../../../utils/database.js';
+import { withLock } from '../../../../utils/moderation.js';
 import type { Command } from '../../../types.js';
 
 const WORK_MESSAGES = [
-  { job: 'Programmer', action: 'wrote code for a client' },
-  { job: 'Youtuber', action: 'filmed a video' },
-  { job: 'Streamer', action: 'streamoval 4 hodiny' },
-  { job: 'Designer', action: 'vytvoril logo' },
-  { job: 'Writer', action: 'wrote an article' },
-  { job: 'Miner', action: 'mined crypto' },
-  { job: 'Gamer', action: 'vyhral turnaj' },
-  { job: 'Chef', action: 'cooked for a restaurant' },
-  { job: 'Driver', action: 'delivered food' },
-  { job: 'DJ', action: 'played at a party' },
-  { job: 'Teacher', action: 'taught students' },
-  { job: 'Artist', action: 'painted a picture' },
-  { job: 'Photographer', action: 'fotil svadbu' },
-  { job: 'Musician', action: 'hral na koncerte' },
-  { job: 'Developer', action: 'fixed bugs in the app' }
+  { job: 'Kitchen runner', action: 'carried plates until the lunch rush stopped' },
+  { job: 'Delivery rider', action: 'brought a pizza to the wrong floor twice, then to the right one' },
+  { job: 'Tutor', action: 'explained the same derivative three ways until one of them landed' },
+  { job: 'Poster hanger', action: 'put up flyers for a band nobody has heard of' },
+  { job: 'Night cashier', action: 'sold energy drinks to people who should have been asleep' },
+  { job: 'Moving helper', action: 'carried a wardrobe down four flights of stairs' },
+  { job: 'Dog walker', action: 'walked a dog that mostly walked you' },
+  { job: 'Phone repair assistant', action: 'replaced a cracked screen and found a second crack under it' },
+  { job: 'Translator', action: 'translated a manual nobody will read' },
+  { job: 'Sound tech', action: 'unplugged and replugged one cable until the hum went away' },
+  { job: 'Bike mechanic', action: 'fixed a flat and got oil on the one clean shirt' },
+  { job: 'Library clerk', action: 'shelved a return pile taller than you' },
+  { job: 'Mural helper', action: 'painted a wall the colour the client had just stopped liking' },
+  { job: 'Laundry attendant', action: 'found a sock that belongs to nobody' },
+  { job: 'Scooter collector', action: 'picked up scooters left in front of the station' }
 ];
 
 const command: Command = {
@@ -45,7 +52,7 @@ const command: Command = {
   guildOnly: true,
   cooldown: 5,
 
-  execute: async (interaction: ChatInputCommandInteraction) => {
+  execute: (interaction: ChatInputCommandInteraction) => withLock(`econ:${interaction.guildId}:${interaction.user.id}`, async () => {
     const guildId = interaction.guildId!;
     const odId = interaction.user.id;
 
@@ -89,23 +96,23 @@ const command: Command = {
       user_id: odId,
       guild_id: guildId
     });
-    userData.balance += reward;
+    const newBalance = userData.balance + reward; // not assigned to the doc: save() would write a stale absolute balance
     (userData as any).lastWork = now;
     await userData.save();
 
     const embed = new EmbedBuilder()
       .setTitle(`💼 ${workMessage.job}`)
       .setDescription(
-        `Pracoval si ako **${workMessage.job}** a ${workMessage.action}.\n\n` +
-        `**Zarobil si:** ${currencyEmoji} ${formatNumber(reward)} ${currencyName}\n` +
-        `**New balance:** ${currencyEmoji} ${formatNumber(userData.balance)} ${currencyName}`
+        `You worked as a **${workMessage.job}** and ${workMessage.action}.\n\n` +
+        `**You earned:** ${currencyEmoji} ${formatNumber(reward)} ${currencyName}\n` +
+        `**New balance:** ${currencyEmoji} ${formatNumber(newBalance)} ${currencyName}`
       )
       .setColor('#57F287')
       .setFooter({ text: `Next work in ${Math.round(workCooldown / 60)} minutes` })
       .setTimestamp();
 
     await interaction.reply({ embeds: [embed] });
-  }
+  })
 };
 
 export default command;

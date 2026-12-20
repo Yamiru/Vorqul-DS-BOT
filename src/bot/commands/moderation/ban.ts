@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -13,8 +19,10 @@ import {
   MessageFlags
 } from 'discord.js';
 import { EmbedHelper } from '../../../utils/embedHelper.js';
+import { canActOn } from '../../../utils/moderation.js';
 import { i18n } from '../../../utils/i18n.js';
 import { ModLog } from '../../../utils/models.js';
+import { cancelTempAction } from '../../modules/tempActionScheduler.js';
 import type { Command } from '../../types.js';
 import { logger } from '../../../utils/logger.js';
 
@@ -22,19 +30,9 @@ const command: Command = {
   data: new SlashCommandBuilder()
     .setName('ban')
     .setDescription('Ban a member from the server')
-    .addUserOption(option =>
-      option
-        .setName('user')
-        .setDescription('The user to ban')
-        .setRequired(true)
-    )
-    .addStringOption(option =>
-      option
-        .setName('reason')
-        .setDescription('Reason for the ban')
-        .setRequired(false)
-    )
-    .addIntegerOption(option =>
+    .addUserOption((option) => option.setName('user').setDescription('The user to ban').setRequired(true))
+    .addStringOption((option) => option.setName('reason').setDescription('Reason for the ban').setRequired(false))
+    .addIntegerOption((option) =>
       option
         .setName('delete_days')
         .setDescription('Delete messages from the last X days (0-7)')
@@ -66,13 +64,15 @@ const command: Command = {
       }
 
       const member = interaction.member as GuildMember;
-      if (target.roles.highest.position >= member.roles.highest.position) {
+      if (!canActOn(member, target, interaction.guild!.ownerId)) {
         await interaction.reply({
           embeds: [EmbedHelper.error('Error', i18n.t('moderation.ban.higherRole', guildId))],
           flags: MessageFlags.Ephemeral
         });
         return;
       }
+
+      await interaction.deferReply();
 
       try {
         await target.send({
@@ -84,15 +84,27 @@ const command: Command = {
           ]
         });
       } catch (error) {
-          logger.debug('ban: suppressed error', error);
-        }
+        logger.debug('ban: suppressed error', error);
+      }
     }
 
-    await interaction.guild!.members.ban(targetUser.id, {
-      reason,
-      deleteMessageSeconds: deleteDays * 24 * 60 * 60
-    });
+    if (!interaction.deferred && !interaction.replied) await interaction.deferReply();
 
+    try {
+      await interaction.guild!.members.ban(targetUser.id, {
+        reason,
+        deleteMessageSeconds: deleteDays * 24 * 60 * 60
+      });
+    } catch (error) {
+      logger.warn(`ban failed for ${targetUser.id} in ${guildId}: ${(error as Error)?.message || error}`);
+      await interaction.editReply({
+        embeds: [EmbedHelper.error('Error', i18n.t('moderation.ban.cannotBan', guildId))]
+      });
+      return;
+    }
+
+    // A plain ban replaces an earlier tempban: its scheduled unban must not lift this one.
+    await cancelTempAction(guildId, targetUser.id, 'ban').catch(() => {});
     await ModLog.create({
       guildId,
       odId: targetUser.id,
@@ -101,7 +113,7 @@ const command: Command = {
       reason
     });
 
-    await interaction.reply({
+    await interaction.editReply({
       embeds: [
         EmbedHelper.success(
           i18n.t('moderation.ban.success', guildId, { user: targetUser.tag }),

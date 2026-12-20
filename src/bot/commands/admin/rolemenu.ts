@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -18,8 +24,9 @@ import {
   MessageFlags
 } from 'discord.js';
 import { getDatabase } from '../../../utils/database.js';
+import { respond } from '../../../utils/respond.js';
 import { logger } from '../../../utils/logger.js';
-import { getDangerousRolePermissions } from '../../../utils/helpers.js';
+import { getDangerousRolePermissions, roleHierarchyProblem } from '../../../utils/helpers.js';
 
 export default {
   data: new SlashCommandBuilder()
@@ -58,12 +65,12 @@ export default {
         )
         .addRoleOption(opt =>
           opt.setName('role')
-            .setDescription('Rola na pridanie')
+            .setDescription('Role to add')
             .setRequired(true)
         )
         .addStringOption(opt =>
           opt.setName('emoji')
-            .setDescription('Emoji pre rolu')
+            .setDescription('Emoji for the role')
         )
         .addStringOption(opt =>
           opt.setName('description')
@@ -94,24 +101,24 @@ export default {
         )
         .addRoleOption(opt =>
           opt.setName('role1')
-            .setDescription('Rola 1')
+            .setDescription('Role 1')
             .setRequired(true)
         )
         .addRoleOption(opt =>
           opt.setName('role2')
-            .setDescription('Rola 2')
+            .setDescription('Role 2')
         )
         .addRoleOption(opt =>
           opt.setName('role3')
-            .setDescription('Rola 3')
+            .setDescription('Role 3')
         )
         .addRoleOption(opt =>
           opt.setName('role4')
-            .setDescription('Rola 4')
+            .setDescription('Role 4')
         )
         .addRoleOption(opt =>
           opt.setName('role5')
-            .setDescription('Rola 5')
+            .setDescription('Role 5')
         )
         .addChannelOption(opt =>
           opt.setName('channel')
@@ -120,6 +127,8 @@ export default {
         )
     ),
 
+  category: 'admin',
+  guildOnly: true,
   permissions: [PermissionFlagsBits.ManageRoles],
 
   async execute(interaction: ChatInputCommandInteraction) {
@@ -140,7 +149,7 @@ export default {
 
       const select = new StringSelectMenuBuilder()
         .setCustomId(`rolemenu_${singleChoice ? 'single' : 'multi'}`)
-        .setPlaceholder('Vyber rolu...')
+        .setPlaceholder('Pick a role...')
         .setMinValues(0)
         .setMaxValues(1)
         .addOptions({
@@ -166,7 +175,7 @@ export default {
         single_choice: singleChoice
       });
 
-      await interaction.reply({
+      await respond(interaction, {
         content: `✅ Role menu created! Use \`/rolemenu add\` to add roles.\nMessage ID: \`${msg.id}\``,
         flags: MessageFlags.Ephemeral
       });
@@ -178,9 +187,20 @@ export default {
       const emoji = interaction.options.getString('emoji') || '🔹';
       const description = interaction.options.getString('description') || `Get the role ${role.name}`;
 
+      if (role.id === interaction.guildId || (role as any).managed) {
+        return respond(interaction, {
+          content: '❌ `@everyone` and integration-managed roles cannot be offered in a role menu.',
+          flags: MessageFlags.Ephemeral
+        });
+      }
+
+      const hierarchyAdd = roleHierarchyProblem(interaction.guild!, interaction.member as any, role as any);
+      if (hierarchyAdd) {
+        return respond(interaction, { content: `❌ ${hierarchyAdd}`, flags: MessageFlags.Ephemeral });
+      }
       const dangerousAdd = getDangerousRolePermissions(role.permissions as any);
       if (dangerousAdd.length > 0) {
-        return interaction.reply({
+        return respond(interaction, {
           content: `❌ **${role.name}** has sensitive permissions (${dangerousAdd.join(', ')}) and cannot be offered as a self-assignable role.`,
           flags: MessageFlags.Ephemeral
         });
@@ -192,12 +212,13 @@ export default {
       });
 
       if (!config) {
-        return interaction.reply({
+        return respond(interaction, {
           content: '❌ Role menu not found.',
           flags: MessageFlags.Ephemeral
         });
       }
 
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       try {
         const channel = interaction.guild?.channels.cache.get(config.channel_id);
         if (!channel?.isTextBased()) throw new Error('Channel not found');
@@ -245,12 +266,12 @@ export default {
           single_choice: config.single_choice
         });
 
-        await interaction.reply({
-          content: `✅ Rola ${role} added to the menu!`,
+        await respond(interaction, {
+          content: `✅ Role ${role} added to the menu.`,
           flags: MessageFlags.Ephemeral
         });
       } catch (error) {
-        await interaction.reply({
+        await respond(interaction, {
           content: '❌ Could not update the menu.',
           flags: MessageFlags.Ephemeral
         });
@@ -273,6 +294,7 @@ export default {
         role_id: role.id
       });
 
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       let rebuilt = false;
       if (config) {
         try {
@@ -303,10 +325,10 @@ export default {
           }
       }
 
-      await interaction.reply({
+      await respond(interaction, {
         content: rebuilt
-          ? `✅ Rola ${role} removed and the menu has been updated.`
-          : `✅ Rola ${role} removed. The menu message could not be updated automatically - edit or recreate it if needed.`,
+          ? `✅ Role ${role} removed and the menu has been updated.`
+          : `✅ Role ${role} removed. The menu message could not be updated automatically - edit or recreate it if needed.`,
         flags: MessageFlags.Ephemeral
       });
     }
@@ -322,15 +344,30 @@ export default {
       }
 
       if (roles.length === 0) {
-        return interaction.reply({
+        return respond(interaction, {
           content: '❌ You must add at least one role!',
           flags: MessageFlags.Ephemeral
         });
       }
 
+      const unusable = roles.filter(r => r.id === interaction.guildId || (r as any).managed);
+      if (unusable.length > 0) {
+        return respond(interaction, {
+          content: '❌ `@everyone` and integration-managed roles cannot be offered as buttons.',
+          flags: MessageFlags.Ephemeral
+        });
+      }
+
+      const outranked = roles.filter(r => roleHierarchyProblem(interaction.guild!, interaction.member as any, r as any));
+      if (outranked.length > 0) {
+        return respond(interaction, {
+          content: `❌ These roles are above my highest role or not below yours: ${outranked.map(r => r.name).join(', ')}`,
+          flags: MessageFlags.Ephemeral
+        });
+      }
       const dangerousRoles = roles.filter(r => getDangerousRolePermissions(r.permissions as any).length > 0);
       if (dangerousRoles.length > 0) {
-        return interaction.reply({
+        return respond(interaction, {
           content: `❌ These roles have sensitive permissions and cannot be self-assignable: ${dangerousRoles.map(r => r.name).join(', ')}`,
           flags: MessageFlags.Ephemeral
         });
@@ -369,7 +406,7 @@ export default {
         });
       }
 
-      await interaction.reply({
+      await respond(interaction, {
         content: '✅ Button role menu created!',
         flags: MessageFlags.Ephemeral
       });

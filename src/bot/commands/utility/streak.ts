@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -12,6 +18,7 @@ import {
 } from 'discord.js';
 import { ActivityStreak } from '../../../utils/models.js';
 import { progressBar } from '../../../utils/helpers.js';
+import { STREAK_REWARDS } from '../../modules/activity.js';
 import config from '../../../config/config.json' with { type: 'json' };
 import type { Command } from '../../types.js';
 
@@ -32,15 +39,7 @@ const command: Command = {
 
     let streak = await ActivityStreak.findOne({ odId: targetUser.id, guildId });
 
-    if (!streak) {
-      streak = await ActivityStreak.create({
-        odId: targetUser.id,
-        guildId,
-        currentStreak: 0,
-        longestStreak: 0,
-        totalActiveDays: 0
-      });
-    }
+    streak = streak || { currentStreak: 0, longestStreak: 0, totalActiveDays: 0 };
 
     const milestones = [7, 14, 30, 60, 90, 180, 365];
     const nextMilestone = milestones.find(m => m > streak.currentStreak) || streak.currentStreak + 30;
@@ -70,18 +69,10 @@ const command: Command = {
       )
       .setTimestamp();
 
-    const rewards = [
-      { days: 7, reward: '500 coins + 100 XP' },
-      { days: 14, reward: '1000 coins + 250 XP' },
-      { days: 30, reward: '2500 coins + 500 XP' },
-      { days: 60, reward: '5000 coins + 1000 XP' },
-      { days: 90, reward: '10000 coins + Special Role' }
-    ];
-
-    const upcomingRewards = rewards
+    const upcomingRewards = STREAK_REWARDS
       .filter(r => r.days > streak.currentStreak)
       .slice(0, 3)
-      .map(r => `**${r.days} days:** ${r.reward}`)
+      .map(r => `**${r.days} days:** ${r.coins} coins + ${r.xp} XP`)
       .join('\n');
 
     if (upcomingRewards) {

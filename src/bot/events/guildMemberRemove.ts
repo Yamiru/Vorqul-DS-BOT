@@ -1,23 +1,32 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { Client, GuildMember, EmbedBuilder, TextChannel, PartialGuildMember } from 'discord.js';
 import { GuildSettings } from '../../utils/models.js';
+import { isModuleEnabled } from '../../shared/settingsSchema.js';
 import { buildConfiguredMessage } from '../../utils/messageRender.js';
 import { logger } from '../../utils/logger.js';
+import { recordLeavingPunishments } from '../modules/securityGuards.js';
 
 export default function guildMemberRemove(client: Client) {
   client.on('guildMemberRemove', async (member: GuildMember | PartialGuildMember) => {
     try {
+      await recordLeavingPunishments(member);
       const settings = await GuildSettings.findOne({ guildId: member.guild.id });
       const modules = settings?.modules || {};
 
       const goodbyeChannelId = (settings as any)?.goodbyeChannel || modules.goodbye?.channel;
-      const goodbyeOn = (settings as any)?.goodbyeChannel ? true : modules.goodbye?.enabled === true;
+      const goodbyeOn = isModuleEnabled(settings, 'goodbye', Boolean((settings as any)?.goodbyeChannel));
       if (goodbyeChannelId && goodbyeOn) {
         const channel = member.guild.channels.cache.get(goodbyeChannelId) as TextChannel;
         if (channel) {

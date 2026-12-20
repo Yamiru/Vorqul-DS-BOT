@@ -1,5 +1,8 @@
 {
   "common": {
+    "user": "Benutzer",
+    "guildOnly": "Dieser Befehl funktioniert nur auf einem Server.",
+    "ownerOnly": "Diesen Befehl kann nur der Bot-Besitzer verwenden.",
     "yes": "Ja",
     "no": "Nein",
     "enabled": "Aktiviert",
@@ -165,12 +168,6 @@
     "noReminders": "Du hast keine aktiven Erinnerungen.",
     "deleted": "Erinnerung gelöscht."
   },
-  "polls": {
-    "created": "Umfrage erstellt!",
-    "ended": "Umfrage beendet.",
-    "results": "Umfrageergebnisse",
-    "votes": "Stimmen"
-  },
   "suggestions": {
     "submitted": "Dein Vorschlag wurde eingereicht!",
     "approved": "✅ Vorschlag genehmigt",
@@ -180,32 +177,24 @@
   "starboard": {
     "starred": "⭐ Nachricht markiert!"
   },
-  "inviteTracker": {
-    "invite": "{user} ist über eine Einladung von {inviter} beigetreten.",
-    "invites": "{user} hat jetzt {count} Einladungen.",
-    "unknown": "Einladungsquelle konnte nicht ermittelt werden."
-  },
-  "music": {
-    "nowPlaying": "Läuft gerade",
-    "queued": "Zur Warteschlange hinzugefügt",
-    "queue": "Warteschlange",
-    "skipped": "Aktuellen Titel übersprungen.",
-    "stopped": "Wiedergabe gestoppt.",
-    "paused": "Wiedergabe pausiert.",
-    "resumed": "Wiedergabe fortgesetzt.",
-    "volume": "Lautstärke auf {volume}% gesetzt.",
-    "noResults": "Keine Ergebnisse gefunden.",
-    "notInVoice": "Du musst in einem Sprachkanal sein.",
-    "alreadyPlaying": "Spielt bereits in einem anderen Kanal."
-  },
   "events": {
-    "created": "Event erstellt!",
     "reminder": "📅 Event **{name}** beginnt in {time}!",
     "rsvp": {
       "going": "Du nimmst an **{event}** teil!",
       "maybe": "Du hast „vielleicht“ für **{event}** markiert.",
       "notGoing": "Du nimmst nicht an **{event}** teil."
-    }
+    },
+    "startsField": "Beginn",
+    "button": {
+      "going": "Dabei",
+      "maybe": "Vielleicht",
+      "no": "Nicht dabei"
+    },
+    "none": "Es sind keine Events geplant.",
+    "notFound": "Es gibt kein Event mit dieser Nummer.",
+    "cancelled": "Event **{event}** wurde abgesagt.",
+    "badTime": "Diese Zeit verstehe ich nicht. Nutze 90m, 3h, 2d oder 2026-12-24 18:00 (UTC).",
+    "closed": "Die Anmeldung für dieses Event ist geschlossen."
   },
   "dashboard": {
     "title": "Vorqul DS BOT Dashboard",
@@ -237,6 +226,40 @@
     "howToEnter": "Nimm mit dem Button unten teil."
   },
   "ui": {
+    "design": {
+      "import": "Standardtexte übernehmen",
+      "replace": "Deine Texte durch die Standardtexte ersetzen?",
+      "more": "Mehr: Text darüber, Bilder, Fußzeile",
+      "mode": "Nachrichtenstil",
+      "default": "Standard",
+      "text": "Nur Text",
+      "embed": "Embed",
+      "content": "Text darüber",
+      "role": "Rolle einfügen",
+      "channel": "Kanal einfügen",
+      "userId": "Benutzer-ID",
+      "addUser": "Benutzer erwähnen",
+      "levelVars": "Variablen: {vars}",
+      "boosts": "XP-Bonus für Rollen",
+      "multiplier": "Faktor",
+      "addBoost": "Bonus hinzufügen",
+      "remove": "Entfernen",
+      "rankCard": "/rank als Bildkarte anzeigen",
+      "subtitle": "Untertitel",
+      "background": "URL des Hintergrundbilds",
+      "backgroundColor": "Hintergrundfarbe",
+      "textColor": "Textfarbe",
+      "accentColor": "Akzentfarbe"
+    },
+    "polls": {
+      "channel": "Kanal",
+      "question": "Frage",
+      "answers": "Antworten, eine pro Zeile (2 bis 10)",
+      "hours": "Dauer in Stunden",
+      "multiple": "Mehrere Antworten erlauben",
+      "sent": "Umfrage gesendet.",
+      "failed": "Die Umfrage konnte nicht gesendet werden."
+    },
     "nav": {
       "back": "Zurück zu den Servern",
       "overview": "Übersicht",
@@ -446,7 +469,10 @@
       "loadFailed": "Server konnten nicht geladen werden",
       "signOut": "Abmelden",
       "relogin": "Erneut anmelden",
-      "apiUnreachable": "Das Dashboard konnte seine eigene API nicht erreichen."
+      "apiUnreachable": "Das Dashboard konnte seine eigene API nicht erreichen.",
+      "updateHow": "Zum Aktualisieren diesen Befehl im Bot-Ordner ausführen. Der Bot baut sich beim Start neu.",
+      "updateDocker": "Mit Docker:",
+      "changelog": "Änderungen ansehen"
     },
     "lp": {
       "signIn": "Anmelden",
@@ -455,9 +481,25 @@
       "getStarted": "Loslegen",
       "addToServer": "Zum Server hinzufügen",
       "loading": "Lädt...",
+      "title": "Moderation, Level und Tickets für deinen Discord-Server",
+      "lead": "Vorqul DS Bot ist ein Discord-Bot zum Selbsthosten, mit Web-Dashboard. Jedes Modul ist anfangs ausgeschaltet, du aktivierst nur, was du nutzt. Wenn jemand anderes den Bot für dich hosten soll, ist das der falsche Bot.",
+      "factCommands": "Slash-Befehle",
+      "factModules": "Module",
+      "factLanguages": "Sprachen",
+      "install": "Installation",
+      "features": "Funktionen",
+      "texts": {
+        "t": "Fertige Texte",
+        "d": "Der Bot bringt vordefinierte Nachrichten und Panels mit. Jede davon kannst du im Dashboard bearbeiten."
+      },
+      "termTitle": "bot.log",
+      "modTitle": "Was drinsteckt",
+      "modMore": "Alles andere",
+      "foot": "Gebaut von {author}. Läuft auf Node.js und speichert Daten in MySQL oder einfachen JSON-Dateien. Den Quellcode kannst du lesen, Fehler melden oder einen Fix auf GitHub schicken.",
+      "footSource": "Quellcode auf GitHub",
       "eyebrow": "85+ Befehle · 30+ Module",
       "version": "Version {version}",
-      "subtitle": "Ein leistungsstarker, modularer Discord-Community-Bot: erweiterte Moderation, Level-System, Wirtschaft, Tickets, Gewinnspiele, Protokollierung, Social-Feeds und ein komplettes Web-Dashboard. Entwickelt von {author}.",
+      "subtitle": "Ein modularer Discord-Community-Bot:erweiterte Moderation, Level-System, Wirtschaft, Tickets, Gewinnspiele, Protokollierung, Social-Feeds und ein komplettes Web-Dashboard. Entwickelt von {author}.",
       "stat": {
         "commands": "Befehle",
         "modules": "Module",
@@ -487,7 +529,7 @@
         },
         "economy": {
           "t": "Wirtschaft",
-          "d": "Währung, tägliche Belohnungen, Shop, Inventar, Jobs und Glücksspiele."
+          "d": "Währung, tägliche Belohnungen, Shop, Inventar und Jobs."
         },
         "ticket": {
           "t": "Tickets",
@@ -512,6 +554,10 @@
         "globe": {
           "t": "Dashboard",
           "d": "Multi-Server-Web-Dashboard zur Konfiguration jedes Moduls ohne Discord-Befehle."
+        },
+        "orders": {
+          "t": "Bestellungen",
+          "d": "Ein Button öffnet ein kurzes Formular und einen privaten Kanal. Das Team übernimmt, setzt den Status und schließt; der Kunde bewertet mit Sternen."
         }
       }
     },
@@ -529,70 +575,70 @@
         "durationHint": "Gilt nur für die Timeout-Aktion."
       },
       "spam": {
-        "label": "💬 Spam und Schreibgeschwindigkeit",
+        "label": "Spam und Schreibgeschwindigkeit",
         "desc": "Wie viele Nachrichten eine Person in einem bestimmten Zeitraum senden darf.",
         "maxMessages": "Max. Nachrichten",
         "interval": "Pro Zeit (ms)",
         "intervalHint": "5000 = 5 Sekunden"
       },
       "links": {
-        "label": "🔗 Website-Links",
+        "label": "Website-Links",
         "desc": "Blockiert Links außerhalb der erlaubten Domains."
       },
       "invites": {
-        "label": "📨 Einladungen zu anderen Servern",
+        "label": "Einladungen zu anderen Servern",
         "desc": "Blockiert discord.gg und ähnliche Links."
       },
       "caps": {
-        "label": "🔠 GROSSSCHREIBUNG",
+        "label": "GROSSSCHREIBUNG",
         "desc": "Nachrichten, die größtenteils in Großbuchstaben geschrieben sind.",
         "percentage": "Anteil Großbuchstaben (%)",
         "minLength": "Ab Nachrichtenlänge"
       },
       "mentions": {
-        "label": "📢 Massen-Erwähnungen",
+        "label": "Massen-Erwähnungen",
         "desc": "Anzahl der Erwähnungen in einer Nachricht.",
         "maxMentions": "Max. Erwähnungen"
       },
       "repeat": {
-        "label": "🔁 Wiederholung",
+        "label": "Wiederholung",
         "desc": "Dieselbe Nachricht oder dasselbe Zeichen immer wieder.",
         "maxRepeats": "Max. Wiederholungen"
       },
       "emojis": {
-        "label": "😀 Zu viele Emojis",
+        "label": "Zu viele Emojis",
         "desc": "Unicode- und Server-Emojis werden zusammen gezählt.",
         "maxEmojis": "Max. Emojis"
       },
       "spoilers": {
-        "label": "⬛ Zu viele Spoiler",
+        "label": "Zu viele Spoiler",
         "desc": "Versteckte Blöcke in einer Nachricht.",
         "maxSpoilers": "Max. Spoiler"
       },
       "zalgo": {
-        "label": "🌀 Zalgo-Text",
+        "label": "Zalgo-Text",
         "desc": "Unlesbare Zeichen, versteckt in diakritischen Zeichen."
       },
       "phishing": {
-        "label": "🎣 Phishing",
+        "label": "Phishing",
         "desc": "Domains, die sich als Discord, Steam und Ähnliches ausgeben."
       },
       "fakeNitro": {
-        "label": "🎁 Fake-Nitro",
+        "label": "Fake-Nitro",
         "desc": "Angebote für kostenloses Nitro mit einem Link."
       },
       "cryptoScam": {
-        "label": "🪙 Krypto-Betrug",
+        "label": "Krypto-Betrug",
         "desc": "Airdrops und Versprechen garantierter Gewinne."
       },
       "massMention": {
-        "label": "👥 Präzise Massen-Erwähnungen",
+        "label": "Präzise Massen-Erwähnungen",
         "desc": "Zählt einzelne Personen und Rollen, nicht nur Zeichen.",
         "maxMentions": "Max. Ziele",
         "countEveryone": "@everyone zählen"
       },
       "ghostPing": {
-        "label": "👻 Ghost-Ping",
+        "label": "Ghost-Ping",
         "desc": "Erwähnung, gefolgt von sofortigem Löschen.",
         "maxAgeSeconds": "Innerhalb (s) nach dem Senden"
       },
@@ -618,7 +664,7 @@
       "voicemute": "Stummschalten und Taubschalten in Sprachkanälen",
       "antinuke": "Schützt den Server vor massenhafter Zerstörung",
       "channels": "Legt fest, in welchen Kanälen jede Bot-Funktion läuft",
-      "texts": "Passt den Wortlaut des Bots an deine Wünsche an"
+      "texts": "Pass den Wortlaut des Bots an deine Wünsche an"
     },
     "modules": {
       "group": {
@@ -723,7 +769,7 @@
       },
       "economy": {
         "label": "Wirtschaft",
-        "description": "Münzen, Bank, Shop, Jobs, Raubüberfälle, Casino."
+        "description": "Münzen, Bank, Shop, Jobs, Raubüberfälle."
       },
       "games": {
         "label": "Spiele",
@@ -804,6 +850,18 @@
       "prefixCommands": {
         "label": "Präfix-Befehle",
         "description": "Befehle mit einem Text-Präfix ausführen."
+      },
+      "orders": {
+        "label": "Bestellungen",
+        "description": "Aufträge und Bestellungen: private Kanäle, Übernahme, Status, Transkripte, Bewertungen."
+      },
+      "modmail": {
+        "label": "Modmail",
+        "description": "Mitglieder schreiben dem Bot per DM, das Team antwortet aus einem privaten Kanal."
+      },
+      "channelStats": {
+        "label": "Kanal-Statistiken",
+        "description": "Sprachkanäle mit Live-Zahlen: Mitglieder, online, gebannt und mehr."
       }
     },
     "scopeGroup": {
@@ -899,6 +957,7 @@
           "tickets": "Tickets",
           "appeals": "Einsprüche",
           "applications": "Bewerbungen",
+          "polls": "Umfragen",
           "giveaways": "Gewinnspiele",
           "reactionroles": "Reaktionsrollen",
           "tempchannels": "Temporäre Kanäle",
@@ -921,35 +980,40 @@
           "apikeys": "API-Zugriff",
           "audit": "Audit-Protokoll",
           "help": "Befehle",
-          "plugins": "Plugins"
+          "plugins": "Plugins",
+          "extras": "Community-Tools",
+          "channelstats": "Kanal-Statistiken",
+          "security": "Sicherheit",
+          "servertools": "Server-Werkzeuge",
+          "tracking": "Tracking"
         },
-        "saveFailed": "❌ Speichern fehlgeschlagen: {error}",
-        "saved": "✅ Einstellungen gespeichert!",
-        "saveError": "❌ Fehler beim Speichern - überprüfe deine Verbindung und versuche es erneut.",
-        "imageUploaded": "✅ Bild hochgeladen!",
-        "uploadError": "❌ Fehler beim Hochladen",
+        "saveFailed": "Speichern fehlgeschlagen: {error}",
+        "saved": "Einstellungen gespeichert!",
+        "saveError": "Fehler beim Speichern - überprüfe deine Verbindung und versuche es erneut.",
+        "imageUploaded": "Bild hochgeladen!",
+        "uploadError": "Fehler beim Hochladen",
         "backupCreating": "Backup wird erstellt...",
-        "backupCreated": "✅ Backup erstellt: {filename}",
-        "error": "❌ Fehler",
-        "panelSent": "✅ {type} gesendet!",
+        "backupCreated": "Backup erstellt: {filename}",
+        "error": "Fehler",
+        "panelSent": "{type} gesendet!",
         "sendError": "Fehler beim Senden",
         "sentMessage": "Gesendete Nachricht",
         "untitledMessage": "Unbenannte Nachricht",
         "selectChannel": "Wähle einen Kanal aus!",
         "embedName": "Embed",
         "nothingToSaveMessage": "Nichts zu speichern - schreibe zuerst eine Nachricht.",
-        "draftSaved": "💾 Gespeichert!",
+        "draftSaved": "Gespeichert!",
         "messageNoChannel": "Diese Nachricht hat keinen Kanal - lade sie, wähle einen Kanal und sende sie dann.",
         "sentPanel": "Gesendetes Panel",
         "untitledPanel": "Unbenanntes Panel",
         "addButton": "Füge mindestens eine Schaltfläche hinzu!",
-        "reactionRolesSent": "✅ Reaktionsrollen gesendet!",
+        "reactionRolesSent": "Reaktionsrollen gesendet!",
         "noPanelEditing": "Es wird kein Panel bearbeitet - lade zuerst ein gesendetes Panel.",
-        "panelUpdated": "✅ Panel aktualisiert!",
+        "panelUpdated": "Panel aktualisiert!",
         "nothingToSavePanel": "Nichts zu speichern - richte zuerst das Panel ein.",
         "panelNoChannel": "Dieses Panel hat keinen Kanal - lade es, wähle einen Kanal und sende es dann.",
-        "plainText": "💬 Klartext",
-        "embedBtn": "📋 Embed",
+        "plainText": "Klartext",
+        "embedBtn": "Embed",
         "embedTitle": "Titel",
         "embedColor": "Farbe",
         "embedDescription": "Beschreibung ({vars})",
@@ -957,15 +1021,15 @@
         "embedThumbnailUrl": "Vorschaubild-URL ({avatar} für den Avatar des Mitglieds)",
         "embedFooter": "Fußzeile",
         "addTimestamp": "Zeitstempel hinzufügen",
-        "savedToLibrary": "💾 In deiner Nachrichtenbibliothek gespeichert!",
-        "loadSaved": "📥 Aus gespeicherter Nachricht laden…",
+        "savedToLibrary": "In deiner Nachrichtenbibliothek gespeichert!",
+        "loadSaved": "Aus gespeicherter Nachricht laden…",
         "untitled": "Ohne Titel",
-        "saveAsMessage": "💾 Als Nachricht speichern",
+        "saveAsMessage": "Als Nachricht speichern",
         "stickyIncomplete": "Wähle zuerst einen Kanal aus und schreibe die Nachricht.",
-        "back": "← Zurück",
+        "back": "Zurück",
         "server": "Server",
-        "lockDashboard": "🔒 Dashboard sperren",
-        "refresh": "🔄 Aktualisieren",
+        "lockDashboard": "Dashboard sperren",
+        "refresh": "Aktualisieren",
         "save": "Speichern"
       },
       "common": {
@@ -983,7 +1047,7 @@
       },
       "apikeys": {
         "createFailed": "Schlüssel konnte nicht erstellt werden ({status})",
-        "networkError": "❌ Netzwerkfehler - überprüfe deine Verbindung und versuche es erneut.",
+        "networkError": "Netzwerkfehler - überprüfe deine Verbindung und versuche es erneut.",
         "revokeConfirm": "Diesen API-Schlüssel widerrufen? Alles, was ihn verwendet, funktioniert sofort nicht mehr.",
         "revokeFailed": "Schlüssel konnte nicht widerrufen werden ({status})",
         "title": "API-Zugriff",
@@ -1058,32 +1122,38 @@
         "select": "-- Auswählen --"
       },
       "appeals": {
-        "title": "🛡️ Einsprüche",
+        "title": "Einsprüche",
         "intro": "Kanal, in dem Einsprüche über den Befehl {command} und die öffentliche Einspruchsseite eingehen. Hier melden sich Nutzer, die du gebannt oder stummgeschaltet hast.",
         "channel": "Einspruchskanal",
         "instructions": "Hinweise zum Einspruch (werden dem Nutzer angezeigt)",
         "instructionsPlaceholder": "Erkläre, warum du die Strafe für ungerecht hältst. Sei konkret und höflich.",
-        "enablePublic": "Öffentliche Einspruchsseite aktivieren"
+        "enablePublic": "Öffentliche Einspruchsseite aktivieren",
+        "panelChannel": "Panel-Kanal"
       },
       "applications": {
-        "title": "📝 Bewerbungen",
+        "title": "Bewerbungen",
         "channel": "Bewerbungskanal",
         "reviewChannel": "Prüfkanal (für das Team)",
         "approvedRole": "Rolle nach Genehmigung",
         "questions": "Fragen (eine pro Zeile)",
-        "questionsPlaceholder": "Wie alt bist du?\nWarum möchtest du beitreten?\nHast du Erfahrung?"
+        "questionsPlaceholder": "Wie alt bist du?\nWarum möchtest du beitreten?\nHast du Erfahrung?",
+        "panelTitle": "Panel-Titel",
+        "panelText": "Panel-Text",
+        "buttonLabel": "Button-Text",
+        "modalTitle": "Titel des Formularfensters",
+        "successText": "Nachricht nach dem Senden ({id} = Bewerbungsnummer)"
       },
       "autoresponse": {
-        "title": "💬 Automatische Antworten",
+        "title": "Automatische Antworten",
         "intro": "Automatische Antworten auf Schlüsselwörter.",
         "trigger": "Auslöser",
         "answer": "Antwort",
         "add": "+ Hinzufügen"
       },
       "backup": {
-        "title": "💾 Server-Backup",
+        "title": "Server-Backup",
         "intro": "Erstelle ein vollständiges Backup der Servereinstellungen.",
-        "create": "💾 Backup erstellen",
+        "create": "Backup erstellen",
         "savedTitle": "Gespeicherte Backups",
         "pathHint": "Backup-Dateien werden auf dem Server gespeichert unter:",
         "empty": "Noch keine Backups.",
@@ -1104,23 +1174,38 @@
         "restoreDoneBotSuffix": ", Bot-Einstellungen wiederhergestellt",
         "restoreErrorsSuffix": ", {n} Fehler",
         "restoreError": "Backup konnte nicht wiederhergestellt werden.",
-        "refresh": "🔄 Liste aktualisieren"
+        "refresh": "Liste aktualisieren",
+        "dataIntro": "Das Backup oben sichert Serverstruktur und Einstellungen. Level, Wirtschaft, Verwarnungen und Tickets liegen getrennt. Mit MySQL sicherst du sie per mysqldump.",
+        "dataDownload": "Bot-Daten dieses Servers herunterladen (JSON)",
+        "dbTitle": "Datenbank prüfen",
+        "dbIntro": "Prüft die Bot-Datenbank ({backend}) auf defekte Dateien, ungültige Zahlen, doppelte Zeilen und fehlende Spalten. Nur der Bot-Besitzer kann das starten. Vor einer Reparatur werden die geänderten Zeilen in data/auto-backups/pre-repair-* gesichert.",
+        "dbCheck": "Datenbank prüfen",
+        "dbRepair": "Reparieren, was möglich ist",
+        "dbBusy": "Arbeite...",
+        "dbClean": "Keine Probleme gefunden ({tables} Tabellen, {rows} Zeilen).",
+        "dbFound": "{n} Problemarten in {tables} Tabellen.",
+        "dbFixable": "reparierbar",
+        "dbManual": "manuelles Eingreifen nötig",
+        "dbRepaired": "{fixed} Problemarten behoben, {left} übrig. Kopie der geänderten Zeilen: {path}",
+        "dbError": "Die Datenbankprüfung ist fehlgeschlagen.",
+        "dbNotOwner": "Nur der Bot-Besitzer kann die Datenbank prüfen.",
+        "dbRepairConfirm": "Datenbank jetzt reparieren? Die geänderten Zeilen werden zuerst gesichert."
       },
       "birthday": {
-        "title": "🎂 Geburtstagssystem",
+        "title": "Geburtstagssystem",
         "enable": "Tägliche Geburtstagsankündigungen aktivieren (08:00 Serverzeit)",
         "channel": "Ankündigungskanal",
         "role": "Geburtstagsrolle (optional, für einen Tag vergeben)",
         "message": "Nachricht ({user}, {username}, {age}, {server})",
         "messagePlaceholder": "🎉 Alles Gute zum Geburtstag, {user}! 🎂",
         "messageType": "Nachrichtentyp",
-        "plainText": "💬 Nur Text",
-        "embed": "📋 Embed",
+        "plainText": "Nur Text",
+        "embed": "Embed",
         "embedColor": "Embed-Farbe",
         "help": "Mitglieder legen ihren Geburtstag mit {set} fest, rufen einen mit {view} ab und sehen kommende mit {list}."
       },
       "confessions": {
-        "title": "🤫 Geständnisse",
+        "title": "Geständnisse",
         "enable": "Anonyme Geständnisse aktivieren ({command})",
         "channel": "Geständniskanal",
         "logChannel": "Team-Log-Kanal (optional - speichert eine nicht anonymisierte Kopie für die Moderation)",
@@ -1129,7 +1214,7 @@
         "help": "Geständnisse werden vom Bot mit fortlaufender Nummer gepostet, sodass der Autor im Kanal verborgen bleibt. Wenn du einen Team-Log-Kanal festlegst, können Moderatoren weiterhin sehen, wer was geschrieben hat - nützlich gegen Missbrauch. Nummerierung und Autorendaten speichert der Bot privat."
       },
       "counting": {
-        "title": "🔢 Zählen",
+        "title": "Zählen",
         "enable": "Zählspiel aktivieren",
         "channel": "Zählkanal",
         "allowSameUser": "Demselben Nutzer erlauben, zweimal hintereinander zu zählen",
@@ -1141,15 +1226,15 @@
       },
       "crypto": {
         "title": "₿ Krypto & NFT",
-        "trackedTitle": "💰 Verfolgte Währungen",
+        "trackedTitle": "Verfolgte Währungen",
         "coins": "Coins (BTC, ETH...)",
         "currency": "Währung",
-        "nftTitle": "🖼️ NFT-Kollektionen",
+        "nftTitle": "NFT-Kollektionen",
         "nftEnable": "NFT-Tracking aktivieren",
         "collections": "Kollektionen (OpenSea-Slug)"
       },
       "economy": {
-        "title": "💰 Wirtschaft",
+        "title": "Wirtschaft",
         "currencyName": "Währungsname",
         "emoji": "Emoji",
         "startingBalance": "Startguthaben",
@@ -1159,26 +1244,21 @@
         "workMin": "Arbeit min.",
         "workMax": "Arbeit max.",
         "workCooldown": "Arbeits-Abklingzeit (Sek.)",
-        "gamblingTitle": "🎰 Glücksspiel",
+        "gamblingTitle": "Wettspiele",
         "game": {
           "coinflip": "Münzwurf",
-          "slots": "Spielautomat",
-          "roulette": "Roulette",
-          "blackjack": "Blackjack",
-          "dice": "Würfel",
-          "crash": "Crash",
           "rps": "Schere, Stein, Papier"
         },
         "minBet": "Mindesteinsatz",
         "maxBet": "Höchsteinsatz",
-        "bankTitle": "🏦 Bank",
+        "bankTitle": "Bank",
         "enableBank": "Bank aktivieren",
         "dailyInterest": "Tageszins %"
       },
       "embed": {
-        "title": "📨 Embed-Builder",
-        "modeEmbed": "📋 Embed",
-        "modePlain": "💬 Nur Text",
+        "title": "Embed-Builder",
+        "modeEmbed": "Embed",
+        "modePlain": "Nur Text",
         "channel": "Kanal",
         "color": "Farbe",
         "senderName": "Absendername (optional)",
@@ -1205,41 +1285,52 @@
         "sending": "Wird gesendet…",
         "sendMessage": "Nachricht senden",
         "sendEmbed": "Embed senden",
-        "saveDraft": "💾 Entwurf speichern",
-        "savedTitle": "💾 Gespeicherte & gesendete Nachrichten",
+        "saveDraft": "Entwurf speichern",
+        "savedTitle": "Gespeicherte & gesendete Nachrichten",
         "savedIntro": "Jede gesendete Nachricht wird hier gespeichert. Du kannst sie bearbeiten (wird zurück in den Builder geladen), in eine neue Nachricht duplizieren, erneut senden oder löschen.",
         "savedEmpty": "Noch keine gespeicherten Nachrichten - sende oder speichere oben eine Nachricht.",
         "untitled": "Ohne Titel",
-        "statusSent": "📤 Gesendet",
-        "statusDraft": "📝 Entwurf",
-        "edit": "✏️ Bearbeiten",
-        "duplicate": "📋 Duplizieren",
-        "resend": "📤 Erneut senden"
+        "statusSent": "Gesendet",
+        "statusDraft": "Entwurf",
+        "edit": "Bearbeiten",
+        "duplicate": "Duplizieren",
+        "resend": "Erneut senden"
       },
       "feeds": {
-        "title": "📰 RSS-Feeds",
-        "intro": "Automatisches Posten von RSS-Feeds.",
+        "title": "RSS-Feeds",
+        "intro": "Postet RSS- und Atom-Feeds in deine Kanäle. Jeder Feed hat einen eigenen Timer. Nach Änderungen speichern.",
         "urlPlaceholder": "RSS-URL",
         "channel": "Kanal",
         "force": "Jetzt senden",
-        "forceHint": "Ruft den Feed sofort ab und postet den neuesten Eintrag, ohne auf den Zeitplan zu warten.",
+        "forceHint": "Postet sofort den neuesten Beitrag. Neuen Feed zuerst speichern.",
         "forceSent": "Gesendet: {title}",
-        "forceError": "Der Feed konnte nicht gesendet werden."
+        "forceError": "Der Feed konnte nicht gesendet werden.",
+        "enabled": "Feed ist aktiv",
+        "mode": "Wann posten",
+        "modeNew": "Bei neuem Beitrag",
+        "modeInterval": "Alle X Minuten",
+        "modeDaily": "Täglich zur festen Zeit",
+        "minutes": "Intervall in Minuten (mindestens 5)",
+        "time": "Uhrzeit ({zone})",
+        "repeat": "Wenn nichts neu ist, den neuesten Beitrag erneut posten",
+        "mention": "Rolle erwähnen",
+        "message": "Text über dem Beitrag",
+        "remove": "Feed entfernen"
       },
       "games": {
-        "title": "🎮 Spiele",
+        "title": "Spiele",
         "intro": "Spiele werden auf einer eigenen Seite eingestellt - einzeln aktivieren, Kanäle festlegen, in denen sie laufen, sowie Zeitlimits und Belohnungen.",
         "open": "Spieleinstellungen öffnen"
       },
       "giveaways": {
-        "howToTitle": "ℹ️ So startest du ein Gewinnspiel",
+        "howToTitle": "So startest du ein Gewinnspiel",
         "howToIntro": "Gewinnspiele werden auf deinem Server mit dem Befehl {command} gestartet - dort schreibst du den Inhalt:",
         "optPrize": "was du verlost",
         "optDuration": "z. B. 1h, 30m, 2d",
         "optWinners": "Anzahl der Gewinner",
         "optOptional": "optional",
         "howToOutro": "Mitglieder nehmen per Klick auf den 🎉-Button teil und der Bot zieht die Gewinner automatisch, wenn der Timer abläuft. Laufende Gewinnspiele verwaltest du mit {end}, {reroll} und {list}. Die Felder unten sind Modul-Standardwerte.",
-        "title": "🎉 Gewinnspiele",
+        "title": "Gewinnspiele",
         "channel": "Kanal",
         "any": "-- Beliebig --",
         "emoji": "Emoji",
@@ -1264,17 +1355,21 @@
       },
       "automod": {
         "ignoreAdmins": "Administratoren nicht prüfen",
-        "exemptTitle": "🪪 Ausgenommene Rollen und Kanäle",
+        "exemptTitle": "Ausgenommene Rollen und Kanäle",
         "searchRole": "Rolle suchen...",
         "noExemptRole": "Keine Rolle ist ausgenommen",
         "searchChannel": "Kanal suchen...",
         "allChannels": "AutoMod läuft in allen Kanälen",
-        "bannedWords": "🚫 Verbotene Wörter",
+        "bannedWords": "Verbotene Wörter",
         "bannedWordsPlaceholder": "schimpfwort1, schimpfwort2, schimpfwort3",
         "bannedWordsHint": "Mit Kommas trennen. Ein Zeilenumbruch funktioniert ebenfalls. Groß- und Kleinschreibung wird ignoriert.",
-        "allowedDomains": "✅ Erlaubte Domains",
+        "allowedDomains": "Erlaubte Domains",
         "allowedDomainsHint": "Mit Kommas trennen. Gilt, solange der Linkfilter aktiv ist - Links zu diesen Domains werden durchgelassen.",
-        "filters": "⚙️ Filter"
+        "filters": "Filter",
+        "importWords": "Wortliste importieren",
+        "importDomains": "Standard-Domains hinzufügen",
+        "wholeWords": "Nur ganze Wörter",
+        "wholeWordsHint": "An: \"ass\" trifft nicht \"class\". Aus: ein verbotenes Wort wird auch innerhalb anderer Wörter erkannt."
       }
     },
     "tabsB": {
@@ -1300,13 +1395,15 @@
         "save": "Speichern"
       },
       "help": {
-        "title": "💬 Befehle",
+        "title": "Befehle",
         "intro": "{total} Befehle. Ein Befehl funktioniert auch mit Präfix, wenn das Modul Präfix-Befehle aktiviert ist.",
         "group": {
-          "moderation": "🔨 Moderation",
-          "administration": "⚙️ Verwaltung",
-          "utility": "🧰 Werkzeuge",
-          "fun": "🎮 Spaß & Spiele"
+          "moderation": "Moderation",
+          "administration": "Verwaltung",
+          "utility": "Werkzeuge",
+          "fun": "Spaß & Spiele",
+          "voice": "Sprache",
+          "economy": "Wirtschaft"
         },
         "cmd": {
           "altcheck": "Heuristische Alt-Account-Prüfung für ein Mitglied (Kontoalter, Avatar, Rollen)",
@@ -1339,7 +1436,6 @@
           "untimeout": "Den Timeout eines Mitglieds aufheben",
           "warn": "Ein Mitglied verwarnen",
           "persist": "Rollen und Spitznamen eines Mitglieds wiederherstellen, wenn es dem Server erneut beitritt",
-          "premium": "Premium-Stufen verwalten (nur Bot-Besitzer)",
           "afk": "Deinen AFK-Status setzen",
           "apply": "Bewerbungssystem",
           "autoresponse": "Automatische Antworten verwalten",
@@ -1379,11 +1475,12 @@
           "matchmaking": "Matchmaking-System für Spiele",
           "poll": "Eine Umfrage erstellen",
           "quest": "Server-Quests und Herausforderungen",
-          "trivia": "Quizfragen beantworten und Belohnungen verdienen"
+          "trivia": "Quizfragen beantworten und Belohnungen verdienen",
+          "event": "Events mit Anmeldung und Erinnerungen planen"
         }
       },
       "leveling": {
-        "title": "⭐ Leveling",
+        "title": "Leveling",
         "xpMin": "XP min.",
         "xpMax": "XP max.",
         "cooldown": "Abklingzeit (Sek.)",
@@ -1395,70 +1492,70 @@
         "dm": "DM",
         "disabled": "Deaktiviert",
         "levelUpMessage": "Level-Up-Nachricht ({user}, {level}, {xp})",
-        "levelUpPlaceholder": "🎉 {user} hat Level {level} erreicht!",
+        "levelUpPlaceholder": "{user} hat Level {level} erreicht!",
         "voiceXp": "Voice-XP",
         "stackRoles": "Rollenbelohnungen stapeln",
-        "roleRewards": "🏆 Rollenbelohnungen",
+        "roleRewards": "Rollenbelohnungen",
         "levelCol": "Level",
         "lvlPlaceholder": "Lvl",
-        "xpExceptions": "🚫 XP-Ausnahmen",
+        "xpExceptions": "XP-Ausnahmen",
         "noXpRole": "Rollen ohne XP",
         "noXpRoleEmpty": "Alle sammeln XP",
         "noXpChannels": "Kanäle ohne XP",
         "noXpChannelsEmpty": "XP wird überall gesammelt"
       },
       "logging": {
-        "title": "📝 Protokollierung",
+        "title": "Protokollierung",
         "categoryHint": "Eine Kategorie ohne eigenen Kanal wird im Kanal „Server“ protokolliert.",
         "disabled": "Deaktiviert",
-        "events": "🔔 Ereignisse",
+        "events": "Ereignisse",
         "eventsHint": "Ein deaktiviertes Ereignis wird nicht protokolliert, auch wenn für die Kategorie ein Kanal gesetzt ist.",
-        "ignoredChannels": "🚫 Ignorierte Kanäle",
+        "ignoredChannels": "Ignorierte Kanäle",
         "ignoredHint": "Aktivität in diesen Kanälen wird nicht protokolliert",
         "loggedEverywhere": "Wird überall protokolliert",
         "cat": {
           "moderation": {
-            "label": "🛡️ Moderation",
+            "label": "Moderation",
             "desc": "Bann, Kick, Verwarnung, Mute"
           },
           "messages": {
-            "label": "💬 Nachrichten",
+            "label": "Nachrichten",
             "desc": "Bearbeiten, Löschen"
           },
           "members": {
-            "label": "👥 Mitglieder",
+            "label": "Mitglieder",
             "desc": "Beitritt, Austritt, Spitzname, Avatar"
           },
           "server": {
-            "label": "⚙️ Server",
+            "label": "Server",
             "desc": "Servereinstellungen"
           },
           "voice": {
-            "label": "🔊 Sprache",
+            "label": "Sprache",
             "desc": "Beitritt, Austritt, Wechsel"
           },
           "roles": {
-            "label": "🎭 Rollen",
+            "label": "Rollen",
             "desc": "Rollenänderungen bei Mitgliedern"
           },
           "channels": {
-            "label": "📁 Kanäle",
+            "label": "Kanäle",
             "desc": "Erstellen, Löschen, Ändern"
           },
           "invites": {
-            "label": "🔗 Einladungen",
+            "label": "Einladungen",
             "desc": "Einladungen erstellen, löschen"
           },
           "threads": {
-            "label": "🧵 Threads",
+            "label": "Threads",
             "desc": "Threads erstellen, löschen, ändern"
           },
           "emojis": {
-            "label": "😀 Emojis",
+            "label": "Emojis",
             "desc": "Änderungen an Emojis und Stickern"
           },
           "boosts": {
-            "label": "💎 Boosts",
+            "label": "Boosts",
             "desc": "Server-Boosts"
           }
         },
@@ -1484,10 +1581,10 @@
         "colorGrey": "Grau",
         "colorGreen": "Grün",
         "colorRed": "Rot",
-        "editing": "✏️ Du bearbeitest ein Panel, das bereits an Discord gesendet wurde (Nachricht {id}). „Panel aktualisieren“ bearbeitet die ursprüngliche Nachricht direkt.",
-        "stopEditing": "✕ Bearbeitung beenden",
-        "title": "🎭 Reaktionsrollen",
-        "titlePh": "🎭 Wähle deine Rolle",
+        "editing": "Du bearbeitest ein Panel, das bereits an Discord gesendet wurde (Nachricht {id}). „Panel aktualisieren“ bearbeitet die ursprüngliche Nachricht direkt.",
+        "stopEditing": "Bearbeitung beenden",
+        "title": "Reaktionsrollen",
+        "titlePh": "Wähle deine Rolle",
         "type": "Typ",
         "typeMultiple": "Multiple - mehrere Rollen",
         "typeSingle": "Single - nur eine",
@@ -1495,34 +1592,36 @@
         "senderNamePh": "Bot-Name für dieses Panel",
         "senderAvatar": "Avatar-URL des Absenders (optional)",
         "webhookNote": "Ist ein Absendername oder Avatar gesetzt, wird das Panel über einen Webhook gesendet - der Bot braucht dafür die Berechtigung „Webhooks verwalten“ in diesem Kanal. Buttons funktionieren wie gewohnt.",
-        "buttons": "🔘 Buttons",
+        "buttons": "Buttons",
         "buttonLabelPh": "Text",
         "buttonColor": "Button-Farbe",
         "updatePanel": "Panel aktualisieren",
         "sendAsNew": "Als neu senden",
         "send": "Senden",
-        "preview": "👁️ Vorschau",
+        "preview": "Vorschau",
         "defaultDescription": "Klicke auf einen Button, um eine Rolle hinzuzufügen oder zu entfernen.",
         "footer": "Vorqul DS BOT • Reaktionsrollen",
         "noButtons": "Noch keine Buttons - füge oben einen hinzu.",
         "singleMode": "Single-Modus: Die Wahl einer Rolle entfernt die anderen Rollen dieses Panels.",
-        "savedPanels": "💾 Gespeicherte & gesendete Panels",
+        "savedPanels": "Gespeicherte & gesendete Panels",
         "savedHint": "Jedes gesendete Panel wird hier automatisch gespeichert, sodass du es zurückladen, anpassen und erneut senden kannst.",
         "noSaved": "Noch keine gespeicherten Panels.",
         "savedMeta": "{count} Buttons · {status} · {date}",
         "onDiscord": "auf Discord",
         "sent": "gesendet",
         "draft": "Entwurf",
-        "load": "Laden"
+        "load": "Laden",
+        "noEmoji": "Kein Emoji",
+        "serverEmoji": "Server-Emoji"
       },
       "reminders": {
-        "title": "⏰ Erinnerungen",
+        "title": "Erinnerungen",
         "hint": "Einstellungen für den Befehl /reminder.",
         "maxPerUser": "Max. Erinnerungen pro Nutzer",
         "maxDuration": "Max. Dauer (Tage)"
       },
       "reputation": {
-        "title": "⭐ Reputation",
+        "title": "Reputation",
         "enable": "Reputationssystem aktivieren",
         "cooldown": "Abklingzeit zwischen Reputationsvergaben an denselben Nutzer (Stunden)",
         "allowNegative": "Negative Reputation erlauben",
@@ -1538,10 +1637,10 @@
         "notifChannel": "Benachrichtigungskanal",
         "mentionRole": "Zu erwähnende Rolle (optional)",
         "customMessage": "Eigene Nachricht (optional)",
-        "customPh": "🔴 Neuer Beitrag!"
+        "customPh": "Neuer Beitrag!"
       },
       "starboard": {
-        "title": "⭐ Starboard",
+        "title": "Starboard",
         "channel": "Starboard-Kanal",
         "minReactions": "Min. Reaktionen",
         "selfStar": "Eigene Sterne erlauben",
@@ -1549,7 +1648,7 @@
         "noneIgnored": "Kein Kanal wird ignoriert"
       },
       "sticky": {
-        "title": "📌 Angeheftete Nachrichten",
+        "title": "Angeheftete Nachrichten",
         "intro": "Eine angeheftete Nachricht wird bei jeder neuen Nachricht erneut ans Ende des Kanals gepostet und verschwindet so nie. Änderungen im Dashboard gelten ab der nächsten Nachricht im Kanal; {cmd} wirkt sofort.",
         "messagePh": "Diese Nachricht bleibt am Ende des Kanals.",
         "plainText": "Nur Text",
@@ -1560,10 +1659,10 @@
         "none": "Noch keine angehefteten Nachrichten.",
         "kindEmbed": "Embed",
         "kindText": "Text",
-        "saveHint": "Klicke oben auf 💾 Speichern, um deine Änderungen zu sichern."
+        "saveHint": "Klicke oben auf Speichern, um deine Änderungen zu sichern."
       },
       "suggestions": {
-        "title": "💡 Vorschläge",
+        "title": "Vorschläge",
         "channel": "Vorschlagskanal",
         "upvote": "Zustimmungs-Emoji",
         "downvote": "Ablehnungs-Emoji",
@@ -1571,36 +1670,44 @@
         "anonymous": "Anonyme Vorschläge erlauben"
       },
       "tags": {
-        "title": "🏷️ Eigene Tags",
+        "title": "Eigene Tags",
         "hint": "Schnelle Antworten über /tag.",
         "namePh": "Name",
-        "contentPh": "Inhalt"
+        "contentPh": "Inhalt",
+        "vars": "{user} {username} {server} {channel} {members} {args} {arg1}…{arg9}   {if:args}…{else}…{/if}   {if:role:ROLE_ID}…{/if}",
+        "requireRole": "Benötigte Rolle",
+        "giveRole": "Rolle bei Nutzung vergeben",
+        "anyone": "jeder",
+        "none": "keine"
       },
       "temp": {
-        "title": "🔊 Temporäre Kanäle",
+        "title": "Temporäre Kanäle",
         "hub": "Join-to-Create-Kanal",
         "category": "Kategorie",
         "sameCategory": "-- Gleiche --",
-        "nameFormat": "Namensformat ({user}, {game})",
-        "nameFormatPh": "🎮 Kanal von {user}",
+        "nameFormat": "Namensformat ({user})",
+        "nameFormatPh": "Kanal von {user}",
         "limit": "Limit (0 = unbegrenzt)",
-        "bitrate": "Bitrate (kbps)"
+        "bitrate": "Bitrate (kbps)",
+        "control": "Steuerkanal (Spieler verwalten hier ihren Kanal)",
+        "controlNone": "-- Keiner, Buttons erscheinen im Sprachkanal-Chat --",
+        "controlHint": "Spieler sperren, entsperren und setzen Limit oder Passwort für ihren eigenen Kanal in diesem Textkanal. Der Bot postet dort ein Panel mit Buttons. Wähle einen Kanal, den nur die richtigen Mitglieder sehen."
       },
       "tickets": {
         "panelName": "Ticket-Panel",
-        "title": "🎫 Tickets",
+        "title": "Tickets",
         "panelChannel": "Panel-Kanal",
         "ticketCategory": "Ticket-Kategorie",
         "noSupportRole": "Keine Support-Rolle",
         "transcriptChannel": "Transkript-Kanal",
         "maxPerUser": "Max. Tickets pro Nutzer",
-        "panel": "📋 Panel",
-        "panelTitlePh": "🎫 Support",
+        "panel": "Panel",
+        "panelTitlePh": "Support",
         "panelDescPh": "Klicke auf den Button, um ein Ticket zu erstellen",
-        "buttonTextPh": "📩 Ticket erstellen",
+        "buttonTextPh": "Ticket erstellen",
         "welcomeInTicket": "Willkommensnachricht im Ticket",
         "welcomePh": "Willkommen! Beschreibe dein Problem...",
-        "categoriesTitle": "🎟️ Ticket-Kategorien (optional)",
+        "categoriesTitle": "Ticket-Kategorien (optional)",
         "categoriesHint": "Wenn du Kategorien hinzufügst, zeigt das Panel für jede einen Button (eigene Discord-Kategorie, Support-Rolle und Willkommensnachricht). Ohne Kategorien wird der einzelne Button oben verwendet.",
         "buttonName": "Button-Name",
         "defaultCategoryLabel": "Support",
@@ -1618,22 +1725,31 @@
         "typeCaptcha": "Captcha",
         "roleAfter": "Rolle nach der Verifizierung",
         "buttonTextPh": "✅ Verifizieren",
-        "send": "Senden"
+        "send": "Senden",
+        "format": "Format",
+        "formatEmbed": "Embed (formatierte Karte)",
+        "formatText": "Normaler Text",
+        "rulesTitle": "Regel-Titel (optional)",
+        "rulesText": "Regel-Text (optional)",
+        "exampleRules": "Beispiel einfügen",
+        "formatHint": "Discord-Formatierung funktioniert: **fett**, *kursiv*, __unterstrichen__, ~~durchgestrichen~~, `Code`, > Zitat, - Liste.",
+        "footer": "Fußzeile",
+        "color": "Farbe"
       },
       "warnings": {
-        "title": "⚠️ Automatische Aktionen",
+        "title": "Automatische Aktionen",
         "hint": "Aktionen, die nach Erreichen der Verwarnungsanzahl ausgeführt werden.",
         "warnsWithin": "Verwarnungen in",
-        "daysArrow": "Tagen →",
+        "daysSuffix": "Tagen",
         "mute": "Mute",
         "kick": "Kick",
         "tempban": "TempBan",
         "ban": "Bann",
-        "immunity": "🛡️ Immunitätsrollen",
+        "immunity": "Immunitätsrollen",
         "noImmune": "Keine Rolle ist immun"
       },
       "webhooks": {
-        "title": "🔗 Ausgehende Webhooks",
+        "title": "Ausgehende Webhooks",
         "intro": "Serverereignisse per POST an deinen eigenen Endpunkt senden. Jede Anfrage wird mit {sig} signiert, damit du sie prüfen kannst.",
         "enable": "Ausgehende Webhooks aktivieren",
         "url": "Webhook-URL",
@@ -1652,7 +1768,7 @@
         "saveFirst": "Speichere zuerst deine Änderungen - getestet wird der gespeicherte Webhook."
       },
       "welcome": {
-        "welcomeHeading": "👋 Willkommensnachricht",
+        "welcomeHeading": "Willkommensnachricht",
         "messageVars": "Nachricht ({user}, {server}, {memberCount})",
         "messagePh": "Willkommen {user} auf {server}! 🎉",
         "msgTypeHint": "Nur Text sendet die obige Nachricht unverändert. Embed sendet eine Karte mit den Feldern unten.",
@@ -1663,13 +1779,113 @@
         "preview": "Vorschau",
         "thumbnail": "Vorschaubild ({avatar} für Avatar)",
         "footer": "Fußzeile",
-        "goodbyeHeading": "👋 Abschiedsnachricht",
+        "goodbyeHeading": "Abschiedsnachricht",
         "goodbyeLabel": "Abschiedsnachricht",
-        "autoRole": "🎭 Auto-Rolle",
-        "dmHeading": "📩 DM an neue Mitglieder",
+        "autoRole": "Auto-Rolle",
+        "dmHeading": "DM an neue Mitglieder",
         "sendDm": "DM an neue Mitglieder senden",
         "dmPh": "Willkommen auf dem Server! Bitte lies die Regeln...",
-        "dmLabel": "DM-Nachricht"
+        "dmLabel": "DM-Nachricht",
+        "livePreview": "Vorschau mit Beispieldaten"
+      },
+      "chanstats": {
+        "title": "Kanal-Statistiken",
+        "intro": "Sprachkanäle in einer gesperrten Kategorie mit Live-Zahlen, zum Beispiel \"Members: 314\". Nicht gewünschte einfach ausschalten.",
+        "category": "Kategoriename",
+        "interval": "Alle (Minuten) aktualisieren",
+        "locked": "Kanäle sperren, damit niemand beitreten kann",
+        "reset": "Zurücksetzen",
+        "hint": "Schreibe {count} dorthin, wo die Zahl stehen soll. Standard sind 30 Minuten; Discord erlaubt zwei Umbenennungen pro Kanal in 10 Minuten, daher mindestens 5.",
+        "needs": "Der Bot braucht Kanäle verwalten. Gebannt braucht Mitglieder bannen. Online braucht den Presence Intent: im Developer Portal aktivieren und auf dem Server PRESENCE_INTENT=true setzen.",
+        "metric": {
+          "members": "Mitglieder",
+          "humans": "Menschen",
+          "bots": "Bots",
+          "online": "Online",
+          "voice": "Im Sprachkanal",
+          "boosts": "Boosts",
+          "boostTier": "Boost-Stufe",
+          "channels": "Kanäle",
+          "roles": "Rollen",
+          "bans": "Gebannt"
+        },
+        "useCategory": "Zähler in einer Kategorie anlegen (aus: sie entstehen ohne Kategorie; vorhandene Kanäle werden nie verschoben)"
+      },
+      "security": {
+        "raidTitle": "Anti-Raid",
+        "raidIntro": "Reagiert, wenn in kurzer Zeit viele Konten beitreten, und kann zu neue Konten abweisen.",
+        "nukeTitle": "Anti-Nuke",
+        "nukeIntro": "Bestraft Mitglieder, die zu schnell Kanäle, Rollen oder Bans löschen oder ändern. Limits pro Aktion stellst du mit /antinuke ein.",
+        "enabled": "Aktiviert",
+        "joinThreshold": "Beitritte zum Auslösen",
+        "joinInterval": "Innerhalb (Sekunden)",
+        "raidAction": "Aktion bei Raid",
+        "minAge": "Mindestalter des Kontos (Tage, 0 = aus)",
+        "ageAction": "Aktion für zu neue Konten",
+        "notify": "Alarmkanal",
+        "dmOnReject": "Abgewiesenem Konto eine DM senden",
+        "punishment": "Strafe",
+        "nukeLog": "Log-Kanal",
+        "ignoreBots": "Bots ignorieren",
+        "limits": "Limits pro Aktion (an, max. Aktionen, Sekunden)",
+        "limitMax": "Max. Aktionen",
+        "limitWindow": "Fenster in Sekunden",
+        "limitsHint": "Linkes Feld: wie viele Aktionen erlaubt sind, rechtes: in wie vielen Sekunden.",
+        "wlRoles": "Rollen, die nie bestraft werden",
+        "wlUsers": "Nutzer-IDs, die nie bestraft werden (kommagetrennt)",
+        "action": {
+          "channelDelete": "Kanäle löschen",
+          "channelCreate": "Kanäle erstellen",
+          "roleDelete": "Rollen löschen",
+          "roleCreate": "Rollen erstellen",
+          "ban": "Mitglieder bannen",
+          "kick": "Mitglieder kicken",
+          "webhookCreate": "Webhooks erstellen",
+          "emojiDelete": "Emojis löschen",
+          "memberRoleUpdate": "Massenvergabe von Rollen"
+        }
+      },
+      "tools": {
+        "saved": "Gespeichert.",
+        "failed": "Speichern fehlgeschlagen.",
+        "save": "Speichern",
+        "enabled": "Aktiviert",
+        "logChannel": "Log-Kanal",
+        "channel": "Kanal",
+        "minAge": "Mindestalter des Kontos (Tage)",
+        "requireAvatar": "Profilbild verlangen",
+        "hour": "Stunde (UTC)",
+        "thread": "Unter jeder Frage einen Thread öffnen",
+        "removePrevious": "Vorherige Levelrolle entfernen",
+        "addRow": "Levelrolle hinzufügen",
+        "joinTitle": "Beitritts-Risikoprüfung",
+        "joinIntro": "Meldet im Log-Kanal, wenn das Konto eines neuen Mitglieds zu jung ist oder kein Profilbild hat.",
+        "qotdTitle": "Frage des Tages",
+        "qotdIntro": "Postet jeden Tag zur gewählten Stunde eine Frage.",
+        "persistTitle": "Rollen behalten",
+        "persistIntro": "Wer geht und zurückkommt, bekommt Rollen und Spitznamen zurück.",
+        "lrTitle": "Levelrollen",
+        "lrIntro": "Rollen, die automatisch beim Erreichen eines Levels vergeben werden.",
+        "forumTitle": "Forum-Regeln",
+        "forumIntro": "Markiert neue Beiträge nach Stichwort automatisch und archiviert ruhige Beiträge. Nur Forum-Kanäle.",
+        "forumChannel": "Forum-Kanal",
+        "staleDays": "Archivieren nach (Tagen, 0 = nie)",
+        "keyword": "Stichwort",
+        "tag": "Tag-Name",
+        "addTag": "Tag-Regel hinzufügen",
+        "addForum": "Forum hinzufügen"
+      },
+      "tracking": {
+        "enabled": "Aktiviert",
+        "invTitle": "Einladungs-Tracking",
+        "invIntro": "Zählt, wer wen eingeladen hat. Belohnungen geben eine Rolle, sobald die Einladenden die Anzahl erreichen.",
+        "addReward": "Belohnung hinzufügen",
+        "voiceTitle": "Sprachzeit",
+        "voiceIntro": "Zählt die Zeit in Sprachkanälen für die Rangliste.",
+        "minUsers": "Mindestanzahl Personen im Kanal",
+        "ignoreMuted": "Zeit bei Stummschaltung nicht zählen",
+        "ignoreDeafened": "Zeit bei Taubschaltung nicht zählen",
+        "blacklist": "Sprachkanäle, die nicht gezählt werden"
       }
     },
     "cfg": {
@@ -1696,7 +1912,7 @@
         "displayDesc": "Wo und wie der Status angezeigt wird. Wird jede Minute automatisch aktualisiert.",
         "channel": "Kanal",
         "colorOnline": "Farbe (online)",
-        "online": "🟢 Server ist online",
+        "online": "Server ist online",
         "address": "Adresse:",
         "players": "Spieler:",
         "version": "Version:"
@@ -1717,7 +1933,7 @@
         "dmEnable": "DM aktivieren",
         "dmPlaceholder": "Hallo {user}, willkommen auf {server}!",
         "cardCard": "Willkommenskarte",
-        "cardDesc": "Bild im MEE6-Stil mit Avatar und Text.",
+        "cardDesc": "Bild mit Avatar und Text.",
         "cardEnable": "Karte aktivieren",
         "cardTitle": "Titel",
         "cardTitlePlaceholder": "Willkommen, {username}!",
@@ -1734,7 +1950,7 @@
         "bgUrlHint": "Füge einen Bildlink ein oder lade eines direkt hoch (bis 500 KB)."
       },
       "automod": {
-        "subtitle": "Automatische Chat-Moderation im MEE6-Stil.",
+        "subtitle": "Automatische Chat-Moderation.",
         "spamTitle": "Anti-Spam",
         "spamDesc": "Zu viele Nachrichten in kurzer Zeit.",
         "repeatedTitle": "Wiederholter Text",
@@ -1764,7 +1980,7 @@
         "exemptDesc": "Wen und wo AutoMod ignoriert.",
         "ignoreAdmins": "Admins ignorieren",
         "escalationTitle": "Strafeneskalation",
-        "escalationDesc": "Automatische Aktion nach N Verstößen innerhalb eines Zeitraums (MEE6-Stil).",
+        "escalationDesc": "Automatische Aktion nach N Verstößen innerhalb eines Zeitraums.",
         "escalationEnable": "Eskalation aktivieren",
         "windowMinutes": "Zeitfenster (Minuten)",
         "after": "nach",
@@ -1812,7 +2028,8 @@
         "signInDiscord": "Mit Discord anmelden",
         "redirectHint": "Nach der Anmeldung wirst du zum Dashboard weitergeleitet",
         "backHome": "Zurück zur Startseite",
-        "loading": "Wird geladen..."
+        "loading": "Wird geladen...",
+        "setupLink": "Anmeldung klappt nicht? Einrichtung prüfen"
       },
       "gate": {
         "tooMany": "Zu viele Versuche. Bitte warte eine Minute und versuche es erneut.",
@@ -1908,6 +2125,25 @@
         "crypto": {
           "name": "Krypto",
           "desc": "Kryptowährungs-Tracking"
+        }
+      },
+      "setup": {
+        "title": "Einrichtung prüfen",
+        "intro": "Prüft die Werte, die das Dashboard für die Discord-Anmeldung braucht. Es werden keine Geheimnisse angezeigt.",
+        "redirect": "Trage genau diese Adresse im Discord Developer Portal unter OAuth2 → Redirects ein",
+        "recheck": "Erneut prüfen",
+        "back": "Zurück zur Anmeldung",
+        "failed": "Die Prüfung konnte nicht geladen werden.",
+        "c": {
+          "ok": "In Ordnung",
+          "missing": "Nicht gesetzt",
+          "invalid": "Von Discord abgelehnt oder kein gültiger Wert",
+          "mismatch": "Passt nicht zur Anwendung des Bots oder zur Adresse, die du gerade nutzt",
+          "unreachable": "Konnte nicht geprüft werden (Discord hat nicht geantwortet)",
+          "auto": "Leer, daher wird die Adresse aus jeder Anfrage ermittelt",
+          "notRegistered": "Diese Adresse steht nicht in der Redirect-Liste bei Discord",
+          "generated": "Nicht gesetzt, es wird ein generiertes Secret aus dem data-Ordner verwendet",
+          "plainHttp": "Einfaches http. Für eine IP oder zum Testen ok, auf einer öffentlichen Domain https nutzen"
         }
       }
     },
@@ -2019,6 +2255,220 @@
         "item": "Dieser Eintrag ist ungültig.",
         "channel_not_found": "Dieser Kanal existiert auf diesem Server nicht.",
         "channel_kind": "Diese Kanalart ist hier nicht erlaubt."
+      }
+    },
+    "extras": {
+      "modmail": {
+        "title": "Modmail",
+        "intro": "Mitglieder schreiben dem Bot per DM. Jede Unterhaltung öffnet einen privaten Kanal in der gewählten Kategorie. Das Team antwortet dort und der Bot leitet die Antwort weiter. Eine Nachricht mit // am Anfang bleibt intern.",
+        "category": "Kategorie für Modmail-Kanäle",
+        "staffRole": "Team-Rolle (sieht und antwortet)",
+        "logChannel": "Log-Kanal für Protokolle beim Schließen einer Unterhaltung",
+        "blocked": "Gesperrte Nutzer-IDs (durch Komma getrennt)"
+      },
+      "public": {
+        "title": "Öffentliche Seiten",
+        "intro": "Nur lesbare Seiten, die jeder mit dem Link ohne Discord-Anmeldung öffnen kann. Beide sind standardmäßig aus.",
+        "leaderboard": "Öffentliche Rangliste (Top 25 nach Level)",
+        "transcripts": "Öffentliche Kopie der Ticket-Protokolle",
+        "transcriptsHint": "Wenn ein Ticket geschlossen wird, erhält das Team einen Link im Protokollkanal. Jeder mit dem Link kann die letzten 100 Nachrichten lesen, also teile ihn mit Bedacht. Beim Ausschalten werden auch alte Links deaktiviert."
+      },
+      "access": {
+        "title": "Panel-Zugriff nach Rolle",
+        "intro": "Eine hier hinzugefügte Rolle kann dieses Dashboard öffnen und nur die angehakten Bereiche ändern. Sie erreicht keine Backups, Plugins, API-Schlüssel, Webhooks, Embeds und nicht diese Liste. Admins und die Manager-Rolle behalten vollen Zugriff.",
+        "remove": "Entfernen",
+        "add": "Rolle hinzufügen…"
+      },
+      "history": {
+        "title": "Einstellungsverlauf",
+        "intro": "Die letzten 20 gespeicherten Änderungen. Zurücksetzen stellt die alten Werte der geänderten Einstellungen wieder her, und das Zurücksetzen selbst lässt sich wieder zurücknehmen.",
+        "empty": "Noch keine Änderungen gespeichert.",
+        "by": "von {actor}",
+        "revert": "Zurücksetzen",
+        "confirm": "Diese Änderung zurücksetzen?",
+        "reverted": "Zurückgesetzt.",
+        "failed": "Zurücksetzen fehlgeschlagen."
+      }
+    },
+    "p": {
+      "note": "Öffentliche Seite, geteilt vom Server-Team.",
+      "leaderboard": {
+        "title": "Rangliste",
+        "member": "Mitglied",
+        "level": "Level",
+        "xp": "XP",
+        "empty": "Noch hat niemand XP."
+      },
+      "transcript": {
+        "closedBy": "geschlossen von",
+        "attachment": "Anhang"
+      }
+    },
+    "dash2": {
+      "support": {
+        "autoClose": "Inaktive Kanäle automatisch schließen",
+        "remindDays": "Erinnern nach (Tage ohne Nachricht)",
+        "closeDays": "Schließen nach (Tage nach der Erinnerung)",
+        "trackStats": "Support-Statistik erfassen",
+        "trackHint": "Die erste Antwort wird nur gemessen, solange dies aktiv ist.",
+        "summary": "Gesamt {total}, erste Antwort {first}, gelöst in {resolved}, Bewertung {rating}",
+        "staffLine": "bearbeitet {handled}, erste Antwort {first}, gelöst in {resolved}, Bewertung {rating}",
+        "payments": "Preis und Zahlungsstatus bei Bestellungen (ohne Zahlungsanbieter)",
+        "expiry": "Alte Verwarnungen zählen nicht mehr für Strafen",
+        "expiryDays": "Tage",
+        "transferTitle": "Einstellungen auf einen anderen Server übertragen",
+        "transferHint": "Hier eine Datei exportieren und auf dem anderen Server importieren. Kanäle und Rollen werden über den Namen zugeordnet. Manager-Rolle, Panel-Zugriff und Webhooks werden nicht übertragen.",
+        "export": "Einstellungen exportieren",
+        "import": "Einstellungen importieren",
+        "importConfirm": "Die Einstellungen dieses Servers durch die aus der Datei ersetzen?"
+      },
+      "nav": {
+        "search": "Einstellungen suchen",
+        "start": "Übersicht",
+        "store": "Bestellungen und Support",
+        "safety": "Moderation",
+        "members": "Mitglieder",
+        "fun": "Aktivität und Spaß",
+        "messages": "Nachrichten und Feeds",
+        "system": "System",
+        "menu": "Menü",
+        "theme": "Hell oder dunkel",
+        "chooseServer": "Wähle zuerst einen Server",
+        "feedback": "Fehler und Ideen"
+      },
+      "orders": {
+        "tab": "Bestellungen",
+        "panelName": "Bestellpanel",
+        "noReason": "Kein Grund angegeben",
+        "aboutTitle": "So funktionieren Bestellungen",
+        "about": "Ein komplettes System zur Auftragsverwaltung in Discord für Freelancer, Entwicklerteams, Studios, Auftragsserver und Service-Communities. Kunden bestellen per Button, und dein Team bearbeitet jeden Auftrag in einem eigenen privaten Kanal.",
+        "customerTitle": "Kunde",
+        "customerText": "Klickt auf „Create order“, füllt ein kurzes Formular aus und erhält einen privaten Kanal. Dort sieht er den Status und bewertet nach Abschluss mit 1 bis 5 Sternen.",
+        "staffTitle": "Team",
+        "staffText": "Übernimmt oder gibt Bestellungen per Button frei, ändert den Status im Menü oder mit /order status und schließt sie. Das Transkript landet im Log-Kanal.",
+        "adminTitle": "Administrator",
+        "adminText": "Wählt unten Teamrolle und Log-Kanal, speichert und postet das Bestellpanel. Kann Nutzer sperren und Bewertungen in einem Kanal veröffentlichen. Geht auch mit /order setup.",
+        "enable": "Bestellungen aktiviert",
+        "staffRole": "Teamrolle",
+        "staffRoleHint": "Sieht alle Bestellkanäle und bearbeitet Bestellungen.",
+        "addRole": "Rolle hinzufügen",
+        "removeRole": "Rolle entfernen",
+        "logChannel": "Log-Kanal",
+        "logChannelHint": "Hier landen Ereignisse und Transkripte.",
+        "category": "Kategorie für Bestellkanäle",
+        "categoryHint": "Optional.",
+        "reviewChannel": "Bewertungskanal",
+        "reviewChannelHint": "Optional. Hier erscheinen Kundenbewertungen.",
+        "deleteAfter": "Kanal nach Abschluss löschen (Sekunden)",
+        "deleteAfterHint": "0 bis 3600.",
+        "transcript": "Nachrichten im Transkript",
+        "transcriptHint": "100 bis 1000.",
+        "panelTitle": "Bestellpanel posten",
+        "panelHint": "Leere Felder nutzen den Standardtext. Beim Senden wird gespeichert.",
+        "panelChannel": "Kanal für das Panel",
+        "panelHeading": "Paneltitel",
+        "panelText": "Paneltext",
+        "post": "Panel posten",
+        "listTitle": "Bestellungen",
+        "loadFailed": "Bestellungen konnten nicht geladen werden. Lade die Seite neu.",
+        "summary": "Gesamt {total}, offen {open}, Bewertung {rating}",
+        "status": {
+          "pending": "Ausstehend",
+          "in_progress": "In Arbeit",
+          "awaiting_customer": "Wartet auf Kunden",
+          "completed": "Abgeschlossen",
+          "cancelled": "Storniert",
+          "closed": "Geschlossen"
+        },
+        "empty": "Noch keine Bestellungen. Poste das Panel, dann erscheint die erste hier.",
+        "col": {
+          "number": "Nummer",
+          "service": "Leistung",
+          "customer": "Kunde",
+          "assigned": "Zuständig",
+          "statusCol": "Status",
+          "budget": "Budget"
+        },
+        "staffStats": "Teamstatistik",
+        "staffLine": "übernommen {claimed}, abgeschlossen {completed}, geschlossen {closed}, Bewertung {rating}",
+        "reviews": "Neueste Bewertungen",
+        "blacklist": "Gesperrte Nutzer",
+        "blacklistHint": "Sie können nicht bestellen. Nach Änderungen speichern.",
+        "unblock": "Entsperren",
+        "userId": "Nutzer-ID",
+        "reason": "Grund",
+        "block": "Sperren",
+        "formTitle": "Bestellformular",
+        "formHint": "Felder umbenennen, Hinweistext ändern, Wert vorausfüllen oder Feld optional machen. Leere Felder behalten den Standard.",
+        "formModal": "Titel des Formularfensters",
+        "fieldLabel": "Feldname",
+        "fieldHint": "Hinweistext",
+        "fieldPrefill": "Vorausgefüllter Wert",
+        "fieldRequired": "Pflichtfeld",
+        "field": {
+          "service": "Dienstleistung",
+          "details": "Details",
+          "budget": "Budget",
+          "deadline": "Frist"
+        },
+        "reviewTitle": "Bewertungs-Buttons",
+        "reviewHint": "Wenn eine Bestellung geschlossen wird, erhält der Kunde diese Bewertungs-Buttons im Bestellkanal und per DM. Text und Emoji sind änderbar.",
+        "reviewPrompt": "Nachricht über den Buttons",
+        "reviewComment": "Titel des Kommentarfelds",
+        "reviewButton": "Button {n}",
+        "panelButton": "Text des Panel-Buttons",
+        "reviewInChannel": "Bewertungs-Buttons im Bestellkanal senden",
+        "reviewInDm": "Bewertungs-Buttons per DM senden",
+        "reviewDmPrompt": "Nachricht in der DM",
+        "reviewVars": "Verfügbar: {number} (Bestellnummer) und {server} (Servername)."
+      },
+      "manage": "Verwalten",
+      "emoji": {
+        "choose": "Emoji wählen",
+        "search": "Server-Emojis suchen",
+        "none": "Kein Emoji",
+        "server": "Server-Emojis",
+        "standard": "Standard-Emojis",
+        "empty": "Keine Server-Emojis gefunden.",
+        "insert": "Emoji einfügen",
+        "insertHint": "Erst in ein Textfeld klicken, dann ein Emoji wählen."
+      },
+      "appeals": {
+        "private": "Für jeden Einspruch einen privaten Kanal öffnen",
+        "category": "Kategorie für Einspruchskanäle",
+        "roles": "Rollen, die Einsprüche lesen und schließen dürfen",
+        "transcript": "Beim Schließen ein Transkript in den Einspruchskanal senden"
+      },
+      "texts": {
+        "tab": "Bot-Texte",
+        "intro": "Eigene Formulierungen eintragen. Ein leeres Feld behält den grau angezeigten Standardtext. Wörter in geschweiften Klammern dort lassen, wo Werte erscheinen sollen.",
+        "group": "Bereich",
+        "search": "Alle Texte durchsuchen"
+      },
+      "tickets": {
+        "askReason": "Vor dem Öffnen eines Tickets den Grund per Formular abfragen",
+        "dmTranscript": "Beim Schließen das Transkript per DM an den Ersteller senden"
+      },
+      "publish": {
+        "enable": "Nachrichten in Ankündigungskanälen automatisch veröffentlichen",
+        "hint": "Gilt für alle Ankündigungskanäle, die der Bot sieht. Dort braucht er „Nachrichten verwalten“. Discord erlaubt 10 Veröffentlichungen pro Stunde und Kanal."
+      }
+    },
+    "panels": {
+      "applications": {
+        "title": "Bewerbungen",
+        "label": "Bewerben",
+        "description": "Du willst ins Team? Klicke auf **Bewerben** und beantworte ein paar kurze Fragen. Das Team prüft deine Bewerbung."
+      },
+      "suggestions": {
+        "title": "Vorschläge",
+        "label": "Vorschlag einreichen",
+        "description": "Hast du eine Idee für den Server? Klicke auf **Vorschlag einreichen**. Dein Vorschlag erscheint hier und alle können abstimmen."
+      },
+      "appeals": {
+        "title": "Einsprüche",
+        "label": "Einspruch einlegen",
+        "description": "Hältst du eine Verwarnung, einen Mute oder eine andere Maßnahme für einen Fehler? Klicke auf **Einspruch einlegen** und erkläre warum. Das Team prüft es."
       }
     }
   },

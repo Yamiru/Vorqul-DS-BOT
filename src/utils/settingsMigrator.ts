@@ -1,10 +1,16 @@
 /*!
- * Vorqul DS BOT - Settings Migrator
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Vorqul DS BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import fs from 'fs';
 import path from 'path';
 import { logger } from './logger.js';
@@ -41,8 +47,8 @@ export function runSettingsMigrations(): void {
     invalidateGuildCache();
 
     logger.info(
-      `Nastavenia migrované na schému v${SETTINGS_SCHEMA_VERSION} ` +
-        `(${records.length} serverov, najstaršia verzia v${oldest}). Záloha: ${path.basename(backup)}`
+      `Settings migrated to schema v${SETTINGS_SCHEMA_VERSION} ` +
+        `(${records.length} servers, oldest version v${oldest}). Backup: ${path.basename(backup)}`
     );
   } catch (error) {
     logger.error('Migrácia nastavení zlyhala, pokračujem so starým tvarom:', error as Error);

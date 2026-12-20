@@ -1,10 +1,16 @@
 /*!
- * Vorqul DS BOT - Prefix Bridge
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Vorqul DS BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   Message,
   Client,
@@ -14,7 +20,7 @@ import {
   GuildMember,
   User,
   Role,
-  Attachment,
+  Attachment
 } from 'discord.js';
 import type { Command } from '../types.js';
 import { suppress } from '../../utils/suppress.js';
@@ -51,10 +57,7 @@ function parseBoolean(raw: string): boolean | null {
   return null;
 }
 
-function mapTokensToOptions(
-  tokens: string[],
-  defs: OptionDef[]
-): Map<string, string> {
+function mapTokensToOptions(tokens: string[], defs: OptionDef[]): Map<string, string> {
   const values = new Map<string, string>();
   const positional: string[] = [];
   const byName = new Map(defs.map((d) => [d.name.toLowerCase(), d]));
@@ -155,13 +158,14 @@ class PrefixOptions {
     }
 
     const needle = value.toLowerCase();
-    const member = this.message.guild?.members.cache.find(
+    // Ambiguous names (two members share a display name) must not pick the first hit: moderation targets are user-facing.
+    const matches = this.message.guild?.members.cache.filter(
       (m) =>
         m.user.username.toLowerCase() === needle ||
         m.user.tag.toLowerCase() === needle ||
         m.displayName.toLowerCase() === needle
     );
-    if (member) return member.user;
+    if (matches?.size === 1) return matches.first()!.user;
 
     return this.missing(name, required);
   }
@@ -177,13 +181,10 @@ class PrefixOptions {
     }
 
     const needle = value.toLowerCase();
-    return (
-      this.message.guild?.members.cache.find(
-        (m) =>
-          m.user.username.toLowerCase() === needle ||
-          m.displayName.toLowerCase() === needle
-      ) || null
+    const matches = this.message.guild?.members.cache.filter(
+      (m) => m.user.username.toLowerCase() === needle || m.displayName.toLowerCase() === needle
     );
+    return matches?.size === 1 ? matches.first()! : null;
   }
 
   getChannel(name: string, required?: boolean): any {
@@ -197,9 +198,7 @@ class PrefixOptions {
     }
 
     const needle = value.replace(/^#/, '').toLowerCase();
-    const channel = this.message.guild?.channels.cache.find(
-      (c) => c.name.toLowerCase() === needle
-    );
+    const channel = this.message.guild?.channels.cache.find((c) => c.name.toLowerCase() === needle);
     return channel || this.missing(name, required);
   }
 
@@ -214,9 +213,7 @@ class PrefixOptions {
     }
 
     const needle = value.replace(/^@/, '').toLowerCase();
-    const role = this.message.guild?.roles.cache.find(
-      (r) => r.name.toLowerCase() === needle
-    );
+    const role = this.message.guild?.roles.cache.find((r) => r.name.toLowerCase() === needle);
     return role || this.missing(name, required);
   }
 
@@ -240,7 +237,7 @@ class PrefixOptions {
 
 export class PrefixArgumentError extends Error {
   constructor(public readonly optionName: string) {
-    super(`Chýba povinný argument: ${optionName}`);
+    super(`Missing required argument: ${optionName}`);
     this.name = 'PrefixArgumentError';
   }
 }
@@ -274,18 +271,12 @@ export function buildPrefixInteraction(
   let optionDefs: OptionDef[] = topLevel;
   const argTokens = [...tokens];
 
-  const hasGroups = topLevel.some(
-    (o) => o.type === ApplicationCommandOptionType.SubcommandGroup
-  );
-  const hasSubs = topLevel.some(
-    (o) => o.type === ApplicationCommandOptionType.Subcommand
-  );
+  const hasGroups = topLevel.some((o) => o.type === ApplicationCommandOptionType.SubcommandGroup);
+  const hasSubs = topLevel.some((o) => o.type === ApplicationCommandOptionType.Subcommand);
 
   if (hasGroups || hasSubs) {
     const first = (argTokens[0] || '').toLowerCase();
-    const groupDef = topLevel.find(
-      (o) => o.type === ApplicationCommandOptionType.SubcommandGroup && o.name === first
-    );
+    const groupDef = topLevel.find((o) => o.type === ApplicationCommandOptionType.SubcommandGroup && o.name === first);
 
     if (groupDef) {
       subcommandGroup = groupDef.name;
@@ -300,9 +291,7 @@ export function buildPrefixInteraction(
         optionDefs = [];
       }
     } else {
-      const subDef = topLevel.find(
-        (o) => o.type === ApplicationCommandOptionType.Subcommand && o.name === first
-      );
+      const subDef = topLevel.find((o) => o.type === ApplicationCommandOptionType.Subcommand && o.name === first);
       if (subDef) {
         subcommand = subDef.name;
         argTokens.shift();
@@ -330,6 +319,8 @@ export function buildPrefixInteraction(
 
   const proxy: any = {
     commandName: command.data.name,
+    /** Commands that take secrets (passwords) check this: a prefix message is public. */
+    isPrefixProxy: true,
     id: message.id,
     createdTimestamp: message.createdTimestamp,
     locale: 'en-US',
@@ -400,12 +391,9 @@ export function buildPrefixInteraction(
     },
 
     async showModal() {
-      throw new PrefixUnsupportedError(
-        'Tento príkaz otvára formulár, ktorý sa dá zobraziť len cez lomítkovú verziu.'
-      );
+      throw new PrefixUnsupportedError('This command opens a form, which only works with the slash version.');
     },
-    async respond() {
-    },
+    async respond() {}
   };
 
   return proxy as ChatInputCommandInteraction;
@@ -416,32 +404,23 @@ export function usageHint(command: Command, prefix: string): string {
   const options: OptionDef[] = json.options || [];
 
   const subs = options.filter(
-    (o) =>
-      o.type === ApplicationCommandOptionType.Subcommand ||
-      o.type === ApplicationCommandOptionType.SubcommandGroup
+    (o) => o.type === ApplicationCommandOptionType.Subcommand || o.type === ApplicationCommandOptionType.SubcommandGroup
   );
 
   if (subs.length > 0) {
     return `${prefix}${json.name} <${subs.map((s) => s.name).join(' | ')}>`;
   }
 
-  const args = options
-    .map((o) => (o.required ? `<${o.name}>` : `[${o.name}]`))
-    .join(' ');
+  const args = options.map((o) => (o.required ? `<${o.name}>` : `[${o.name}]`)).join(' ');
 
   return `${prefix}${json.name}${args ? ' ' + args : ''}`;
 }
 
-export function argumentErrorEmbed(
-  error: PrefixArgumentError,
-  command: Command,
-  prefix: string
-): EmbedBuilder {
+export function argumentErrorEmbed(error: PrefixArgumentError, command: Command, prefix: string): EmbedBuilder {
   return new EmbedBuilder()
     .setColor(0xed4245)
-    .setTitle('Chýbajúci argument')
+    .setTitle('Missing argument')
     .setDescription(
-      `Argument \`${error.optionName}\` je povinný.\n\n` +
-        `**Použitie:** \`${usageHint(command, prefix)}\``
+      `Argument \`${error.optionName}\` is required.\n\n` + `**Usage:** \`${usageHint(command, prefix)}\``
     );
 }

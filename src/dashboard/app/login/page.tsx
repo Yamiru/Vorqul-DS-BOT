@@ -1,11 +1,18 @@
 'use client';
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
+
 import { signIn } from 'next-auth/react';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState, useEffect } from 'react';
@@ -31,11 +38,11 @@ function LoginContent() {
   }, [error]);
 
   return (
-    <div className="min-h-screen bg-discord-darker flex items-center justify-center p-4">
+    <div className="min-h-screen vorqul-screen bg-discord-darker flex items-center justify-center p-4">
       <div className="bg-discord-dark rounded-lg shadow-xl p-8 max-w-md w-full">
         <div className="text-center mb-8">
-          <div className="flex justify-center mb-4"><Logo size={72} glow /></div>
-          <h1 className="text-3xl font-bold text-white mb-2">{brand.name}</h1>
+          <div className="flex justify-center mb-4"><Logo size={72} /></div>
+          <h1 className="text-3xl font-bold text-discord-text mb-2">{brand.name}</h1>
           <p className="text-discord-muted">{brand.tagline}</p>
         </div>
 
@@ -62,6 +69,9 @@ function LoginContent() {
 
         <div className="mt-6 text-center text-discord-muted text-sm">
           <p>{t('app.login.redirectHint')}</p>
+          {error && error !== 'AccessDenied' && (
+            <p className="mt-2"><a href="/setup" className="text-discord-blurple hover:underline">{t('app.login.setupLink')}</a></p>
+          )}
         </div>
 
         <div className="mt-8 pt-6 border-t border-discord-light text-center">
@@ -78,8 +88,8 @@ export default function LoginPage() {
   const t = useT();
   return (
     <Suspense fallback={
-      <div className="min-h-screen bg-discord-darker flex items-center justify-center">
-        <div className="text-white">{t('app.login.loading')}</div>
+      <div className="min-h-screen vorqul-screen bg-discord-darker flex items-center justify-center">
+        <div className="text-discord-text">{t('app.login.loading')}</div>
       </div>
     }>
       <LoginContent />

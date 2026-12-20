@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -22,10 +28,10 @@ export default {
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .addSubcommand(sub =>
       sub.setName('add')
-        .setDescription('Pridaj slovo do filtra')
+        .setDescription('Add a word to the filter')
         .addStringOption(opt =>
-          opt.setName('slovo')
-            .setDescription('Slovo na filtrovanie')
+          opt.setName('word')
+            .setDescription('Word to filter')
             .setRequired(true)
         )
     )
@@ -33,7 +39,7 @@ export default {
       sub.setName('remove')
         .setDescription('Remove a word from the filter')
         .addStringOption(opt =>
-          opt.setName('slovo')
+          opt.setName('word')
             .setDescription('Word to remove')
             .setRequired(true)
         )
@@ -48,10 +54,10 @@ export default {
     )
     .addSubcommand(sub =>
       sub.setName('settings')
-        .setDescription('Nastavenia filtra')
+        .setDescription('Filter settings')
         .addStringOption(opt =>
-          opt.setName('akcia')
-            .setDescription('Akcia pri detekcii')
+          opt.setName('action')
+            .setDescription('What to do when a word is found')
             .addChoices(
               { name: 'Delete message', value: 'delete' },
               { name: 'Delete + Warning', value: 'warn' },
@@ -68,6 +74,8 @@ export default {
         )
     ),
 
+  category: 'moderation',
+  guildOnly: true,
   permissions: [PermissionFlagsBits.ManageGuild],
 
   async execute(interaction: ChatInputCommandInteraction) {
@@ -75,7 +83,7 @@ export default {
     const db = getDatabase();
 
     if (subcommand === 'add') {
-      const word = interaction.options.getString('slovo', true).toLowerCase();
+      const word = interaction.options.getString('word', true).toLowerCase();
 
       const existing = await db.findOne('filter_words', {
         guild_id: interaction.guildId,
@@ -106,7 +114,7 @@ export default {
     }
 
     else if (subcommand === 'remove') {
-      const word = interaction.options.getString('slovo', true).toLowerCase();
+      const word = interaction.options.getString('word', true).toLowerCase();
 
       const deleted = await db.delete('filter_words', {
         guild_id: interaction.guildId,
@@ -115,7 +123,7 @@ export default {
 
       if (!deleted) {
         return interaction.reply({
-          content: '❌ Toto slovo nie je vo filtri.',
+          content: '❌ That word is not in the filter.',
           flags: MessageFlags.Ephemeral
         });
       }
@@ -171,7 +179,7 @@ export default {
     }
 
     else if (subcommand === 'settings') {
-      const action = interaction.options.getString('akcia');
+      const action = interaction.options.getString('action');
       const bypassRole = interaction.options.getRole('bypass');
       const logChannel = interaction.options.getChannel('log');
 
@@ -189,11 +197,11 @@ export default {
       );
 
       const embed = new EmbedBuilder()
-        .setTitle('⚙️ Nastavenia filtra')
+        .setTitle('⚙️ Filter settings')
         .setColor(0x3498DB);
 
-      if (action) embed.addFields({ name: 'Akcia', value: action, inline: true });
-      if (bypassRole) embed.addFields({ name: 'Bypass rola', value: `<@&${bypassRole.id}>`, inline: true });
+      if (action) embed.addFields({ name: 'Action', value: action, inline: true });
+      if (bypassRole) embed.addFields({ name: 'Bypass role', value: `<@&${bypassRole.id}>`, inline: true });
       if (logChannel) embed.addFields({ name: 'Log channel', value: `<#${logChannel.id}>`, inline: true });
 
       await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });

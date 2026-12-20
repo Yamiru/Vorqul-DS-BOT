@@ -1,14 +1,21 @@
 'use client';
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
+
 import React from 'react';
 
-type IconName =
+export type IconName =
   | 'welcome' | 'moderation' | 'logging' | 'leveling' | 'economy'
   | 'automod' | 'antiraid' | 'starboard' | 'suggestions' | 'crypto'
   | 'overview' | 'modules' | 'logs' | 'settings' | 'link'
@@ -17,7 +24,34 @@ type IconName =
   | 'embed' | 'appeals' | 'applications' | 'reactionroles' | 'tempchannels'
   | 'games' | 'autoresponse' | 'reminders' | 'tags' | 'warnings'
   | 'backup' | 'help' | 'sticky' | 'birthday' | 'confessions' | 'analytics'
-  | 'reputation' | 'counting' | 'apikeys' | 'audit' | 'webhooks' | 'plugins';
+  | 'reputation' | 'counting' | 'apikeys' | 'audit' | 'webhooks' | 'plugins' | 'orders'
+  | 'refresh' | 'save' | 'upload' | 'edit' | 'send' | 'lock'
+  | 'antinuke' | 'verified' | 'goodbye' | 'userplus' | 'history' | 'moon'
+  | 'scroll' | 'flame' | 'mic' | 'terminal' | 'dice'
+  | 'sun' | 'close' | 'smile' | 'chevronDown' | 'chevronRight' | 'arrowRight';
+
+const MODULE_ICONS: Record<string, IconName> = {
+  moderation: 'moderation', automod: 'automod', antinuke: 'antinuke', antiRaid: 'antiraid',
+  logs: 'logging', appeals: 'appeals', verification: 'verified',
+  welcome: 'welcome', goodbye: 'goodbye', joinRoles: 'userplus', reactionroles: 'reactionroles',
+  persist: 'backup', invites: 'link', namehistory: 'history',
+  leveling: 'leveling', starboard: 'starboard', suggestions: 'suggestions', reputation: 'reputation',
+  counting: 'counting', birthday: 'birthday', confessions: 'confessions', afk: 'moon', polls: 'analytics',
+  economy: 'economy', games: 'games', giveaways: 'gift', quests: 'scroll', streaks: 'flame',
+  tickets: 'ticket', orders: 'orders', modmail: 'embed', applications: 'applications',
+  autoResponse: 'autoresponse', sticky: 'sticky', tags: 'tags', feeds: 'feed', socials: 'globe',
+  reminders: 'reminders',
+  tempChannels: 'tempchannels', voiceStats: 'mic', messageStats: 'analytics', channelStats: 'analytics', serverStatus: 'server',
+  crypto: 'crypto', backup: 'backup', webhooks: 'webhooks', prefixCommands: 'terminal',
+};
+
+const GAME_ICONS: Record<string, IconName> = {
+  tictactoe: 'games', connect4: 'games', rps: 'games', trivia: 'help', dice: 'dice',
+  coinflip: 'economy', eightball: 'help', matchmaking: 'welcome', quest: 'scroll', gamestats: 'analytics',
+};
+
+export const moduleIcon = (key: string): IconName => MODULE_ICONS[key] ?? 'modules';
+export const gameIcon = (key: string): IconName => GAME_ICONS[key] ?? 'games';
 
 interface IconProps extends React.SVGProps<SVGSVGElement> {
   name: IconName;
@@ -25,6 +59,28 @@ interface IconProps extends React.SVGProps<SVGSVGElement> {
 }
 
 const PATHS: Record<IconName, React.ReactNode> = {
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4" />
+    </>
+  ),
+  close: <path d="M18 6 6 18M6 6l12 12" />,
+  smile: (
+    <>
+      <circle cx="12" cy="12" r="10" /><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" />
+    </>
+  ),
+  chevronDown: <path d="m6 9 6 6 6-6" />,
+  chevronRight: <path d="m9 6 6 6-6 6" />,
+  arrowRight: <path d="M5 12h14M13 5l7 7-7 7" />,
+  orders: (
+    <>
+      <circle cx="9" cy="21" r="1" />
+      <circle cx="20" cy="21" r="1" />
+      <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+    </>
+  ),
   welcome: (
     <>
       <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -302,6 +358,92 @@ const PATHS: Record<IconName, React.ReactNode> = {
       <path d="M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c0-1.5.9-2.8 2.2-3.4" />
       <path d="M12 19a4 4 0 0 0 8 0M9 8a4 4 0 1 1 7 2.5" />
       <path d="M6.5 13.5L9 8" />
+    </>
+  ),
+  refresh: (
+    <>
+      <path d="M21 12a9 9 0 0 1-15.5 6.2L3 16" /><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8" />
+      <path d="M21 3v5h-5" /><path d="M3 21v-5h5" />
+    </>
+  ),
+  save: (
+    <>
+      <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+      <path d="M17 21v-8H7v8M7 3v5h8" />
+    </>
+  ),
+  upload: (
+    <>
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m17 8-5-5-5 5" /><path d="M12 3v12" />
+    </>
+  ),
+  edit: (
+    <>
+      <path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+    </>
+  ),
+  send: (
+    <>
+      <path d="m22 2-7 20-4-9-9-4z" /><path d="M22 2 11 13" />
+    </>
+  ),
+  lock: (
+    <>
+      <rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </>
+  ),
+  antinuke: (
+    <>
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+      <path d="m9.5 9.5 5 5" /><path d="m14.5 9.5-5 5" />
+    </>
+  ),
+  verified: (
+    <>
+      <circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" />
+    </>
+  ),
+  goodbye: (
+    <>
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <path d="m16 17 5-5-5-5" /><path d="M21 12H9" />
+    </>
+  ),
+  userplus: (
+    <>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M19 8v6" /><path d="M22 11h-6" />
+    </>
+  ),
+  history: (
+    <>
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l3 2" />
+    </>
+  ),
+  moon: <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z" />,
+  scroll: (
+    <>
+      <path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4" />
+      <path d="M19 17V5a2 2 0 0 0-2-2H4" />
+    </>
+  ),
+  flame: <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5z" />,
+  mic: (
+    <>
+      <rect x="9" y="2" width="6" height="12" rx="3" />
+      <path d="M19 10v2a7 7 0 0 1-14 0v-2" /><path d="M12 19v3" />
+    </>
+  ),
+  terminal: (
+    <>
+      <path d="m4 17 6-6-6-6" /><path d="M12 19h8" />
+    </>
+  ),
+  dice: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="3" />
+      <path d="M8 8h.01" /><path d="M16 8h.01" /><path d="M12 12h.01" /><path d="M8 16h.01" /><path d="M16 16h.01" />
     </>
   ),
 };

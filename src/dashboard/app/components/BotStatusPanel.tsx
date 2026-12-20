@@ -1,13 +1,22 @@
 'use client';
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
+
 import { useEffect, useState } from 'react';
 import { useT } from './LanguageProvider';
+import { brand } from '@/lib/brand';
+import Icon, { type IconName } from './Icon';
 
 interface Status {
   online: boolean;
@@ -41,14 +50,17 @@ function formatCount(value: number): string {
   return String(value);
 }
 
-function Tile({ label, value, hint, accent }: {
-  label: string; value: string; hint?: string; accent?: string;
+function Tile({ icon, color, label, value, hint, accent }: {
+  icon: IconName; color: string; label: string; value: string; hint?: string; accent?: string;
 }) {
   return (
-    <div className="bg-[#1B1815] border border-[#221E19] rounded-xl p-4">
-      <div className="text-[11px] uppercase tracking-wide text-[#948C7C]">{label}</div>
-      <div className="text-xl font-semibold mt-1" style={{ color: accent || '#ffffff' }}>{value}</div>
-      {hint && <div className="text-[11px] text-[#948C7C] mt-0.5">{hint}</div>}
+    <div className="ds-tile vorqul-ds-tile">
+      <span className="ds-dot vorqul-ds-dot" style={{ ['--c' as string]: color }}><Icon name={icon} size={20} /></span>
+      <div style={{ minWidth: 0 }}>
+        <div className="ds-tile-label vorqul-ds-tile-label">{label}</div>
+        <div className="ds-tile-value vorqul-ds-tile-value" style={accent ? { color: accent } : undefined}>{value}</div>
+        {hint && <div className="ds-tile-hint vorqul-ds-tile-hint">{hint}</div>}
+      </div>
     </div>
   );
 }
@@ -80,63 +92,65 @@ export default function BotStatusPanel() {
   }, []);
 
   if (loading) {
-    return (
-      <div className="bg-[#1B1815] border border-[#221E19] rounded-xl p-6 mb-6 animate-pulse">
-        <div className="h-4 w-40 bg-[#221E19] rounded" />
-      </div>
-    );
+    return <div className="ds-card vorqul-ds-card animate-pulse" style={{ height: 120 }} />;
   }
 
   const online = status?.online === true;
-  const pingColor = !online ? '#948C7C' : status!.ping < 150 ? '#6E8F4E' : status!.ping < 400 ? '#D9A441' : '#D06450';
-  const cpuColor = !online ? '#948C7C' : status!.cpu.percent < 60 ? '#6E8F4E' : status!.cpu.percent < 85 ? '#D9A441' : '#D06450';
-  const memColor = !online ? '#948C7C' : status!.memory.percent < 70 ? '#6E8F4E' : status!.memory.percent < 90 ? '#D9A441' : '#D06450';
+  const level = (value: number, ok: number, warn: number) =>
+    value < ok ? 'var(--ok)' : value < warn ? 'var(--warn)' : 'var(--danger)';
+  const pingColor = online ? level(status!.ping, 150, 400) : 'var(--muted)';
+  const cpuColor = online ? level(status!.cpu.percent, 60, 85) : 'var(--muted)';
+  const memColor = online ? level(status!.memory.percent, 70, 90) : 'var(--muted)';
 
   return (
-    <div className="mb-8">
-      <div className="flex items-center gap-2 mb-3">
-        <span
-          className="inline-block h-2.5 w-2.5 rounded-full"
-          style={{ backgroundColor: online ? '#6E8F4E' : '#D06450' }}
-        />
-        <h2 className="text-white font-semibold">
-          {online ? t('home.running') : t('home.offline')}
-        </h2>
-        {status?.tag && <span className="text-sm text-[#948C7C]">{status.tag}</span>}
-        {status?.version && <span className="text-xs text-[#948C7C] bg-[#1B1815] border border-[#221E19] rounded-full px-2 py-0.5">v{status.version}</span>}
+    <section className="ds-card vorqul-ds-card">
+      <div className="ds-card-head vorqul-ds-card-head">
+        <span className="ds-dot vorqul-ds-dot" style={{ ['--c' as string]: online ? 'var(--ok)' : 'var(--danger)' }}><Icon name="analytics" size={16} /></span>
+        <h2>{online ? t('home.running') : t('home.offline')}</h2>
+        {status?.tag && <span style={{ fontSize: 13, color: 'var(--muted)' }}>{status.tag}</span>}
+        {status?.version && <span className="badge badge-blue" style={{ fontFamily: 'var(--mono)' }}>v{status.version}</span>}
         {status?.updateAvailable && status.latestVersion && (
-          <span className="text-xs text-[#D9A441] bg-[#1B1815] border border-[#D9A441] rounded-full px-2 py-0.5">
+          <span className="badge" style={{ background: 'color-mix(in srgb, var(--warn) 18%, transparent)', color: 'var(--warn)' }}>
             {t('home.updateAvailable', { version: status.latestVersion })}
           </span>
         )}
       </div>
+      <div className="ds-card-body vorqul-ds-card-body">
+        {status?.updateAvailable && status.latestVersion && (
+          <div className="text-sm text-discord-muted mb-4 p-3 border border-discord-lighter rounded-[10px]">
+            <p className="mb-2">{t('home.updateHow')}</p>
+            <code className="block text-[13px] text-discord-text overflow-x-auto whitespace-nowrap" style={{ fontFamily: 'var(--mono)' }}>git pull &amp;&amp; npm start</code>
+            <p className="mt-2 mb-2">{t('home.updateDocker')}</p>
+            <code className="block text-[13px] text-discord-text overflow-x-auto whitespace-nowrap" style={{ fontFamily: 'var(--mono)' }}>git pull &amp;&amp; docker compose up -d --build</code>
+            <p className="mt-2">
+              <a href={`${brand.repo}/releases`} target="_blank" rel="noreferrer" className="text-discord-fuchsia hover:underline">{t('home.changelog')}</a>
+            </p>
+          </div>
+        )}
 
-      {!online && (
-        <p className="text-sm text-[#948C7C] mb-3">
-          {t('home.noHeartbeat')}
-        </p>
-      )}
+        {!online && <p className="text-sm text-discord-muted mb-4">{t('home.noHeartbeat')}</p>}
 
-      <div className="grid gap-3 grid-cols-2 md:grid-cols-4">
-        <Tile label={t('home.servers')} value={online ? formatCount(status!.guilds) : '-'} />
-        <Tile label={t('home.users')} value={online ? formatCount(status!.users) : '-'} />
-        <Tile label={t('home.ping')} value={online ? `${status!.ping} ms` : '-'} accent={pingColor} />
-        <Tile label={t('home.uptime')} value={online ? formatUptime(status!.uptimeSeconds) : '-'} />
-        <Tile
-          label={t('home.cpu')}
-          value={online ? `${status!.cpu.percent} %` : '-'}
-          hint={online ? t('home.cores', { n: status!.cpu.cores, load: status!.cpu.loadAvg }) : undefined}
-          accent={cpuColor}
-        />
-        <Tile
-          label={t('home.ram')}
-          value={online ? `${status!.memory.usedMb} MB` : '-'}
-          hint={online ? t('home.ofTotal', { p: status!.memory.percent, total: status!.memory.totalMb }) : undefined}
-          accent={memColor}
-        />
-        <Tile label={t('home.commands')} value={online ? String(status!.commands) : '-'} />
-        <Tile label={t('home.refreshes')} value="15 s" hint={t('home.auto')} />
+        <div className="ds-tiles vorqul-ds-tiles" style={{ marginBottom: 0 }}>
+          <Tile icon="server" color="var(--link)" label={t('home.servers')} value={online ? formatCount(status!.guilds) : '-'} />
+          <Tile icon="welcome" color="var(--ok)" label={t('home.users')} value={online ? formatCount(status!.users) : '-'} />
+          <Tile icon="analytics" color={pingColor} label={t('home.ping')} value={online ? `${status!.ping} ms` : '-'} accent={pingColor} />
+          <Tile icon="reminders" color="var(--info)" label={t('home.uptime')} value={online ? formatUptime(status!.uptimeSeconds) : '-'} />
+          <Tile
+            icon="modules" color={cpuColor} label={t('home.cpu')}
+            value={online ? `${status!.cpu.percent} %` : '-'}
+            hint={online ? t('home.cores', { n: status!.cpu.cores, load: status!.cpu.loadAvg }) : undefined}
+            accent={cpuColor}
+          />
+          <Tile
+            icon="backup" color={memColor} label={t('home.ram')}
+            value={online ? `${status!.memory.usedMb} MB` : '-'}
+            hint={online ? t('home.ofTotal', { p: status!.memory.percent, total: status!.memory.totalMb }) : undefined}
+            accent={memColor}
+          />
+          <Tile icon="games" color="var(--link)" label={t('home.commands')} value={online ? String(status!.commands) : '-'} />
+          <Tile icon="feed" color="var(--warn)" label={t('home.refreshes')} value="15 s" hint={t('home.auto')} />
+        </div>
       </div>
-    </div>
+    </section>
   );
 }

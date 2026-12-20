@@ -1,10 +1,16 @@
 /*!
- * Vorqul DS BOT - Command Registry
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Vorqul DS BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import type { Collection } from 'discord.js';
 import type { Command } from '../types.js';
 import { logger } from '../../utils/logger.js';
@@ -31,6 +37,10 @@ export const LOW_PRIORITY_COMMANDS = [
   'confess',
   'birthday',
   'apply',
+  'wordle',
+  'ship',
+  'marry',
+  'thisorthat',
 ];
 
 export function getDisabledCommands(): string[] {
@@ -94,19 +104,19 @@ export function selectCommandsForRegistration(
 export function reportSelection(result: SelectionResult, total: number): void {
   if (result.disabled.length > 0) {
     logger.info(
-      `Vypnuté príkazy (DISABLED_COMMANDS): ${result.disabled.join(', ')}`
+      `Disabled commands (DISABLED_COMMANDS): ${result.disabled.join(', ')}`
     );
   }
 
   if (!result.overLimit) return;
 
   logger.warn(
-    `Príkazov je ${total}, Discord povolí najviac ${DISCORD_GLOBAL_COMMAND_LIMIT} globálnych. ` +
-      `Neregistrujem tieto: ${result.dropped.join(', ')}`
+    `There are ${total} commands and Discord allows at most ${DISCORD_GLOBAL_COMMAND_LIMIT} global ones. ` +
+      `Not registering: ${result.dropped.join(', ')}`
   );
   logger.warn(
-    'Ktoré príkazy vypadnú si vieš zvoliť sám: nastav DISABLED_COMMANDS v .env ' +
-      '(napr. DISABLED_COMMANDS=nft,stock,crypto,wiki). Vypnuté príkazy sa naďalej ' +
-      'dajú spustiť cez prefix, len nie sú v ponuke lomítka.'
+    'Choose which ones to leave out with DISABLED_COMMANDS in .env ' +
+      '(for example DISABLED_COMMANDS=nft,stock,crypto,wiki). Disabled commands still ' +
+      'work with the prefix, they are just not in the slash menu.'
   );
 }

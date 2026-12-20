@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -13,6 +19,7 @@ import {
   MessageFlags
 } from 'discord.js';
 import { EmbedHelper } from '../../../utils/embedHelper.js';
+import { canActOn } from '../../../utils/moderation.js';
 import { ModLog } from '../../../utils/models.js';
 import type { Command } from '../../types.js';
 
@@ -60,7 +67,7 @@ const command: Command = {
       return;
     }
 
-    if (!target.moderatable) {
+    if (!target.moderatable || !canActOn(interaction.member as GuildMember, target, interaction.guild!.ownerId)) {
       await interaction.reply({
         embeds: [EmbedHelper.error('Error', 'I cannot modify this user.')],
         flags: MessageFlags.Ephemeral

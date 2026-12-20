@@ -1,15 +1,22 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
   PermissionFlagsBits,
-  GuildMember
+  GuildMember,
+  MessageFlags
 } from 'discord.js';
 import { EmbedHelper } from '../../../utils/embedHelper.js';
 import type { Command } from '../../types.js';
@@ -60,7 +67,8 @@ const command: Command = {
       (flags.length ? `**Factors:**\n• ${flags.join('\n• ')}` : 'No notable factors.') +
       `\n\n_Heuristic only - Discord does not expose IP/VPN data to bots._`;
 
-    await interaction.reply({ embeds: [EmbedHelper.info('🕵️ Alt-account check', desc)] });
+    // ephemeral: a suspicion score about a member is not for the channel
+    await interaction.reply({ embeds: [EmbedHelper.info('🕵️ Alt-account check', desc)], flags: MessageFlags.Ephemeral });
   }
 };
 

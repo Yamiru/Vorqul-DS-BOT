@@ -1,16 +1,23 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
   PermissionFlagsBits,
   TextChannel,
   ChannelType,
+  GuildMember,
   MessageFlags
 } from 'discord.js';
 import { EmbedHelper } from '../../../../utils/embedHelper.js';
@@ -52,7 +59,21 @@ const command: Command = {
       return;
     }
 
-    await channel.send({ content: message });
+    const member = interaction.member as GuildMember;
+    const theirs = channel.permissionsFor(member);
+    if (!theirs?.has(PermissionFlagsBits.SendMessages)) {
+      await interaction.reply({
+        embeds: [EmbedHelper.error('Error', 'You cannot send messages in that channel.')],
+        flags: MessageFlags.Ephemeral
+      });
+      return;
+    }
+    const canPingAll = theirs.has(PermissionFlagsBits.MentionEveryone);
+
+    await channel.send({
+      content: message,
+      allowedMentions: canPingAll ? { parse: ['everyone', 'roles', 'users'] } : { parse: ['users'] }
+    });
     await interaction.reply({
       embeds: [EmbedHelper.success('Sent', `Message sent to ${channel}.`)],
       flags: MessageFlags.Ephemeral

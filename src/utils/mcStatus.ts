@@ -1,3 +1,16 @@
+/*!
+ * Vorqul DS BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
+ *
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
+ */
+
 import axios from 'axios';
 
 export interface McStatus {
@@ -16,6 +29,11 @@ export interface McStatus {
 const API = 'https://api.mcsrvstat.us';
 
 export async function fetchMcStatus(host: string, port?: number, bedrock = false): Promise<McStatus> {
+  const fallback0: McStatus = { online: false, host, port, playersOnline: 0, playersMax: 0, playerList: [] };
+  // The host goes into the path of a third-party URL: only hostname characters, so "../" or "?" cannot redirect the request.
+  if (!/^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/i.test(host) || (port !== undefined && !(Number.isInteger(port) && port >= 1 && port <= 65535))) {
+    return fallback0;
+  }
   const target = port ? `${host}:${port}` : host;
   const url = bedrock ? `${API}/bedrock/3/${target}` : `${API}/3/${target}`;
 

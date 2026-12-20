@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -13,6 +19,7 @@ import {
 import { EmbedHelper } from '../../../../utils/embedHelper.js';
 import { i18n } from '../../../../utils/i18n.js';
 import { UserData, GuildSettings } from '../../../../utils/models.js';
+import { resolveEconomy } from '../../../../shared/featureConfig.js';
 import { formatNumber } from '../../../../utils/helpers.js';
 import type { Command } from '../../../types.js';
 
@@ -59,8 +66,7 @@ const command: Command = {
     }
 
     const settings = await GuildSettings.findOne({ guildId });
-    const currency = settings?.economy?.currency || '💰';
-    const currencyName = settings?.economy?.currencyName || 'coins';
+    const { currencyEmoji: currency, currencyName } = resolveEconomy(settings);
 
     const transfer = await UserData.transfer(guildId, interaction.user.id, targetUser.id, amount);
 

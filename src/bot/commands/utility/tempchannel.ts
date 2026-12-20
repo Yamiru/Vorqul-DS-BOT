@@ -1,12 +1,23 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
-import { SlashCommandBuilder, ChatInputCommandInteraction, EmbedBuilder, VoiceChannel, MessageFlags } from 'discord.js';
+
+import { SlashCommandBuilder, ChatInputCommandInteraction, EmbedBuilder, VoiceChannel, MessageFlags, ChannelType } from 'discord.js';
 import { getDatabase } from '../../../utils/database.js';
+import { GuildSettings } from '../../../utils/models.js';
+import { resolveTempChannels } from '../../../shared/featureConfig.js';
+import {
+  doLock, doUnlock, doSetPassword, doRemovePassword, doJoin, MIN_PASSWORD, MAX_PASSWORD
+} from '../../modules/tempChannelControl.js';
 
 export default {
   data: new SlashCommandBuilder()
@@ -16,7 +27,7 @@ export default {
       sub.setName('name')
         .setDescription('Rename the channel')
         .addStringOption(opt =>
-          opt.setName('nazov')
+          opt.setName('name')
             .setDescription('New name')
             .setRequired(true)
             .setMaxLength(100)
@@ -26,7 +37,7 @@ export default {
       sub.setName('limit')
         .setDescription('Set the user limit')
         .addIntegerOption(opt =>
-          opt.setName('pocet')
+          opt.setName('count')
             .setDescription('Maximum count (0 = unlimited)')
             .setRequired(true)
             .setMinValue(0)
@@ -34,12 +45,43 @@ export default {
         )
     )
     .addSubcommand(sub =>
-      sub.setName('private')
-        .setDescription('Switch the channel to private')
+      sub.setName('lock')
+        .setDescription('Lock your channel so nobody new can join')
     )
     .addSubcommand(sub =>
-      sub.setName('public')
-        .setDescription('Switch the channel to public')
+      sub.setName('unlock')
+        .setDescription('Unlock your channel (also removes the password)')
+    )
+    .addSubcommand(sub =>
+      sub.setName('password')
+        .setDescription('Lock your channel and set a password')
+        .addStringOption(opt =>
+          opt.setName('password')
+            .setDescription(`${MIN_PASSWORD}-${MAX_PASSWORD} characters`)
+            .setRequired(true)
+            .setMinLength(MIN_PASSWORD)
+            .setMaxLength(MAX_PASSWORD)
+        )
+    )
+    .addSubcommand(sub =>
+      sub.setName('removepassword')
+        .setDescription('Remove the password (the channel stays locked)')
+    )
+    .addSubcommand(sub =>
+      sub.setName('join')
+        .setDescription('Get into a locked channel with its password')
+        .addChannelOption(opt =>
+          opt.setName('channel')
+            .setDescription('The locked voice channel')
+            .addChannelTypes(ChannelType.GuildVoice)
+            .setRequired(true)
+        )
+        .addStringOption(opt =>
+          opt.setName('password')
+            .setDescription('Its password')
+            .setRequired(true)
+            .setMaxLength(MAX_PASSWORD)
+        )
     )
     .addSubcommand(sub =>
       sub.setName('allow')
@@ -82,9 +124,38 @@ export default {
         .setDescription('Information about your temp channel')
     ),
 
+  category: 'voice',
+  guildOnly: true,
+
   async execute(interaction: ChatInputCommandInteraction) {
     const subcommand = interaction.options.getSubcommand();
     const db = getDatabase();
+
+    const cfg = resolveTempChannels(await GuildSettings.findOne({ guildId: interaction.guildId! }));
+    if (cfg.controlChannel && interaction.channelId !== cfg.controlChannel) {
+      return interaction.reply({
+        content: `❌ Manage your voice channel in <#${cfg.controlChannel}>.`,
+        flags: MessageFlags.Ephemeral
+      });
+    }
+
+    const reply = (r: { ok: boolean; message: string }) =>
+      interaction.reply({ content: r.message, flags: MessageFlags.Ephemeral });
+
+    if (subcommand === 'password' || subcommand === 'join') {
+      if ((interaction as any).isPrefixProxy) {
+        // A prefix message is public, so a password typed there would be readable by everyone.
+        return reply({ ok: false, message: '❌ Use the slash command or the panel button for passwords. A text message would show it to everyone.' });
+      }
+      if (subcommand === 'password') {
+        return reply(await doSetPassword(interaction.guild!, interaction.user.id, interaction.options.getString('password', true)));
+      }
+      const target = interaction.options.getChannel('channel', true);
+      return reply(await doJoin(interaction.guild!, interaction.user.id, target.id, interaction.options.getString('password', true)));
+    }
+    if (subcommand === 'removepassword') return reply(await doRemovePassword(interaction.guild!, interaction.user.id));
+    if (subcommand === 'lock') return reply(await doLock(interaction.guild!, interaction.user.id));
+    if (subcommand === 'unlock') return reply(await doUnlock(interaction.guild!, interaction.user.id));
 
     const tempChannel = await db.findOne('temp_channels', {
       guild_id: interaction.guildId,
@@ -109,7 +180,7 @@ export default {
     }
 
     if (subcommand === 'name') {
-      const name = interaction.options.getString('nazov', true);
+      const name = interaction.options.getString('name', true);
       await channel!.setName(name);
 
       await interaction.reply({
@@ -124,7 +195,7 @@ export default {
     }
 
     else if (subcommand === 'limit') {
-      const limit = interaction.options.getInteger('pocet', true);
+      const limit = interaction.options.getInteger('count', true);
       await channel!.setUserLimit(limit);
 
       await interaction.reply({
@@ -132,41 +203,6 @@ export default {
           new EmbedBuilder()
             .setTitle('✅ Limit set')
             .setDescription(limit === 0 ? 'Bez limitu' : `Max. ${limit} users`)
-            .setColor(0x00FF00)
-        ],
-        flags: MessageFlags.Ephemeral
-      });
-    }
-
-    else if (subcommand === 'private') {
-      await channel!.permissionOverwrites.edit(interaction.guild!.roles.everyone, {
-        Connect: false
-      });
-
-      await db.update('temp_channels', { is_private: true }, { id: tempChannel.id });
-
-      await interaction.reply({
-        embeds: [
-          new EmbedBuilder()
-            .setTitle('🔒 The channel is now private')
-            .setDescription('Use `/tempchannel allow` to add users.')
-            .setColor(0xFF6B6B)
-        ],
-        flags: MessageFlags.Ephemeral
-      });
-    }
-
-    else if (subcommand === 'public') {
-      await channel!.permissionOverwrites.edit(interaction.guild!.roles.everyone, {
-        Connect: null
-      });
-
-      await db.update('temp_channels', { is_private: false }, { id: tempChannel.id });
-
-      await interaction.reply({
-        embeds: [
-          new EmbedBuilder()
-            .setTitle('🔓 The channel is now public')
             .setColor(0x00FF00)
         ],
         flags: MessageFlags.Ephemeral
@@ -285,8 +321,8 @@ export default {
       const embed = new EmbedBuilder()
         .setTitle('🔊 Your Temp Channel')
         .addFields(
-          { name: 'Channel', value: channel ? `<#${channel.id}>` : 'Neexistuje', inline: true },
-          { name: 'Stav', value: tempChannel.is_private ? '🔒 Private' : '🔓 Public', inline: true },
+          { name: 'Channel', value: channel ? `<#${channel.id}>` : 'Does not exist', inline: true },
+          { name: 'Status', value: tempChannel.password_hash ? '🔑 Password' : tempChannel.is_private ? '🔒 Locked' : '🔓 Open', inline: true },
           { name: 'Limit', value: channel?.userLimit ? `${channel.userLimit}` : 'Bez limitu', inline: true }
         )
         .setColor(0x3498DB);
@@ -296,7 +332,7 @@ export default {
           name: 'Currently in channel',
           value: channel.members.size > 0
             ? channel.members.map(m => `<@${m.id}>`).join(', ')
-            : 'Nikto'
+            : 'Nobody'
         });
       }
 

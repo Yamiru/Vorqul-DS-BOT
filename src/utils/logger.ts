@@ -1,12 +1,17 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
-import fs from 'fs';
-import path from 'path';
+
+import { FileSink, serialize } from '../shared/logFile.js';
 
 export enum LogLevel {
   DEBUG = 0,
@@ -19,87 +24,19 @@ interface LogOptions {
   level?: LogLevel;
 }
 
-class FileSink {
-  private readonly dir: string;
-  private readonly file: string;
-  private readonly maxBytes: number;
-  private readonly maxFiles: number;
-  private ready = false;
-  private broken = false;
-
-  constructor() {
-    this.dir = process.env.LOG_DIR || path.join(process.env.DATA_PATH || './data', 'logs');
-    this.file = path.join(this.dir, 'bot.log');
-
-    const sizeMb = Number.parseFloat(process.env.LOG_MAX_SIZE || '5');
-    this.maxBytes = (Number.isFinite(sizeMb) && sizeMb > 0 ? sizeMb : 5) * 1024 * 1024;
-
-    const files = Number.parseInt(process.env.LOG_MAX_FILES || '5', 10);
-    this.maxFiles = Number.isFinite(files) && files > 0 ? files : 5;
-  }
-
-  private ensureDir(): boolean {
-    if (this.ready) return true;
-    if (this.broken) return false;
-    try {
-      if (!fs.existsSync(this.dir)) fs.mkdirSync(this.dir, { recursive: true });
-      this.ready = true;
-      return true;
-    } catch {
-      this.broken = true;
-      return false;
-    }
-  }
-
-  private rotate(): void {
-    try {
-      if (!fs.existsSync(this.file)) return;
-      if (fs.statSync(this.file).size < this.maxBytes) return;
-
-      const oldest = `${this.file}.${this.maxFiles}`;
-      if (fs.existsSync(oldest)) fs.unlinkSync(oldest);
-
-      for (let index = this.maxFiles - 1; index >= 1; index--) {
-        const from = `${this.file}.${index}`;
-        if (fs.existsSync(from)) fs.renameSync(from, `${this.file}.${index + 1}`);
-      }
-      fs.renameSync(this.file, `${this.file}.1`);
-    } catch {
-      this.broken = true;
-    }
-  }
-
-  write(line: string): void {
-    if (!this.ensureDir()) return;
-    try {
-      this.rotate();
-      fs.appendFileSync(this.file, `${line}\n`, 'utf-8');
-    } catch {
-      this.broken = true;
-    }
-  }
-}
-
-function serialize(value: unknown): string {
-  if (value === undefined) return '';
-  if (value instanceof Error) return `${value.name}: ${value.message}\n${value.stack || ''}`;
-  if (typeof value === 'string') return value;
-  try {
-    return JSON.stringify(value);
-  } catch {
-    return String(value);
-  }
-}
-
 class Logger {
   private level: LogLevel;
   private sink?: FileSink;
+  private errorSink: FileSink;
 
   constructor(options: LogOptions = {}) {
     this.level = options.level ?? LogLevel.INFO;
-    if (String(process.env.LOG_TO_FILE || '').toLowerCase() === 'true') {
-      this.sink = new FileSink();
+    // Everything goes to bot.log unless LOG_TO_FILE=false. Warnings and errors always also go to errors.log,
+    // so a problem is still on disk when the full log is switched off.
+    if (String(process.env.LOG_TO_FILE || '').toLowerCase() !== 'false') {
+      this.sink = new FileSink('bot.log');
     }
+    this.errorSink = new FileSink('errors.log');
   }
 
   private formatMessage(level: string, message: string): string {
@@ -108,11 +45,11 @@ class Logger {
   }
 
   private toFile(level: string, message: string, extras: unknown[]): void {
-    if (!this.sink) return;
     const parts = extras.map(serialize).filter(Boolean);
-    this.sink.write(this.formatMessage(level, message) + (parts.length ? ` ${parts.join(' ')}` : ''));
+    const line = this.formatMessage(level, message) + (parts.length ? ` ${parts.join(' ')}` : '');
+    this.sink?.write(line);
+    if (level === 'WARN' || level === 'ERROR') this.errorSink.write(line);
   }
-
 
   debug(message: string, ...args: unknown[]): void {
     if (this.level <= LogLevel.DEBUG) {

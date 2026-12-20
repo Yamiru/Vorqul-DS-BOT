@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -13,6 +19,7 @@ import {
   MessageFlags
 } from 'discord.js';
 import { EmbedHelper } from '../../../utils/embedHelper.js';
+import { canActOn } from '../../../utils/moderation.js';
 import type { Command } from '../../types.js';
 
 const command: Command = {
@@ -54,6 +61,15 @@ const command: Command = {
     if (!target.manageable) {
       await interaction.reply({
         embeds: [EmbedHelper.error('Error', 'I cannot change this member nickname (higher role).')],
+        flags: MessageFlags.Ephemeral
+      });
+      return;
+    }
+
+    const moderator = interaction.member as GuildMember;
+    if (target.id !== moderator.id && !canActOn(moderator, target, interaction.guild!.ownerId)) {
+      await interaction.reply({
+        embeds: [EmbedHelper.error('Error', 'You cannot change the nickname of a member with an equal or higher role.')],
         flags: MessageFlags.Ephemeral
       });
       return;

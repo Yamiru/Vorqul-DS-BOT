@@ -1,10 +1,16 @@
 /*!
- * Vorqul DS BOT - Shared Settings Schema
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Vorqul DS BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { defaultModuleState, MODULE_KEYS } from './moduleRegistry.js';
 
 export { MODULE_KEYS };
@@ -108,7 +114,7 @@ export const SETTINGS_FIELDS: SettingsField[] = [
     key: 'welcomeCard',
     column: 'welcome_card',
     default: obj({
-      enabled: false, title: 'Vitaj, {username}!', subtitle: '{count}. člen servera {server}',
+      enabled: false, title: 'Welcome, {username}!', subtitle: 'Member #{count} of {server}',
       backgroundUrl: '', backgroundColor: '#1B1815', textColor: '#ffffff', accentColor: '#14707A',
     }),
   },
@@ -211,7 +217,11 @@ export const SETTINGS_FIELDS: SettingsField[] = [
     }),
   },
 
+  { key: 'modmail', column: 'modmail', default: obj({ enabled: false, categoryId: '', staffRoleId: '', logChannelId: '', blocked: [] }) },
+  { key: 'publicPages', column: 'public_pages', default: obj({ leaderboard: false, leaderboardLimit: 25, leaderboardShowXp: true, leaderboardShowMessages: false, transcripts: false, teams: false }) },
+  { key: 'panelAccess', column: 'panel_access', default: arr() },
   { key: 'tickets', column: 'tickets', default: obj({ enabled: false }) },
+  { key: 'orders', column: 'orders', default: obj({ enabled: false }) },
   { key: 'applications', column: 'applications', default: obj({ enabled: false }) },
   { key: 'verification', column: 'verification', default: obj({ enabled: false, type: 'button' }) },
   { key: 'giveaways', column: 'giveaways', default: obj({ enabled: true }) },
@@ -244,6 +254,7 @@ export const SETTINGS_FIELDS: SettingsField[] = [
   { key: 'channelScopes', column: 'channel_scopes', default: obj({}) },
   { key: 'commandScopes', column: 'command_scopes', default: obj({}) },
   { key: 'customTexts', column: 'custom_texts', default: obj({}) },
+  { key: 'autoPublish', column: 'auto_publish', default: obj({ enabled: false }) },
   { key: 'prefixCommands', column: 'prefix_commands', default: obj({ enabled: true, aliases: {} }) },
 ];
 
@@ -314,6 +325,7 @@ export function toDashboardFormat(record: any): Record<string, any> | null {
 export function deepMerge(target: any, source: any): any {
   const result = { ...target };
   for (const key in source) {
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
     const value = source[key];
     if (value === undefined || value === null) continue;
     if (value && typeof value === 'object' && !Array.isArray(value)) {

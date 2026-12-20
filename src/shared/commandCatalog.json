@@ -1,0 +1,883 @@
+[
+  {
+    "name": "8ball",
+    "category": "fun",
+    "description": "Ask the magic 8-ball a question",
+    "subs": []
+  },
+  {
+    "name": "adventure",
+    "category": "fun",
+    "description": "Embark on a quick RPG dungeon encounter for coins and XP",
+    "subs": []
+  },
+  {
+    "name": "afk",
+    "category": "utility",
+    "description": "Set your AFK status",
+    "subs": []
+  },
+  {
+    "name": "altcheck",
+    "category": "moderation",
+    "description": "Heuristic alt-account check for a member (account age, avatar, roles)",
+    "subs": []
+  },
+  {
+    "name": "antinuke",
+    "category": "admin",
+    "description": "Protect the server against mass destruction",
+    "subs": [
+      "status",
+      "enable",
+      "disable",
+      "punishment",
+      "logchannel",
+      "limit",
+      "toggle",
+      "whitelist"
+    ]
+  },
+  {
+    "name": "appeal",
+    "category": "moderation",
+    "description": "Submit an appeal for a warning, mute or other moderation action",
+    "subs": []
+  },
+  {
+    "name": "apply",
+    "category": "utility",
+    "description": "Application system",
+    "subs": [
+      "start",
+      "accept",
+      "deny",
+      "list"
+    ]
+  },
+  {
+    "name": "autoresponse",
+    "category": "admin",
+    "description": "Manage auto-responses",
+    "subs": [
+      "add",
+      "remove",
+      "list",
+      "toggle"
+    ]
+  },
+  {
+    "name": "ban",
+    "category": "moderation",
+    "description": "Ban a member from the server",
+    "subs": []
+  },
+  {
+    "name": "birthday",
+    "category": "utility",
+    "description": "Save your birthday and let the server celebrate it",
+    "subs": [
+      "set",
+      "remove",
+      "view",
+      "list"
+    ]
+  },
+  {
+    "name": "case",
+    "category": "moderation",
+    "description": "Look up a moderation case by its ID",
+    "subs": []
+  },
+  {
+    "name": "channels",
+    "category": "admin",
+    "description": "Set which channels each bot feature runs in",
+    "subs": [
+      "set",
+      "add",
+      "remove",
+      "reset",
+      "list"
+    ]
+  },
+  {
+    "name": "cleanup",
+    "category": "moderation",
+    "description": "Server cleanup utilities",
+    "subs": [
+      "orphanedroles",
+      "zombiechannels",
+      "permissionrot",
+      "audit"
+    ]
+  },
+  {
+    "name": "clear",
+    "category": "moderation",
+    "description": "Delete multiple messages",
+    "subs": []
+  },
+  {
+    "name": "coinflip",
+    "category": "fun",
+    "description": "Flip a coin",
+    "subs": []
+  },
+  {
+    "name": "confess",
+    "category": "utility",
+    "description": "Send an anonymous confession to the server",
+    "subs": []
+  },
+  {
+    "name": "connect4",
+    "category": "fun",
+    "description": "Play Connect 4!",
+    "subs": []
+  },
+  {
+    "name": "crypto",
+    "category": "utility",
+    "description": "Crypto prices, NFT collections and stock quotes",
+    "subs": [
+      "price",
+      "nft",
+      "stock"
+    ]
+  },
+  {
+    "name": "dice",
+    "category": "fun",
+    "description": "Roll dice",
+    "subs": []
+  },
+  {
+    "name": "digest",
+    "category": "utility",
+    "description": "Weekly server digest",
+    "subs": [
+      "view",
+      "generate"
+    ]
+  },
+  {
+    "name": "economy",
+    "category": "economy",
+    "description": "Coins, bank, shop, work, heists",
+    "subs": [
+      "balance",
+      "bank balance",
+      "bank deposit",
+      "bank withdraw",
+      "daily",
+      "work",
+      "pay",
+      "shop browse",
+      "shop buy",
+      "shop inventory",
+      "market browse",
+      "market sell",
+      "market buy",
+      "market mylistings",
+      "market orders",
+      "market delivered",
+      "market received",
+      "market cancel",
+      "rob",
+      "heist"
+    ]
+  },
+  {
+    "name": "event",
+    "category": "utility",
+    "description": "Plan server events with sign-ups and reminders",
+    "subs": [
+      "create",
+      "list",
+      "cancel"
+    ]
+  },
+  {
+    "name": "feed",
+    "category": "utility",
+    "description": "Manage social media feeds",
+    "subs": [
+      "add",
+      "list",
+      "remove",
+      "toggle"
+    ]
+  },
+  {
+    "name": "filter",
+    "category": "moderation",
+    "description": "Manage the banned-word filter",
+    "subs": [
+      "add",
+      "remove",
+      "list",
+      "clear",
+      "settings"
+    ]
+  },
+  {
+    "name": "forum",
+    "category": "admin",
+    "description": "Configure forum auto-tagging and stale thread auto-closing",
+    "subs": [
+      "autotag",
+      "autoclose",
+      "status"
+    ]
+  },
+  {
+    "name": "gamestats",
+    "category": "fun",
+    "description": "Show game statistics",
+    "subs": []
+  },
+  {
+    "name": "giveaway",
+    "category": "fun",
+    "description": "Create and manage giveaways",
+    "subs": [
+      "start",
+      "end",
+      "reroll",
+      "list"
+    ]
+  },
+  {
+    "name": "help",
+    "category": "utility",
+    "description": "Show all available commands",
+    "subs": []
+  },
+  {
+    "name": "info",
+    "category": "utility",
+    "description": "Information about users, the server and the bot",
+    "subs": [
+      "user",
+      "server",
+      "avatar",
+      "members",
+      "names",
+      "health",
+      "ping"
+    ]
+  },
+  {
+    "name": "invites",
+    "category": "utility",
+    "description": "Manage and view invites",
+    "subs": [
+      "check",
+      "top",
+      "add",
+      "remove",
+      "reset"
+    ]
+  },
+  {
+    "name": "jail",
+    "category": "moderation",
+    "description": "Jail a member: remove their roles and isolate them until unjailed",
+    "subs": []
+  },
+  {
+    "name": "joinguard",
+    "category": "admin",
+    "description": "Configure new-account risk alerts and anti-evasion",
+    "subs": [
+      "setup",
+      "disable"
+    ]
+  },
+  {
+    "name": "kick",
+    "category": "moderation",
+    "description": "Kick a member from the server",
+    "subs": []
+  },
+  {
+    "name": "leaderboard",
+    "category": "utility",
+    "description": "View server leaderboards",
+    "subs": []
+  },
+  {
+    "name": "levelroles",
+    "category": "admin",
+    "description": "Manage level roles",
+    "subs": [
+      "add",
+      "remove",
+      "list",
+      "clear"
+    ]
+  },
+  {
+    "name": "links",
+    "category": "utility",
+    "description": "Show the useful links for this server",
+    "subs": []
+  },
+  {
+    "name": "lock",
+    "category": "moderation",
+    "description": "Lock a channel (members will not be able to send messages)",
+    "subs": []
+  },
+  {
+    "name": "lockdown",
+    "category": "moderation",
+    "description": "Lock or unlock every text channel on the server at once",
+    "subs": []
+  },
+  {
+    "name": "logs",
+    "category": "admin",
+    "description": "Configure the logging system",
+    "subs": [
+      "enable",
+      "disable",
+      "channel",
+      "toggle",
+      "status",
+      "ignore"
+    ]
+  },
+  {
+    "name": "marry",
+    "category": "fun",
+    "description": "Propose, check marriage status, or divorce",
+    "subs": [
+      "propose",
+      "divorce",
+      "status"
+    ]
+  },
+  {
+    "name": "massnick",
+    "category": "moderation",
+    "description": "Set or reset the nickname for many members at once",
+    "subs": []
+  },
+  {
+    "name": "massrole",
+    "category": "moderation",
+    "description": "Add or remove a role from many members at once",
+    "subs": []
+  },
+  {
+    "name": "matchmaking",
+    "category": "fun",
+    "description": "Gaming matchmaking system",
+    "subs": [
+      "create",
+      "join",
+      "leave",
+      "status",
+      "start",
+      "cancel"
+    ]
+  },
+  {
+    "name": "modstats",
+    "category": "admin",
+    "description": "View moderator activity, actions taken, and ticket response metrics",
+    "subs": []
+  },
+  {
+    "name": "msgtop",
+    "category": "utility",
+    "description": "Leaderboard of the most active writers",
+    "subs": []
+  },
+  {
+    "name": "mute",
+    "category": "moderation",
+    "description": "Mute a member (uses the configured mute role, or a timeout as fallback)",
+    "subs": []
+  },
+  {
+    "name": "nick",
+    "category": "moderation",
+    "description": "Change or reset a member nickname",
+    "subs": []
+  },
+  {
+    "name": "note",
+    "category": "moderation",
+    "description": "Add a private moderator note to a user",
+    "subs": []
+  },
+  {
+    "name": "notes",
+    "category": "moderation",
+    "description": "Show moderator notes and moderation history for a user",
+    "subs": []
+  },
+  {
+    "name": "order",
+    "category": "utility",
+    "description": "Commissions and store orders",
+    "subs": [
+      "setup",
+      "panel",
+      "info",
+      "close",
+      "status",
+      "review",
+      "stats",
+      "blacklist add",
+      "blacklist remove",
+      "blacklist list"
+    ]
+  },
+  {
+    "name": "permcheck",
+    "category": "moderation",
+    "description": "Permission checking and preview",
+    "subs": [
+      "user",
+      "role",
+      "compare",
+      "simulate"
+    ]
+  },
+  {
+    "name": "persist",
+    "category": "admin",
+    "description": "Restore a member's roles and nickname when they rejoin the server",
+    "subs": [
+      "enable",
+      "disable",
+      "status"
+    ]
+  },
+  {
+    "name": "poll",
+    "category": "fun",
+    "description": "Create a poll",
+    "subs": []
+  },
+  {
+    "name": "profile",
+    "category": "utility",
+    "description": "View or customize your profile card and badges",
+    "subs": [
+      "view",
+      "bio",
+      "color"
+    ]
+  },
+  {
+    "name": "qotd",
+    "category": "admin",
+    "description": "Configure Question of the Day",
+    "subs": [
+      "setup",
+      "disable",
+      "test"
+    ]
+  },
+  {
+    "name": "quest",
+    "category": "fun",
+    "description": "Server quests and challenges",
+    "subs": [
+      "daily",
+      "weekly",
+      "claim",
+      "progress"
+    ]
+  },
+  {
+    "name": "rank",
+    "category": "utility",
+    "description": "Check your or another user's rank",
+    "subs": []
+  },
+  {
+    "name": "reactionroles",
+    "category": "admin",
+    "description": "Manage reaction roles",
+    "subs": [
+      "add",
+      "remove",
+      "list",
+      "create"
+    ]
+  },
+  {
+    "name": "referral",
+    "category": "utility",
+    "description": "Referral system",
+    "subs": [
+      "code",
+      "use",
+      "stats",
+      "leaderboard"
+    ]
+  },
+  {
+    "name": "rep",
+    "category": "utility",
+    "description": "Reputation system",
+    "subs": [
+      "give",
+      "remove",
+      "check",
+      "leaderboard"
+    ]
+  },
+  {
+    "name": "report",
+    "category": "utility",
+    "description": "Report a member to the moderation team",
+    "subs": []
+  },
+  {
+    "name": "role",
+    "category": "moderation",
+    "description": "Add or remove a role from a member",
+    "subs": [
+      "add",
+      "remove"
+    ]
+  },
+  {
+    "name": "rolemenu",
+    "category": "admin",
+    "description": "Create a role menu",
+    "subs": [
+      "create",
+      "add",
+      "remove",
+      "button"
+    ]
+  },
+  {
+    "name": "rps",
+    "category": "fun",
+    "description": "Play Rock Paper Scissors",
+    "subs": []
+  },
+  {
+    "name": "settings",
+    "category": "admin",
+    "description": "Server settings",
+    "subs": [
+      "view",
+      "module",
+      "welcome",
+      "goodbye",
+      "leveling",
+      "economy",
+      "starboard",
+      "tempchannels",
+      "prefix",
+      "language",
+      "nickname"
+    ]
+  },
+  {
+    "name": "shadowmute",
+    "category": "moderation",
+    "description": "Shadow-mute a member: their messages are silently removed without notifying them",
+    "subs": []
+  },
+  {
+    "name": "ship",
+    "category": "fun",
+    "description": "Check compatibility between two members",
+    "subs": []
+  },
+  {
+    "name": "slowmode",
+    "category": "moderation",
+    "description": "Set slowmode (rate limit) in a channel",
+    "subs": []
+  },
+  {
+    "name": "snapshot",
+    "category": "admin",
+    "description": "Backup and restore the server's bot configuration (modules, automod, welcome, etc.)",
+    "subs": [
+      "save",
+      "list",
+      "restore",
+      "delete"
+    ]
+  },
+  {
+    "name": "snipe",
+    "category": "utility",
+    "description": "Show the most recently deleted message in this channel",
+    "subs": []
+  },
+  {
+    "name": "softban",
+    "category": "moderation",
+    "description": "Softban a member (ban + instant unban to purge their messages)",
+    "subs": []
+  },
+  {
+    "name": "solve",
+    "category": "utility",
+    "description": "Mark this thread as solved or post a Solved button",
+    "subs": []
+  },
+  {
+    "name": "streak",
+    "category": "utility",
+    "description": "View your activity streak",
+    "subs": []
+  },
+  {
+    "name": "suggest",
+    "category": "utility",
+    "description": "Suggestion system",
+    "subs": [
+      "create",
+      "accept",
+      "deny",
+      "implement",
+      "note"
+    ]
+  },
+  {
+    "name": "team",
+    "category": "fun",
+    "description": "House / Team points system with multi-role support",
+    "subs": [
+      "leaderboard",
+      "create",
+      "addrole",
+      "removerole",
+      "points",
+      "delete",
+      "config"
+    ]
+  },
+  {
+    "name": "tempban",
+    "category": "moderation",
+    "description": "Ban a member for a set time, the bot unbans them afterwards",
+    "subs": []
+  },
+  {
+    "name": "tempchannel",
+    "category": "utility",
+    "description": "Manage your temporary voice channel",
+    "subs": [
+      "name",
+      "limit",
+      "lock",
+      "unlock",
+      "password",
+      "removepassword",
+      "join",
+      "allow",
+      "deny",
+      "transfer",
+      "kick",
+      "info"
+    ]
+  },
+  {
+    "name": "texts",
+    "category": "admin",
+    "description": "Rewrite the wording of the bot messages",
+    "subs": [
+      "set",
+      "reset",
+      "show",
+      "list",
+      "language"
+    ]
+  },
+  {
+    "name": "thisorthat",
+    "category": "fun",
+    "description": "Start a quick This or That community vote",
+    "subs": []
+  },
+  {
+    "name": "ticket",
+    "category": "utility",
+    "description": "Ticket support system",
+    "subs": [
+      "create",
+      "close",
+      "add",
+      "remove",
+      "setup",
+      "transcript"
+    ]
+  },
+  {
+    "name": "tictactoe",
+    "category": "fun",
+    "description": "Play Tic-Tac-Toe!",
+    "subs": []
+  },
+  {
+    "name": "timedrole",
+    "category": "moderation",
+    "description": "A role that removes itself after a while",
+    "subs": [
+      "add",
+      "remove",
+      "list"
+    ]
+  },
+  {
+    "name": "timeout",
+    "category": "moderation",
+    "description": "Timeout a member",
+    "subs": []
+  },
+  {
+    "name": "timezone",
+    "category": "utility",
+    "description": "Set or check member timezones and generate Discord timestamps",
+    "subs": [
+      "set",
+      "check",
+      "timestamp"
+    ]
+  },
+  {
+    "name": "tools",
+    "category": "utility",
+    "description": "Reminders, tags, sticky messages, backups and other tools",
+    "subs": [
+      "reminder set",
+      "reminder list",
+      "reminder delete",
+      "schedule message",
+      "schedule list",
+      "schedule cancel",
+      "tags menu",
+      "tags add",
+      "tags remove",
+      "tags list",
+      "tags text",
+      "sticky set",
+      "sticky remove",
+      "sticky list",
+      "say",
+      "announce",
+      "wiki list",
+      "wiki read",
+      "wiki create",
+      "wiki edit",
+      "wiki delete",
+      "wiki search",
+      "mcstatus",
+      "backup create",
+      "backup list",
+      "backup restore",
+      "backup delete"
+    ]
+  },
+  {
+    "name": "trivia",
+    "category": "fun",
+    "description": "Answer trivia questions to earn rewards",
+    "subs": []
+  },
+  {
+    "name": "unban",
+    "category": "moderation",
+    "description": "Unban a user by their ID",
+    "subs": []
+  },
+  {
+    "name": "unjail",
+    "category": "moderation",
+    "description": "Release a member from jail and restore their previous roles",
+    "subs": []
+  },
+  {
+    "name": "unlock",
+    "category": "moderation",
+    "description": "Unlock a channel (members will be able to send messages again)",
+    "subs": []
+  },
+  {
+    "name": "unmute",
+    "category": "moderation",
+    "description": "Unmute a member (removes the mute role and/or timeout)",
+    "subs": []
+  },
+  {
+    "name": "unshadowmute",
+    "category": "moderation",
+    "description": "Remove a shadow-mute from a member",
+    "subs": []
+  },
+  {
+    "name": "untimeout",
+    "category": "moderation",
+    "description": "Remove a timeout from a member",
+    "subs": []
+  },
+  {
+    "name": "vctop",
+    "category": "utility",
+    "description": "Leaderboard of the most active voice users",
+    "subs": []
+  },
+  {
+    "name": "verify",
+    "category": "utility",
+    "description": "Verify yourself on the server",
+    "subs": []
+  },
+  {
+    "name": "voicemute",
+    "category": "moderation",
+    "description": "Mute and deafen in voice channels",
+    "subs": [
+      "mute",
+      "unmute",
+      "deafen",
+      "undeafen"
+    ]
+  },
+  {
+    "name": "warn",
+    "category": "moderation",
+    "description": "Warn a member",
+    "subs": []
+  },
+  {
+    "name": "whatdidimiss",
+    "category": "utility",
+    "description": "Get a summary of what happened while you were away",
+    "subs": []
+  },
+  {
+    "name": "whywasibanned",
+    "category": "utility",
+    "description": "Check your moderation history and appeal info",
+    "subs": []
+  },
+  {
+    "name": "wordle",
+    "category": "fun",
+    "description": "Play today's 5-letter Daily Wordle for coins",
+    "subs": []
+  },
+  {
+    "name": "wrapped",
+    "category": "utility",
+    "description": "View your server's recent activity summary (Server Wrapped)",
+    "subs": []
+  }
+]

@@ -1,23 +1,38 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { Client, ActivityType, Events } from 'discord.js';
 import { logger } from '../../utils/logger.js';
 import { i18n } from '../../utils/i18n.js';
 import { GuildSettings } from '../../utils/models.js';
 import { startStatusReporter } from '../modules/statusReporter.js';
+import { startOrderScheduler } from '../modules/orders.js';
+import { startIdleCloser } from '../modules/idleCloser.js';
 import { startTempActionScheduler } from '../modules/tempActionScheduler.js';
 import { startIdentitySync } from '../modules/botIdentity.js';
+import { startQotdScheduler } from '../modules/qotd.js';
+import { startForumManager } from '../modules/forumManager.js';
+import { startTeamStatsScheduler } from '../modules/teamReporter.js';
 import { initBirthdayScheduler } from '../modules/birthdayScheduler.js';
 import { initStatsTracker } from '../modules/statsTracker.js';
 import { initPollScheduler } from '../modules/pollScheduler.js';
+import { initEventReminders } from '../modules/serverEvents.js';
 import { initRoleSnapshot } from '../modules/roleSnapshot.js';
 import { initTaskScheduler } from '../modules/taskScheduler.js';
 import { initReminderScheduler } from '../modules/reminderScheduler.js';
+import { initChannelStats } from '../modules/channelStats.js';
+import { ensureAllControlPanels } from '../modules/tempChannelControl.js';
+import { initAutoBackup } from '../modules/autoBackup.js';
 import { reconcileAntiRaidLockdowns } from './antiRaid.js';
 import type { Event } from '../types.js';
 
@@ -68,6 +83,13 @@ const event: Event<typeof Events.ClientReady> = {
     }
 
     try {
+      startOrderScheduler(client);
+      startIdleCloser(client);
+    } catch (err) {
+      logger.error('Failed to start order scheduler:', err as Error);
+    }
+
+    try {
       startIdentitySync(client);
     } catch (err) {
       logger.error('Failed to start identity sync:', err as Error);
@@ -80,6 +102,14 @@ const event: Event<typeof Events.ClientReady> = {
     }
 
     try {
+      startQotdScheduler(client);
+      startForumManager(client);
+      startTeamStatsScheduler(client);
+    } catch (err) {
+      logger.error('Failed to start QOTD scheduler:', err as Error);
+    }
+
+    try {
       initStatsTracker();
     } catch (err) {
       logger.error('Failed to initialize stats tracker:', err as Error);
@@ -87,6 +117,7 @@ const event: Event<typeof Events.ClientReady> = {
 
     try {
       initPollScheduler(client);
+      initEventReminders(client);
     } catch (err) {
       logger.error('Failed to initialize poll scheduler:', err as Error);
     }
@@ -107,6 +138,24 @@ const event: Event<typeof Events.ClientReady> = {
       initReminderScheduler(client);
     } catch (err) {
       logger.error('Failed to initialize reminder scheduler:', err as Error);
+    }
+
+    try {
+      initChannelStats(client);
+    } catch (err) {
+      logger.error('Failed to initialize channel stats:', err as Error);
+    }
+
+    try {
+      await ensureAllControlPanels(client);
+    } catch (err) {
+      logger.error('Failed to post temp channel control panels:', err as Error);
+    }
+
+    try {
+      initAutoBackup();
+    } catch (err) {
+      logger.error('Failed to initialize automatic backups:', err as Error);
     }
 
     try {

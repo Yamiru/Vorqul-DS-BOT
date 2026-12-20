@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -13,7 +19,7 @@ import {
   GuildMember
 } from 'discord.js';
 import { EmbedHelper } from '../../../utils/embedHelper.js';
-import { Jail } from '../../../utils/models.js';
+import { Jail, ModLog } from '../../../utils/models.js';
 import type { Command } from '../../types.js';
 import { logger } from '../../../utils/logger.js';
 
@@ -103,12 +109,16 @@ const command: Command = {
     await Jail.create({ guildId: interaction.guildId!, userId: target.id, roles: savedRoles, moderatorId: interaction.user.id, reason });
 
     try {
-      await member.roles.set([jailRole.id], `Jailed: ${reason}`);
+      // Discord refuses to remove managed roles (booster, integrations), so they stay on.
+      const managed = member.roles.cache.filter(r => r.managed).map(r => r.id);
+      await member.roles.set([jailRole.id, ...managed], `Jailed: ${reason}`);
     } catch {
       await Jail.remove({ guildId: interaction.guildId!, userId: target.id });
       await interaction.editReply({ embeds: [EmbedHelper.error('Error', 'Failed to apply the jail role.')] });
       return;
     }
+
+    await ModLog.create({ guildId: interaction.guildId!, userId: target.id, moderatorId: interaction.user.id, action: 'jail', reason });
 
     await interaction.editReply({
       embeds: [EmbedHelper.warning(`🔒 ${target.tag} has been jailed`, `**Reason:** ${reason}\nUse \`/unjail\` to restore their roles.`)]

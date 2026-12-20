@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -13,6 +19,7 @@ import {
 } from 'discord.js';
 import { EmbedHelper } from '../../../utils/embedHelper.js';
 import { ModLog } from '../../../utils/models.js';
+import { cancelTempAction } from '../../modules/tempActionScheduler.js';
 import type { Command } from '../../types.js';
 
 const command: Command = {
@@ -51,8 +58,9 @@ const command: Command = {
       return;
     }
 
-    const bans = await interaction.guild!.bans.fetch().catch(() => null);
-    if (bans && !bans.has(userId)) {
+    // Single lookup: fetching the full ban list is slow on big servers and can exceed the 3 second reply window.
+    const existingBan = await interaction.guild!.bans.fetch(userId).catch((error: any) => (error?.code === 10026 ? 'none' : null));
+    if (existingBan === 'none') {
       await interaction.reply({
         embeds: [EmbedHelper.error('Error', 'This user is not banned.')],
         flags: MessageFlags.Ephemeral
@@ -70,6 +78,7 @@ const command: Command = {
       return;
     }
 
+    await cancelTempAction(guildId, userId, 'ban').catch(() => {});
     await ModLog.create({
       guildId,
       userId,

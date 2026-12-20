@@ -1,3 +1,16 @@
+/*!
+ * Vorqul DS BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
+ *
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
+ */
+
 import fs from 'fs';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
@@ -93,7 +106,7 @@ describe('getGameSetting', () => {
 
   it('bez hodnoty vráti predvolenú z definície', () => {
     expect(getGameSetting({}, 'trivia', 'timeoutSeconds')).toBe(30);
-    expect(getGameSetting({}, 'tictactoe', 'allowBot')).toBe(true);
+    expect(getGameSetting({}, 'trivia', 'rewardCoins')).toBe(50);
   });
 
   it('neznáme nastavenie vráti nulu', () => {

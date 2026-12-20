@@ -1,14 +1,21 @@
 /*!
- * Vorqul DS BOT - Temporary Action Scheduler
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Vorqul DS BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { Client } from 'discord.js';
 import { GuildSettings } from '../../utils/models.js';
 import { logger } from '../../utils/logger.js';
 import { suppress } from '../../utils/suppress.js';
+import { withRecordLock } from '../../utils/recordLock.js';
 
 export type TempActionType = 'ban' | 'role' | 'voicemute';
 
@@ -36,27 +43,25 @@ async function loadActions(guildId: string): Promise<TempAction[]> {
 }
 
 async function saveActions(guildId: string, actions: TempAction[]): Promise<void> {
-  await GuildSettings.findOneAndUpdate(
-    { guildId },
-    { $set: { temp_actions: actions } },
-    { upsert: true }
-  );
+  await GuildSettings.findOneAndUpdate({ guildId }, { $set: { temp_actions: actions } }, { upsert: true });
 }
 
-export async function scheduleTempAction(
-  action: Omit<TempAction, 'id'>
-): Promise<TempAction> {
-  const actions = await loadActions(action.guildId);
+const lockKey = (guildId: string) => `temp-actions:${guildId}`;
 
-  const filtered = actions.filter(
-    (a) => !(a.userId === action.userId && a.type === action.type && a.roleId === action.roleId)
-  );
+export async function scheduleTempAction(action: Omit<TempAction, 'id'>): Promise<TempAction> {
+  return withRecordLock(lockKey(action.guildId), async () => {
+    const actions = await loadActions(action.guildId);
 
-  const entry: TempAction = { ...action, id: newId() };
-  filtered.push(entry);
-  await saveActions(action.guildId, filtered);
+    const filtered = actions.filter(
+      (a) => !(a.userId === action.userId && a.type === action.type && a.roleId === action.roleId)
+    );
 
-  return entry;
+    const entry: TempAction = { ...action, id: newId() };
+    filtered.push(entry);
+    await saveActions(action.guildId, filtered);
+
+    return entry;
+  });
 }
 
 export async function cancelTempAction(
@@ -65,45 +70,72 @@ export async function cancelTempAction(
   type: TempActionType,
   roleId?: string
 ): Promise<boolean> {
-  const actions = await loadActions(guildId);
-  const remaining = actions.filter(
-    (a) => !(a.userId === userId && a.type === type && (roleId ? a.roleId === roleId : true))
-  );
+  return withRecordLock(lockKey(guildId), async () => {
+    const actions = await loadActions(guildId);
+    const remaining = actions.filter(
+      (a) => !(a.userId === userId && a.type === type && (roleId ? a.roleId === roleId : true))
+    );
 
-  if (remaining.length === actions.length) return false;
-  await saveActions(guildId, remaining);
-  return true;
+    if (remaining.length === actions.length) return false;
+    await saveActions(guildId, remaining);
+    return true;
+  });
+}
+
+async function removeActionById(guildId: string, id: string): Promise<void> {
+  await withRecordLock(lockKey(guildId), async () => {
+    const fresh = await loadActions(guildId);
+    await saveActions(
+      guildId,
+      fresh.filter((a) => a.id !== id)
+    );
+  });
 }
 
 export async function listTempActions(guildId: string): Promise<TempAction[]> {
   return loadActions(guildId);
 }
 
-async function revert(client: Client, action: TempAction): Promise<void> {
+// Discord codes that mean "nothing left to undo": unknown member, unknown user, unknown ban.
+const GONE_CODES = new Set([10007, 10013, 10026]);
+
+/** Returns true when the action is finished (done or impossible), false when it must be retried. */
+async function revert(client: Client, action: TempAction): Promise<boolean> {
   const guild = client.guilds.cache.get(action.guildId);
-  if (!guild) return;
+  if (!guild) return false;
+  if (!guild.available) return false;
 
-  const reason = `Dočasné opatrenie vypršalo${action.reason ? `: ${action.reason}` : ''}`;
+  const reason = `Timed action ended${action.reason ? `: ${action.reason}` : ''}`;
 
-  if (action.type === 'ban') {
-    await guild.bans.remove(action.userId, reason).catch(suppress('tempActionScheduler'));
-    return;
-  }
-
-  const member = await guild.members.fetch(action.userId).catch(() => null);
-  if (!member) return;
-
-  if (action.type === 'role' && action.roleId) {
-    if (member.roles.cache.has(action.roleId)) {
-      await member.roles.remove(action.roleId, reason).catch(suppress('tempActionScheduler'));
+  try {
+    if (action.type === 'ban') {
+      await guild.bans.remove(action.userId, reason);
+      return true;
     }
-    return;
-  }
 
-  if (action.type === 'voicemute') {
-    if (member.voice.serverMute) {
-      await member.voice.setMute(false, reason).catch(suppress('tempActionScheduler'));
+    const member = await guild.members.fetch(action.userId).catch((error) => {
+      if (GONE_CODES.has((error as any)?.code)) return null;
+      throw error;
+    });
+    if (!member) return true;
+
+    if (action.type === 'role' && action.roleId) {
+      if (member.roles.cache.has(action.roleId)) {
+        await member.roles.remove(action.roleId, reason);
+      }
+      return true;
     }
+
+    if (action.type === 'voicemute' && member.voice.serverMute) {
+      await member.voice.setMute(false, reason);
+    }
+    return true;
+  } catch (error) {
+    if (GONE_CODES.has((error as any)?.code)) return true;
+    logger.warn(
+      `Could not revert ${action.type} for ${action.userId} in ${action.guildId}, will retry: ${(error as Error)?.message || error}`
+    );
+    return false;
   }
 }
 
@@ -119,21 +151,27 @@ export function startTempActionScheduler(client: Client): void {
         const expired = actions.filter((a) => a.expiresAt <= now);
         if (expired.length === 0) continue;
 
+        let done = 0;
         for (const action of expired) {
-          await revert(client, action).catch(suppress('tempActionScheduler'));
+          if (await revert(client, action)) {
+            await removeActionById(guild.id, action.id);
+            done++;
+          }
         }
-
-        await saveActions(guild.id, actions.filter((a) => a.expiresAt > now));
-        logger.debug(`Reverted ${expired.length} temporary actions in ${guild.id}`);
+        if (done > 0) logger.debug(`Reverted ${done} temporary actions in ${guild.id}`);
       } catch (error) {
         logger.error(`Temp action tick failed for ${guild.id}:`, error as Error);
       }
     }
   };
 
-  setTimeout(() => { tick().catch(suppress('tempActionScheduler')); }, 5_000);
+  setTimeout(() => {
+    tick().catch(suppress('tempActionScheduler'));
+  }, 5_000);
 
-  const timer = setInterval(() => { tick().catch(suppress('tempActionScheduler')); }, CHECK_INTERVAL_MS);
+  const timer = setInterval(() => {
+    tick().catch(suppress('tempActionScheduler'));
+  }, CHECK_INTERVAL_MS);
   timer.unref?.();
 
   logger.info('Temporary action scheduler started');

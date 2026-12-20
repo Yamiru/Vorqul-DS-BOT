@@ -1,5 +1,8 @@
 {
   "common": {
+    "user": "Kullanıcı",
+    "guildOnly": "Bu komut yalnızca bir sunucuda çalışır.",
+    "ownerOnly": "Bu komutu yalnızca bot sahibi kullanabilir.",
     "yes": "Evet",
     "no": "Hayır",
     "enabled": "Açık",
@@ -165,12 +168,6 @@
     "noReminders": "Aktif hatırlatıcın yok.",
     "deleted": "Hatırlatıcı silindi."
   },
-  "polls": {
-    "created": "Anket oluşturuldu!",
-    "ended": "Anket sona erdi.",
-    "results": "Anket sonuçları",
-    "votes": "oy"
-  },
   "suggestions": {
     "submitted": "Önerin gönderildi!",
     "approved": "✅ Öneri onaylandı",
@@ -180,32 +177,24 @@
   "starboard": {
     "starred": "⭐ Mesaj yıldızlandı!"
   },
-  "inviteTracker": {
-    "invite": "{user}, {inviter} kullanıcısının davetiyle katıldı.",
-    "invites": "{user} artık {count} davete sahip.",
-    "unknown": "Davet kaynağı belirlenemedi."
-  },
-  "music": {
-    "nowPlaying": "Şimdi çalıyor",
-    "queued": "Sıraya eklendi",
-    "queue": "Sıra",
-    "skipped": "Geçerli parça atlandı.",
-    "stopped": "Oynatma durduruldu.",
-    "paused": "Oynatma duraklatıldı.",
-    "resumed": "Oynatma devam ediyor.",
-    "volume": "Ses seviyesi {volume}% olarak ayarlandı.",
-    "noResults": "Sonuç bulunamadı.",
-    "notInVoice": "Bir ses kanalında olmalısın.",
-    "alreadyPlaying": "Başka bir kanalda zaten çalıyor."
-  },
   "events": {
-    "created": "Etkinlik oluşturuldu!",
     "reminder": "📅 **{name}** etkinliği {time} sonra başlıyor!",
     "rsvp": {
       "going": "**{event}** etkinliğine katılıyorsun!",
       "maybe": "**{event}** için belki dedin.",
       "notGoing": "**{event}** etkinliğine katılmıyorsun."
-    }
+    },
+    "startsField": "Başlangıç",
+    "button": {
+      "going": "Geliyorum",
+      "maybe": "Belki",
+      "no": "Gelmiyorum"
+    },
+    "none": "Planlanmış etkinlik yok.",
+    "notFound": "Bu numaraya sahip bir etkinlik yok.",
+    "cancelled": "**{event}** etkinliği iptal edildi.",
+    "badTime": "Bu zamanı anlayamadım. 90m, 3h, 2d veya 2026-12-24 18:00 (UTC) kullan.",
+    "closed": "Bu etkinlik için kayıt kapandı."
   },
   "dashboard": {
     "title": "Vorqul DS BOT Paneli",
@@ -237,6 +226,40 @@
     "howToEnter": "Aşağıdaki butonla katıl."
   },
   "ui": {
+    "design": {
+      "import": "Varsayılan metinleri aktar",
+      "replace": "Metinlerin varsayılanlarla değiştirilsin mi?",
+      "more": "Daha fazla: üst metin, görseller, alt bilgi",
+      "mode": "Mesaj biçimi",
+      "default": "Varsayılan",
+      "text": "Düz metin",
+      "embed": "Embed",
+      "content": "Üstteki metin",
+      "role": "Rol ekle",
+      "channel": "Kanal ekle",
+      "userId": "Kullanıcı ID",
+      "addUser": "Kullanıcıyı etiketle",
+      "levelVars": "Değişkenler: {vars}",
+      "boosts": "Roller için XP bonusu",
+      "multiplier": "Çarpan",
+      "addBoost": "Bonus ekle",
+      "remove": "Kaldır",
+      "rankCard": "/rank komutunu görsel kart olarak göster",
+      "subtitle": "Alt başlık",
+      "background": "Arka plan görseli URL'si",
+      "backgroundColor": "Arka plan rengi",
+      "textColor": "Yazı rengi",
+      "accentColor": "Vurgu rengi"
+    },
+    "polls": {
+      "channel": "Kanal",
+      "question": "Soru",
+      "answers": "Cevaplar, her satıra bir tane (2 ile 10 arası)",
+      "hours": "Süre (saat)",
+      "multiple": "Birden fazla cevaba izin ver",
+      "sent": "Anket gönderildi.",
+      "failed": "Anket gönderilemedi."
+    },
     "nav": {
       "back": "Sunuculara dön",
       "overview": "Genel bakış",
@@ -446,7 +469,10 @@
       "loadFailed": "Sunucular yüklenemedi",
       "signOut": "Çıkış yap",
       "relogin": "Tekrar giriş yap",
-      "apiUnreachable": "Panel kendi APIsine bağlanamadı."
+      "apiUnreachable": "Panel kendi APIsine bağlanamadı.",
+      "updateHow": "Güncellemek için bot klasöründe bu komutu çalıştır. Bot açılışta kendini yeniden derler.",
+      "updateDocker": "Docker ile:",
+      "changelog": "Nelerin değiştiğini gör"
     },
     "lp": {
       "signIn": "Giriş yap",
@@ -455,9 +481,25 @@
       "getStarted": "Başla",
       "addToServer": "Sunucuya ekle",
       "loading": "Yükleniyor...",
+      "title": "Discord sunucun için moderasyon, seviyeler ve biletler",
+      "lead": "Vorqul DS bot, kendin barındırdığın bir Discord botu ve web panelle geliyor. Her modül kapalı başlar, sadece kullandıklarını açarsın. Birinin senin yerine barındırmasını istiyorsan, bu doğru bot değil.",
+      "factCommands": "slash komutu",
+      "factModules": "modül",
+      "factLanguages": "dil",
+      "install": "Kurulum",
+      "features": "Özellikler",
+      "texts": {
+        "t": "Hazır metinler",
+        "d": "Bot, önceden tanımlı mesajlar ve panellerle gelir. Hepsini panelden düzenleyebilirsin."
+      },
+      "termTitle": "bot.log",
+      "modTitle": "İçinde ne var",
+      "modMore": "Geri kalan her şey",
+      "foot": "{author} yaptı. Node.js üzerinde çalışır, verileri MySQL veya düz JSON dosyalarında tutar. Kaynak kodu okuyabilir, hata bildirebilir veya GitHub'a düzeltme gönderebilirsin.",
+      "footSource": "GitHub'da kaynak kod",
       "eyebrow": "85+ komut · 30+ modül",
       "version": "Sürüm {version}",
-      "subtitle": "Discord topluluğunu yönetmek için güçlü ve modüler bir bot: gelişmiş moderasyon, seviye sistemi, ekonomi, destek talepleri, çekilişler, kayıtlar, sosyal akışlar ve eksiksiz bir web paneli. Geliştiren: {author}.",
+      "subtitle": "Discord topluluğunu yönetmek için modüler bir bot:gelişmiş moderasyon, seviye sistemi, ekonomi, destek talepleri, çekilişler, kayıtlar, sosyal akışlar ve eksiksiz bir web paneli. Geliştiren: {author}.",
       "stat": {
         "commands": "Komut",
         "modules": "Modül",
@@ -487,7 +529,7 @@
         },
         "economy": {
           "t": "Ekonomi",
-          "d": "Para birimi, günlük ödüller, mağaza, envanter, işler ve şans oyunları."
+          "d": "Para birimi, günlük ödüller, mağaza, envanter ve işler."
         },
         "ticket": {
           "t": "Destek talepleri",
@@ -512,6 +554,10 @@
         "globe": {
           "t": "Panel",
           "d": "Çok sunuculu web paneli: her modülü Discord komutu olmadan yapılandır."
+        },
+        "orders": {
+          "t": "Siparişler",
+          "d": "Düğme kısa bir form ve özel kanal açar. Ekip üstlenir, durumu belirler ve kapatır; müşteri yıldız verir."
         }
       }
     },
@@ -529,70 +575,70 @@
         "durationHint": "Yalnızca timeout işleminde geçerlidir."
       },
       "spam": {
-        "label": "💬 Spam ve yazma hızı",
+        "label": "Spam ve yazma hızı",
         "desc": "Bir kişinin belirli sürede kaç mesaj gönderebileceği.",
         "maxMessages": "Maks. mesaj",
         "interval": "Süre başına (ms)",
         "intervalHint": "5000 = 5 saniye"
       },
       "links": {
-        "label": "🔗 Web bağlantıları",
+        "label": "Web bağlantıları",
         "desc": "İzin verilen alan adları dışındaki bağlantıları engeller."
       },
       "invites": {
-        "label": "📨 Diğer sunucu davetleri",
+        "label": "Diğer sunucu davetleri",
         "desc": "discord.gg ve benzeri bağlantıları engeller."
       },
       "caps": {
-        "label": "🔠 CAPS LOCK",
+        "label": "CAPS LOCK",
         "desc": "Çoğunlukla büyük harfle yazılan mesajlar.",
         "percentage": "Büyük harf oranı (%)",
         "minLength": "Mesaj uzunluğundan itibaren"
       },
       "mentions": {
-        "label": "📢 Toplu etiketleme",
+        "label": "Toplu etiketleme",
         "desc": "Tek mesajdaki etiket sayısı.",
         "maxMentions": "Maks. etiket"
       },
       "repeat": {
-        "label": "🔁 Tekrar",
+        "label": "Tekrar",
         "desc": "Aynı mesaj veya karakterin tekrarı.",
         "maxRepeats": "Maks. tekrar"
       },
       "emojis": {
-        "label": "😀 Çok fazla emoji",
+        "label": "Çok fazla emoji",
         "desc": "Unicode ve sunucu emojileri birlikte sayılır.",
         "maxEmojis": "Maks. emoji"
       },
       "spoilers": {
-        "label": "⬛ Çok fazla spoiler",
+        "label": "Çok fazla spoiler",
         "desc": "Tek mesajdaki gizli bloklar.",
         "maxSpoilers": "Maks. spoiler"
       },
       "zalgo": {
-        "label": "🌀 Zalgo metni",
+        "label": "Zalgo metni",
         "desc": "Aksan işaretleriyle okunamaz hale gelen karakterler."
       },
       "phishing": {
-        "label": "🎣 Kimlik avı",
+        "label": "Kimlik avı",
         "desc": "Discord, Steam ve benzerlerini taklit eden alan adları."
       },
       "fakeNitro": {
-        "label": "🎁 Sahte Nitro",
+        "label": "Sahte Nitro",
         "desc": "Bağlantılı bedava Nitro teklifleri."
       },
       "cryptoScam": {
-        "label": "🪙 Kripto dolandırıcılığı",
+        "label": "Kripto dolandırıcılığı",
         "desc": "Airdrop ve garantili kazanç vaatleri."
       },
       "massMention": {
-        "label": "👥 Hassas toplu etiketleme",
+        "label": "Hassas toplu etiketleme",
         "desc": "Sadece karakterleri değil, benzersiz kişi ve rolleri sayar.",
         "maxMentions": "Maks. hedef",
         "countEveryone": "@everyone say"
       },
       "ghostPing": {
-        "label": "👻 Hayalet ping",
+        "label": "Hayalet ping",
         "desc": "Etiketleyip mesajı hemen silme.",
         "maxAgeSeconds": "Gönderimden sonra (sn) içinde"
       },
@@ -723,7 +769,7 @@
       },
       "economy": {
         "label": "Ekonomi",
-        "description": "Jeton, banka, mağaza, iş, soygun, kumarhane."
+        "description": "Jeton, banka, mağaza, iş, soygun."
       },
       "games": {
         "label": "Oyunlar",
@@ -804,6 +850,18 @@
       "prefixCommands": {
         "label": "Ön ekli komutlar",
         "description": "Metin ön ekiyle komut çalıştırma."
+      },
+      "orders": {
+        "label": "Siparişler",
+        "description": "Siparişler ve işler: özel kanallar, üstlenme, durumlar, dökümler, değerlendirmeler."
+      },
+      "modmail": {
+        "label": "Modmail",
+        "description": "Üyeler bota DM ile yazar, ekip özel bir kanaldan yanıtlar."
+      },
+      "channelStats": {
+        "label": "Kanal istatistikleri",
+        "description": "Canlı sayılar gösteren ses kanalları: üyeler, çevrimiçi, yasaklı ve daha fazlası."
       }
     },
     "scopeGroup": {
@@ -899,6 +957,7 @@
           "tickets": "Destek talepleri",
           "appeals": "İtirazlar",
           "applications": "Başvurular",
+          "polls": "Anketler",
           "giveaways": "Çekilişler",
           "reactionroles": "Tepki rolleri",
           "tempchannels": "Geçici kanallar",
@@ -921,35 +980,40 @@
           "apikeys": "API erişimi",
           "audit": "Denetim kaydı",
           "help": "Komutlar",
-          "plugins": "Eklentiler"
+          "plugins": "Eklentiler",
+          "extras": "Topluluk araçları",
+          "channelstats": "Kanal istatistikleri",
+          "security": "Güvenlik",
+          "servertools": "Sunucu araçları",
+          "tracking": "Takip"
         },
-        "saveFailed": "❌ Kaydetme başarısız: {error}",
-        "saved": "✅ Ayarlar kaydedildi!",
-        "saveError": "❌ Kaydetme hatası - bağlantınızı kontrol edip tekrar deneyin.",
-        "imageUploaded": "✅ Görsel yüklendi!",
-        "uploadError": "❌ Yükleme hatası",
+        "saveFailed": "Kaydetme başarısız: {error}",
+        "saved": "Ayarlar kaydedildi!",
+        "saveError": "Kaydetme hatası - bağlantınızı kontrol edip tekrar deneyin.",
+        "imageUploaded": "Görsel yüklendi!",
+        "uploadError": "Yükleme hatası",
         "backupCreating": "Yedek oluşturuluyor...",
-        "backupCreated": "✅ Yedek oluşturuldu: {filename}",
-        "error": "❌ Hata",
-        "panelSent": "✅ {type} gönderildi!",
+        "backupCreated": "Yedek oluşturuldu: {filename}",
+        "error": "Hata",
+        "panelSent": "{type} gönderildi!",
         "sendError": "Gönderme hatası",
         "sentMessage": "Gönderilen mesaj",
         "untitledMessage": "Başlıksız mesaj",
         "selectChannel": "Bir kanal seçin!",
         "embedName": "Embed",
         "nothingToSaveMessage": "Kaydedilecek bir şey yok - önce bir mesaj yazın.",
-        "draftSaved": "💾 Kaydedildi!",
+        "draftSaved": "Kaydedildi!",
         "messageNoChannel": "Bu mesajın kanalı yok - yükleyin, bir kanal seçin ve ardından gönderin.",
         "sentPanel": "Gönderilen panel",
         "untitledPanel": "Başlıksız panel",
         "addButton": "En az bir düğme ekleyin!",
-        "reactionRolesSent": "✅ Tepki rolleri gönderildi!",
+        "reactionRolesSent": "Tepki rolleri gönderildi!",
         "noPanelEditing": "Düzenlenen bir panel yok - önce gönderilmiş bir paneli yükleyin.",
-        "panelUpdated": "✅ Panel güncellendi!",
+        "panelUpdated": "Panel güncellendi!",
         "nothingToSavePanel": "Kaydedilecek bir şey yok - önce paneli ayarlayın.",
         "panelNoChannel": "Bu panelin kanalı yok - yükleyin, bir kanal seçin ve ardından gönderin.",
-        "plainText": "💬 Düz metin",
-        "embedBtn": "📋 Embed",
+        "plainText": "Düz metin",
+        "embedBtn": "Embed",
         "embedTitle": "Başlık",
         "embedColor": "Renk",
         "embedDescription": "Açıklama ({vars})",
@@ -957,15 +1021,15 @@
         "embedThumbnailUrl": "Küçük resim URL'si (üye avatarı için {avatar})",
         "embedFooter": "Alt bilgi",
         "addTimestamp": "Zaman damgası ekle",
-        "savedToLibrary": "💾 Mesaj kitaplığınıza kaydedildi!",
-        "loadSaved": "📥 Kayıtlı mesajdan yükle…",
+        "savedToLibrary": "Mesaj kitaplığınıza kaydedildi!",
+        "loadSaved": "Kayıtlı mesajdan yükle…",
         "untitled": "Başlıksız",
-        "saveAsMessage": "💾 Mesaj olarak kaydet",
+        "saveAsMessage": "Mesaj olarak kaydet",
         "stickyIncomplete": "Önce bir kanal seçin ve mesajı yazın.",
-        "back": "← Geri",
+        "back": "Geri",
         "server": "Sunucu",
-        "lockDashboard": "🔒 Panoyu kilitle",
-        "refresh": "🔄 Yenile",
+        "lockDashboard": "Panoyu kilitle",
+        "refresh": "Yenile",
         "save": "Kaydet"
       },
       "common": {
@@ -983,7 +1047,7 @@
       },
       "apikeys": {
         "createFailed": "Anahtar oluşturulamadı ({status})",
-        "networkError": "❌ Ağ hatası - bağlantınızı kontrol edip tekrar deneyin.",
+        "networkError": "Ağ hatası - bağlantınızı kontrol edip tekrar deneyin.",
         "revokeConfirm": "Bu API anahtarı iptal edilsin mi? Onu kullanan her şey hemen çalışmayı durduracak.",
         "revokeFailed": "Anahtar iptal edilemedi ({status})",
         "title": "API erişimi",
@@ -1058,32 +1122,38 @@
         "select": "-- Seç --"
       },
       "appeals": {
-        "title": "🛡️ İtirazlar",
+        "title": "İtirazlar",
         "intro": "{command} komutundan ve herkese açık itiraz sayfasından gelen itirazların düşeceği kanal. Banladığınız veya susturduğunuz kullanıcılar buraya yazar.",
         "channel": "İtiraz kanalı",
         "instructions": "İtiraz talimatları (kullanıcıya gösterilir)",
         "instructionsPlaceholder": "Cezanın neden haksız olduğunu düşündüğünü yaz. Somut ve nazik ol.",
-        "enablePublic": "Herkese açık itiraz sayfasını etkinleştir"
+        "enablePublic": "Herkese açık itiraz sayfasını etkinleştir",
+        "panelChannel": "Panel kanalı"
       },
       "applications": {
-        "title": "📝 Başvurular",
+        "title": "Başvurular",
         "channel": "Başvuru kanalı",
         "reviewChannel": "İnceleme kanalı (yetkililer için)",
         "approvedRole": "Onaydan sonra verilecek rol",
         "questions": "Sorular (her satıra bir tane)",
-        "questionsPlaceholder": "Kaç yaşındasın?\nNeden katılmak istiyorsun?\nDeneyimin var mı?"
+        "questionsPlaceholder": "Kaç yaşındasın?\nNeden katılmak istiyorsun?\nDeneyimin var mı?",
+        "panelTitle": "Panel başlığı",
+        "panelText": "Panel metni",
+        "buttonLabel": "Düğme metni",
+        "modalTitle": "Form penceresi başlığı",
+        "successText": "Gönderim sonrası mesaj ({id} = başvuru numarası)"
       },
       "autoresponse": {
-        "title": "💬 Otomatik yanıtlar",
+        "title": "Otomatik yanıtlar",
         "intro": "Anahtar kelimelere otomatik yanıtlar.",
         "trigger": "Tetikleyici",
         "answer": "Yanıt",
         "add": "+ Ekle"
       },
       "backup": {
-        "title": "💾 Sunucu yedeği",
+        "title": "Sunucu yedeği",
         "intro": "Sunucu ayarlarının tam yedeğini oluştur.",
-        "create": "💾 Yedek oluştur",
+        "create": "Yedek oluştur",
         "savedTitle": "Kayıtlı yedekler",
         "pathHint": "Yedek dosyaları sunucuda şu konumda saklanır:",
         "empty": "Henüz yedek yok.",
@@ -1104,23 +1174,38 @@
         "restoreDoneBotSuffix": ", bot ayarları da geri yüklendi",
         "restoreErrorsSuffix": ", {n} hata",
         "restoreError": "Yedek geri yüklenemedi.",
-        "refresh": "🔄 Listeyi yenile"
+        "refresh": "Listeyi yenile",
+        "dataIntro": "Yukarıdaki yedek sunucu yapısını ve ayarları kaydeder. Seviyeler, ekonomi, uyarılar ve biletler ayrı tutulur. MySQL kullanıyorsan bunları mysqldump ile yedekle.",
+        "dataDownload": "Bu sunucunun bot verilerini indir (JSON)",
+        "dbTitle": "Veritabanı denetimi",
+        "dbIntro": "Botun veritabanını ({backend}) bozuk dosyalar, hatalı sayılar, yinelenen satırlar ve eksik sütunlar için denetler. Yalnızca bot sahibi çalıştırabilir. Onarımdan önce değiştirilecek satırlar data/auto-backups/pre-repair-* klasörüne kaydedilir.",
+        "dbCheck": "Veritabanını denetle",
+        "dbRepair": "Onarılabilenleri onar",
+        "dbBusy": "Çalışıyor...",
+        "dbClean": "Sorun bulunamadı ({tables} tablo, {rows} satır).",
+        "dbFound": "{tables} tabloda {n} tür sorun.",
+        "dbFixable": "onarılabilir",
+        "dbManual": "elle müdahale gerekir",
+        "dbRepaired": "{fixed} tür sorun düzeltildi, {left} kaldı. Değiştirilen satırların kopyası: {path}",
+        "dbError": "Veritabanı denetimi başarısız oldu.",
+        "dbNotOwner": "Veritabanını yalnızca bot sahibi denetleyebilir.",
+        "dbRepairConfirm": "Veritabanı şimdi onarılsın mı? Değiştirilecek satırlar önce kaydedilir."
       },
       "birthday": {
-        "title": "🎂 Doğum günü sistemi",
+        "title": "Doğum günü sistemi",
         "enable": "Günlük doğum günü duyurularını etkinleştir (sunucu saatiyle 08:00)",
         "channel": "Duyuru kanalı",
         "role": "Doğum günü rolü (isteğe bağlı, gün boyunca verilir)",
         "message": "Mesaj ({user}, {username}, {age}, {server})",
         "messagePlaceholder": "🎉 Doğum günün kutlu olsun {user}! 🎂",
         "messageType": "Mesaj türü",
-        "plainText": "💬 Düz metin",
-        "embed": "📋 Embed",
+        "plainText": "Düz metin",
+        "embed": "Embed",
         "embedColor": "Embed rengi",
         "help": "Üyeler doğum günlerini {set} ile ayarlar, {view} ile görüntüler ve yaklaşanları {list} ile görür."
       },
       "confessions": {
-        "title": "🤫 İtiraflar",
+        "title": "İtiraflar",
         "enable": "Anonim itirafları etkinleştir ({command})",
         "channel": "İtiraf kanalı",
         "logChannel": "Yetkili log kanalı (isteğe bağlı - moderasyon için anonimliği kaldırılmış bir kopya tutar)",
@@ -1129,7 +1214,7 @@
         "help": "İtiraflar bot tarafından artan numarayla paylaşılır, bu yüzden yazar kanalda gizli kalır. Bir yetkili log kanalı belirlerseniz moderatörler kimin ne yazdığını yine görebilir - kötüye kullanıma karşı işe yarar. Numaralandırma ve yazar kayıtları bot tarafından gizli tutulur."
       },
       "counting": {
-        "title": "🔢 Sayma",
+        "title": "Sayma",
         "enable": "Sayma oyununu etkinleştir",
         "channel": "Sayma kanalı",
         "allowSameUser": "Aynı kullanıcının art arda iki kez saymasına izin ver",
@@ -1141,15 +1226,15 @@
       },
       "crypto": {
         "title": "₿ Kripto ve NFT",
-        "trackedTitle": "💰 Takip edilen para birimleri",
+        "trackedTitle": "Takip edilen para birimleri",
         "coins": "Coinler (BTC, ETH...)",
         "currency": "Para birimi",
-        "nftTitle": "🖼️ NFT koleksiyonları",
+        "nftTitle": "NFT koleksiyonları",
         "nftEnable": "NFT takibini etkinleştir",
         "collections": "Koleksiyonlar (OpenSea slug)"
       },
       "economy": {
-        "title": "💰 Ekonomi",
+        "title": "Ekonomi",
         "currencyName": "Para birimi adı",
         "emoji": "Emoji",
         "startingBalance": "Başlangıç bakiyesi",
@@ -1159,26 +1244,21 @@
         "workMin": "Çalışma min.",
         "workMax": "Çalışma maks.",
         "workCooldown": "Çalışma bekleme süresi (sn)",
-        "gamblingTitle": "🎰 Kumar",
+        "gamblingTitle": "Bahisli oyunlar",
         "game": {
           "coinflip": "Yazı tura",
-          "slots": "Slot",
-          "roulette": "Rulet",
-          "blackjack": "Blackjack",
-          "dice": "Zar",
-          "crash": "Crash",
           "rps": "Taş kağıt makas"
         },
         "minBet": "Minimum bahis",
         "maxBet": "Maksimum bahis",
-        "bankTitle": "🏦 Banka",
+        "bankTitle": "Banka",
         "enableBank": "Bankayı etkinleştir",
         "dailyInterest": "Günlük faiz %"
       },
       "embed": {
-        "title": "📨 Embed oluşturucu",
-        "modeEmbed": "📋 Embed",
-        "modePlain": "💬 Düz metin",
+        "title": "Embed oluşturucu",
+        "modeEmbed": "Embed",
+        "modePlain": "Düz metin",
         "channel": "Kanal",
         "color": "Renk",
         "senderName": "Gönderen adı (isteğe bağlı)",
@@ -1205,41 +1285,52 @@
         "sending": "Gönderiliyor…",
         "sendMessage": "Mesajı gönder",
         "sendEmbed": "Embed'i gönder",
-        "saveDraft": "💾 Taslağı kaydet",
-        "savedTitle": "💾 Kaydedilen ve gönderilen mesajlar",
+        "saveDraft": "Taslağı kaydet",
+        "savedTitle": "Kaydedilen ve gönderilen mesajlar",
         "savedIntro": "Gönderdiğin her mesaj burada saklanır. Düzenleyerek oluşturucuya geri yükleyebilir, yeni bir mesaja kopyalayabilir, yeniden gönderebilir veya silebilirsin.",
         "savedEmpty": "Henüz kayıtlı mesaj yok - yukarıdan bir mesaj gönderin veya kaydedin.",
         "untitled": "Başlıksız",
-        "statusSent": "📤 Gönderildi",
-        "statusDraft": "📝 Taslak",
-        "edit": "✏️ Düzenle",
-        "duplicate": "📋 Çoğalt",
-        "resend": "📤 Yeniden gönder"
+        "statusSent": "Gönderildi",
+        "statusDraft": "Taslak",
+        "edit": "Düzenle",
+        "duplicate": "Çoğalt",
+        "resend": "Yeniden gönder"
       },
       "feeds": {
-        "title": "📰 RSS akışları",
-        "intro": "RSS akışlarının otomatik paylaşımı.",
+        "title": "RSS akışları",
+        "intro": "RSS ve Atom akışlarını kanallarına gönderir. Her akışın kendi zamanlayıcısı var. Değişiklikten sonra kaydet.",
         "urlPlaceholder": "RSS URL'si",
         "channel": "Kanal",
         "force": "Şimdi gönder",
-        "forceHint": "Zamanlamayı beklemeden akışı hemen kontrol eder ve en son öğeyi paylaşır.",
+        "forceHint": "En yeni yazıyı hemen gönderir. Yeni akışı önce kaydet.",
         "forceSent": "Gönderildi: {title}",
-        "forceError": "Akış gönderilemedi."
+        "forceError": "Akış gönderilemedi.",
+        "enabled": "Akış açık",
+        "mode": "Ne zaman gönderilsin",
+        "modeNew": "Yeni yazı çıkınca",
+        "modeInterval": "Belirli aralıklarla",
+        "modeDaily": "Her gün belirli saatte",
+        "minutes": "Dakika aralığı (en az 5)",
+        "time": "Saat ({zone})",
+        "repeat": "Yeni yoksa son yazıyı tekrar gönder",
+        "mention": "Rolü etiketle",
+        "message": "Yazının üstündeki metin",
+        "remove": "Akışı kaldır"
       },
       "games": {
-        "title": "🎮 Oyunlar",
+        "title": "Oyunlar",
         "intro": "Oyunlar kendi sayfalarında ayarlanır - tek tek açma, çalıştıkları kanallar, süre sınırları ve ödüller.",
         "open": "Oyun ayarlarını aç"
       },
       "giveaways": {
-        "howToTitle": "ℹ️ Çekiliş nasıl başlatılır",
+        "howToTitle": "Çekiliş nasıl başlatılır",
         "howToIntro": "Çekilişler sunucunuzda {command} komutuyla başlatılır - içeriği orada yazarsınız:",
         "optPrize": "neyi dağıttığın",
         "optDuration": "örn. 1h, 30m, 2d",
         "optWinners": "kazanan sayısı",
         "optOptional": "isteğe bağlı",
         "howToOutro": "Üyeler 🎉 düğmesine tıklayarak katılır ve süre bitince bot kazananları otomatik seçer. Devam eden çekilişleri {end}, {reroll} ve {list} ile yönetebilirsiniz. Aşağıdaki alanlar modül varsayılanlarıdır.",
-        "title": "🎉 Çekilişler",
+        "title": "Çekilişler",
         "channel": "Kanal",
         "any": "-- Herhangi --",
         "emoji": "Emoji",
@@ -1264,17 +1355,21 @@
       },
       "automod": {
         "ignoreAdmins": "Yöneticileri denetleme",
-        "exemptTitle": "🪪 Muaf roller ve kanallar",
+        "exemptTitle": "Muaf roller ve kanallar",
         "searchRole": "Rol ara...",
         "noExemptRole": "Muaf rol yok",
         "searchChannel": "Kanal ara...",
         "allChannels": "AutoMod tüm kanallarda çalışır",
-        "bannedWords": "🚫 Yasaklı kelimeler",
+        "bannedWords": "Yasaklı kelimeler",
         "bannedWordsPlaceholder": "kelime1, kelime2, kelime3",
         "bannedWordsHint": "Virgülle ayırın. Yeni satır da çalışır. Büyük/küçük harf ayrımı yapılmaz.",
-        "allowedDomains": "✅ İzin verilen alan adları",
+        "allowedDomains": "İzin verilen alan adları",
         "allowedDomainsHint": "Virgülle ayırın. Bağlantı filtresi açıkken geçerlidir - bu alan adlarına giden bağlantılar geçer.",
-        "filters": "⚙️ Filtreler"
+        "filters": "Filtreler",
+        "importWords": "Kelime listesini içe aktar",
+        "importDomains": "Varsayılan alan adlarını ekle",
+        "wholeWords": "Yalnızca tam kelimeler",
+        "wholeWordsHint": "Açık: \"ass\", \"class\" içinde yakalanmaz. Kapalı: yasaklı kelime başka kelimelerin içinde de yakalanır."
       }
     },
     "tabsB": {
@@ -1300,13 +1395,15 @@
         "save": "Kaydet"
       },
       "help": {
-        "title": "💬 Komutlar",
+        "title": "Komutlar",
         "intro": "{total} komut. Ön ek komutları modülü açıksa komut ön ekle de çalışır.",
         "group": {
-          "moderation": "🔨 Moderasyon",
-          "administration": "⚙️ Yönetim",
-          "utility": "🧰 Araçlar",
-          "fun": "🎮 Eğlence ve oyunlar"
+          "moderation": "Moderasyon",
+          "administration": "Yönetim",
+          "utility": "Araçlar",
+          "fun": "Eğlence ve oyunlar",
+          "voice": "Ses",
+          "economy": "Ekonomi"
         },
         "cmd": {
           "altcheck": "Bir üyenin alternatif hesap olup olmadığını sezgisel olarak denetler (hesap yaşı, avatar, roller)",
@@ -1339,7 +1436,6 @@
           "untimeout": "Bir üyenin zaman aşımını kaldırır",
           "warn": "Bir üyeyi uyarır",
           "persist": "Bir üye sunucuya tekrar katıldığında rollerini ve takma adını geri yükler",
-          "premium": "Premium kademelerini yönetir (yalnızca bot sahibi)",
           "afk": "AFK durumunu ayarlar",
           "apply": "Başvuru sistemi",
           "autoresponse": "Otomatik yanıtları yönetir",
@@ -1379,11 +1475,12 @@
           "matchmaking": "Oyun eşleştirme sistemi",
           "poll": "Anket oluşturur",
           "quest": "Sunucu görevleri ve meydan okumalar",
-          "trivia": "Bilgi yarışması sorularını yanıtla, ödül kazan"
+          "trivia": "Bilgi yarışması sorularını yanıtla, ödül kazan",
+          "event": "Kayıt ve hatırlatmalı etkinlikler planla"
         }
       },
       "leveling": {
-        "title": "⭐ Seviye sistemi",
+        "title": "Seviye sistemi",
         "xpMin": "XP en az",
         "xpMax": "XP en çok",
         "cooldown": "Bekleme süresi (sn)",
@@ -1395,70 +1492,70 @@
         "dm": "DM",
         "disabled": "Devre dışı",
         "levelUpMessage": "Seviye atlama mesajı ({user}, {level}, {xp})",
-        "levelUpPlaceholder": "🎉 {user} {level}. seviyeye ulaştı!",
+        "levelUpPlaceholder": "{user} {level}. seviyeye ulaştı!",
         "voiceXp": "Ses XP",
         "stackRoles": "Rol ödüllerini biriktir",
-        "roleRewards": "🏆 Rol ödülleri",
+        "roleRewards": "Rol ödülleri",
         "levelCol": "Seviye",
         "lvlPlaceholder": "Sv.",
-        "xpExceptions": "🚫 XP istisnaları",
+        "xpExceptions": "XP istisnaları",
         "noXpRole": "XP kazanmayan roller",
         "noXpRoleEmpty": "Herkes XP kazanır",
         "noXpChannels": "XP kazanılmayan kanallar",
         "noXpChannelsEmpty": "XP her yerde kazanılır"
       },
       "logging": {
-        "title": "📝 Günlük kaydı",
+        "title": "Günlük kaydı",
         "categoryHint": "Kendi kanalı olmayan kategori “Sunucu” kanalına kaydedilir.",
         "disabled": "Devre dışı",
-        "events": "🔔 Olaylar",
+        "events": "Olaylar",
         "eventsHint": "Devre dışı bir olay, kategorisine kanal atanmış olsa bile kaydedilmez.",
-        "ignoredChannels": "🚫 Yok sayılan kanallar",
+        "ignoredChannels": "Yok sayılan kanallar",
         "ignoredHint": "Bu kanallardaki olaylar kaydedilmez",
         "loggedEverywhere": "Her yerde kaydedilir",
         "cat": {
           "moderation": {
-            "label": "🛡️ Moderasyon",
+            "label": "Moderasyon",
             "desc": "Yasak, atma, uyarı, susturma"
           },
           "messages": {
-            "label": "💬 Mesajlar",
+            "label": "Mesajlar",
             "desc": "Düzenleme, silme"
           },
           "members": {
-            "label": "👥 Üyeler",
+            "label": "Üyeler",
             "desc": "Katılma, ayrılma, takma ad, avatar"
           },
           "server": {
-            "label": "⚙️ Sunucu",
+            "label": "Sunucu",
             "desc": "Sunucu ayarları"
           },
           "voice": {
-            "label": "🔊 Ses",
+            "label": "Ses",
             "desc": "Katılma, ayrılma, taşınma"
           },
           "roles": {
-            "label": "🎭 Roller",
+            "label": "Roller",
             "desc": "Üye rol değişiklikleri"
           },
           "channels": {
-            "label": "📁 Kanallar",
+            "label": "Kanallar",
             "desc": "Oluşturma, silme, güncelleme"
           },
           "invites": {
-            "label": "🔗 Davetler",
+            "label": "Davetler",
             "desc": "Davet oluşturma, silme"
           },
           "threads": {
-            "label": "🧵 Konular",
+            "label": "Konular",
             "desc": "Konu oluşturma, silme, güncelleme"
           },
           "emojis": {
-            "label": "😀 Emojiler",
+            "label": "Emojiler",
             "desc": "Emoji ve çıkartma değişiklikleri"
           },
           "boosts": {
-            "label": "💎 Boostlar",
+            "label": "Boostlar",
             "desc": "Sunucu boostları"
           }
         },
@@ -1484,10 +1581,10 @@
         "colorGrey": "Gri",
         "colorGreen": "Yeşil",
         "colorRed": "Kırmızı",
-        "editing": "✏️ Discord’a zaten gönderilmiş bir paneli düzenliyorsun (mesaj {id}). “Paneli güncelle” asıl mesajı yerinde düzenler.",
-        "stopEditing": "✕ Düzenlemeyi bitir",
-        "title": "🎭 Tepki rolleri",
-        "titlePh": "🎭 Rolünü seç",
+        "editing": "Discord’a zaten gönderilmiş bir paneli düzenliyorsun (mesaj {id}). “Paneli güncelle” asıl mesajı yerinde düzenler.",
+        "stopEditing": "Düzenlemeyi bitir",
+        "title": "Tepki rolleri",
+        "titlePh": "Rolünü seç",
         "type": "Tür",
         "typeMultiple": "Multiple - birden fazla rol",
         "typeSingle": "Single - yalnızca bir tane",
@@ -1495,34 +1592,36 @@
         "senderNamePh": "Bu panel için bot adı",
         "senderAvatar": "Gönderen avatar URL’si (isteğe bağlı)",
         "webhookNote": "Gönderen adı veya avatarı ayarlandığında panel bir webhook üzerinden gönderilir - botun o kanalda Webhook’ları Yönet izni olmalıdır. Düğmeler her zamanki gibi çalışır.",
-        "buttons": "🔘 Düğmeler",
+        "buttons": "Düğmeler",
         "buttonLabelPh": "Metin",
         "buttonColor": "Düğme rengi",
         "updatePanel": "Paneli güncelle",
         "sendAsNew": "Yeni olarak gönder",
         "send": "Gönder",
-        "preview": "👁️ Önizleme",
+        "preview": "Önizleme",
         "defaultDescription": "Rol eklemek veya kaldırmak için bir düğmeye tıkla.",
         "footer": "Vorqul DS BOT • Tepki rolleri",
         "noButtons": "Henüz düğme yok - yukarıdan bir tane ekle.",
         "singleMode": "Single modu: bir rol seçmek bu panelin diğer rollerini kaldırır.",
-        "savedPanels": "💾 Kaydedilen ve gönderilen paneller",
+        "savedPanels": "Kaydedilen ve gönderilen paneller",
         "savedHint": "Gönderilen her panel buraya otomatik kaydedilir; geri yükleyip düzenleyebilir ve yeniden gönderebilirsin.",
         "noSaved": "Henüz kayıtlı panel yok.",
         "savedMeta": "{count} düğme · {status} · {date}",
         "onDiscord": "Discord’da",
         "sent": "gönderildi",
         "draft": "taslak",
-        "load": "Yükle"
+        "load": "Yükle",
+        "noEmoji": "Emoji yok",
+        "serverEmoji": "Sunucu emojisi"
       },
       "reminders": {
-        "title": "⏰ Hatırlatıcılar",
+        "title": "Hatırlatıcılar",
         "hint": "/reminder komutunun ayarları.",
         "maxPerUser": "Kullanıcı başına en fazla hatırlatıcı",
         "maxDuration": "En uzun süre (gün)"
       },
       "reputation": {
-        "title": "⭐ İtibar",
+        "title": "İtibar",
         "enable": "İtibar sistemini etkinleştir",
         "cooldown": "Aynı kullanıcıya itibar verme arasındaki bekleme (saat)",
         "allowNegative": "Negatif itibara izin ver",
@@ -1538,10 +1637,10 @@
         "notifChannel": "Bildirim kanalı",
         "mentionRole": "Etiketlenecek rol (isteğe bağlı)",
         "customMessage": "Özel mesaj (isteğe bağlı)",
-        "customPh": "🔴 Yeni gönderi!"
+        "customPh": "Yeni gönderi!"
       },
       "starboard": {
-        "title": "⭐ Starboard",
+        "title": "Starboard",
         "channel": "Starboard kanalı",
         "minReactions": "En az tepki",
         "selfStar": "Kendi mesajına yıldız vermeye izin ver",
@@ -1549,7 +1648,7 @@
         "noneIgnored": "Hiçbir kanal yok sayılmıyor"
       },
       "sticky": {
-        "title": "📌 Sabit mesajlar",
+        "title": "Sabit mesajlar",
         "intro": "Sabit mesaj, biri yazdığında kanalın en altına yeniden gönderilir, böylece hiç kaybolmaz. Panelden yapılan değişiklikler o kanaldaki sonraki mesajda uygulanır; {cmd} anında uygulanır.",
         "messagePh": "Bu mesaj kanalın en altında kalır.",
         "plainText": "Düz metin",
@@ -1560,10 +1659,10 @@
         "none": "Henüz sabit mesaj yok.",
         "kindEmbed": "embed",
         "kindText": "metin",
-        "saveHint": "Değişiklikleri kalıcı yapmak için üstteki 💾 Kaydet’e tıkla."
+        "saveHint": "Değişiklikleri kalıcı yapmak için üstteki Kaydet’e tıkla."
       },
       "suggestions": {
-        "title": "💡 Öneriler",
+        "title": "Öneriler",
         "channel": "Öneri kanalı",
         "upvote": "Olumlu emoji",
         "downvote": "Olumsuz emoji",
@@ -1571,36 +1670,44 @@
         "anonymous": "Anonim önerilere izin ver"
       },
       "tags": {
-        "title": "🏷️ Özel etiketler",
+        "title": "Özel etiketler",
         "hint": "/tag ile hızlı yanıtlar.",
         "namePh": "Ad",
-        "contentPh": "İçerik"
+        "contentPh": "İçerik",
+        "vars": "{user} {username} {server} {channel} {members} {args} {arg1}…{arg9}   {if:args}…{else}…{/if}   {if:role:ROLE_ID}…{/if}",
+        "requireRole": "Gerekli rol",
+        "giveRole": "Kullanınca verilen rol",
+        "anyone": "herkes",
+        "none": "yok"
       },
       "temp": {
-        "title": "🔊 Geçici kanallar",
+        "title": "Geçici kanallar",
         "hub": "Join to Create kanalı",
         "category": "Kategori",
         "sameCategory": "-- Aynı --",
-        "nameFormat": "Ad biçimi ({user}, {game})",
-        "nameFormatPh": "🎮 {user} kanalı",
+        "nameFormat": "Ad biçimi ({user})",
+        "nameFormatPh": "{user} kanalı",
         "limit": "Sınır (0 = sınırsız)",
-        "bitrate": "Bit hızı (kbps)"
+        "bitrate": "Bit hızı (kbps)",
+        "control": "Kontrol kanalı (oyuncular kendi kanallarını burada yönetir)",
+        "controlNone": "-- Yok, düğmeler ses kanalı sohbetinde görünür --",
+        "controlHint": "Oyuncular bu metin kanalından kendi kanallarını kilitler, açar, sınır veya şifre koyar. Bot oraya düğmeli bir panel gönderir. Yalnızca doğru üyelerin gördüğü bir kanal seçin."
       },
       "tickets": {
         "panelName": "Bilet paneli",
-        "title": "🎫 Biletler",
+        "title": "Biletler",
         "panelChannel": "Panel kanalı",
         "ticketCategory": "Bilet kategorisi",
         "noSupportRole": "Destek rolü yok",
         "transcriptChannel": "Döküm kanalı",
         "maxPerUser": "Kullanıcı başına en fazla bilet",
-        "panel": "📋 Panel",
-        "panelTitlePh": "🎫 Destek",
+        "panel": "Panel",
+        "panelTitlePh": "Destek",
         "panelDescPh": "Bilet oluşturmak için düğmeye tıkla",
-        "buttonTextPh": "📩 Bilet oluştur",
+        "buttonTextPh": "Bilet oluştur",
         "welcomeInTicket": "Biletteki karşılama mesajı",
         "welcomePh": "Hoş geldin! Sorununu anlat...",
-        "categoriesTitle": "🎟️ Bilet kategorileri (isteğe bağlı)",
+        "categoriesTitle": "Bilet kategorileri (isteğe bağlı)",
         "categoriesHint": "Kategori eklersen panelde her biri için bir düğme görünür (kendi Discord kategorisi, destek rolü ve karşılama mesajı). Kategori yoksa yukarıdaki tek düğme kullanılır.",
         "buttonName": "Düğme adı",
         "defaultCategoryLabel": "Destek",
@@ -1618,22 +1725,31 @@
         "typeCaptcha": "Captcha",
         "roleAfter": "Doğrulama sonrası rol",
         "buttonTextPh": "✅ Doğrula",
-        "send": "Gönder"
+        "send": "Gönder",
+        "format": "Biçim",
+        "formatEmbed": "Embed (biçimli kart)",
+        "formatText": "Düz metin",
+        "rulesTitle": "Kural başlığı (isteğe bağlı)",
+        "rulesText": "Kural metni (isteğe bağlı)",
+        "exampleRules": "Örnek ekle",
+        "formatHint": "Discord biçimlendirmesi çalışır: **kalın**, *italik*, __altı çizili__, ~~üstü çizili~~, `kod`, > alıntı, - liste.",
+        "footer": "Alt bilgi metni",
+        "color": "Renk"
       },
       "warnings": {
-        "title": "⚠️ Otomatik işlemler",
+        "title": "Otomatik işlemler",
         "hint": "Uyarı sayısına ulaşıldığında yapılacak işlemler.",
         "warnsWithin": "uyarı,",
-        "daysArrow": "gün içinde →",
+        "daysSuffix": "gün içinde",
         "mute": "Sustur",
         "kick": "At",
         "tempban": "GeçiciBan",
         "ban": "Yasakla",
-        "immunity": "🛡️ Dokunulmazlık rolleri",
+        "immunity": "Dokunulmazlık rolleri",
         "noImmune": "Hiçbir rol dokunulmaz değil"
       },
       "webhooks": {
-        "title": "🔗 Giden webhook’lar",
+        "title": "Giden webhook’lar",
         "intro": "Sunucu olaylarını kendi uç noktana POST ile gönderir. Her istek, doğrulayabilmen için {sig} ile imzalanır.",
         "enable": "Giden webhook’ları etkinleştir",
         "url": "Webhook URL’si",
@@ -1652,7 +1768,7 @@
         "saveFirst": "Önce değişiklikleri kaydet - test, kayıtlı webhook’u dener."
       },
       "welcome": {
-        "welcomeHeading": "👋 Karşılama mesajı",
+        "welcomeHeading": "Karşılama mesajı",
         "messageVars": "Mesaj ({user}, {server}, {memberCount})",
         "messagePh": "{user}, {server} sunucusuna hoş geldin! 🎉",
         "msgTypeHint": "Düz metin yukarıdaki mesajı olduğu gibi gönderir. Embed, aşağıdaki alanlarla zengin bir kart gönderir.",
@@ -1663,13 +1779,113 @@
         "preview": "Önizleme",
         "thumbnail": "Küçük resim (avatar için {avatar})",
         "footer": "Alt bilgi",
-        "goodbyeHeading": "👋 Veda mesajı",
+        "goodbyeHeading": "Veda mesajı",
         "goodbyeLabel": "Veda mesajı",
-        "autoRole": "🎭 Otomatik rol",
-        "dmHeading": "📩 Yeni üyelere DM mesajı",
+        "autoRole": "Otomatik rol",
+        "dmHeading": "Yeni üyelere DM mesajı",
         "sendDm": "Yeni üyelere DM gönder",
         "dmPh": "Sunucuya hoş geldin! Lütfen kuralları oku...",
-        "dmLabel": "DM mesajı"
+        "dmLabel": "DM mesajı",
+        "livePreview": "Örnek verilerle önizleme"
+      },
+      "chanstats": {
+        "title": "Kanal istatistikleri",
+        "intro": "Kilitli bir kategorideki ses kanalları canlı sayılar gösterir, örneğin \"Members: 314\". İstemediklerini kapat.",
+        "category": "Kategori adı",
+        "interval": "Her (dakika) güncelle",
+        "locked": "Kimse katılamasın diye kanalları kilitle",
+        "reset": "Sıfırla",
+        "hint": "Sayının görünmesini istediğin yere {count} yaz. Varsayılan 30 dakikadır; Discord kanal başına 10 dakikada iki yeniden adlandırmaya izin verir, bu yüzden en az 5.",
+        "needs": "Botun Kanalları Yönet izni gerekir. Yasaklı için Üyeleri Yasakla gerekir. Çevrimiçi için Presence intent gerekir: Developer Portal'da etkinleştir ve sunucuda PRESENCE_INTENT=true ayarla.",
+        "metric": {
+          "members": "Üyeler",
+          "humans": "İnsanlar",
+          "bots": "Botlar",
+          "online": "Çevrimiçi",
+          "voice": "Seste",
+          "boosts": "Takviyeler",
+          "boostTier": "Takviye seviyesi",
+          "channels": "Kanallar",
+          "roles": "Roller",
+          "bans": "Yasaklı"
+        },
+        "useCategory": "Sayaçları bir kategoriye koy (kapalı: kategorisiz oluşturulur; mevcut kanallar asla taşınmaz)"
+      },
+      "security": {
+        "raidTitle": "Anti-raid",
+        "raidIntro": "Kısa sürede çok sayıda hesap katıldığında devreye girer ve çok yeni hesapları reddedebilir.",
+        "nukeTitle": "Anti-nuke",
+        "nukeIntro": "Kanalları, rolleri veya yasakları çok hızlı silen ya da değiştiren üyeyi cezalandırır. İşlem başına limitler /antinuke ile ayarlanır.",
+        "enabled": "Açık",
+        "joinThreshold": "Tetiklemek için katılım sayısı",
+        "joinInterval": "Süre (saniye)",
+        "raidAction": "Baskında işlem",
+        "minAge": "Asgari hesap yaşı (gün, 0 = kapalı)",
+        "ageAction": "Çok yeni hesaplar için işlem",
+        "notify": "Uyarı kanalı",
+        "dmOnReject": "Reddedilen hesaba DM gönder",
+        "punishment": "Ceza",
+        "nukeLog": "Log kanalı",
+        "ignoreBots": "Botları yok say",
+        "limits": "İşlem başına limitler (açık, maks. işlem, saniye)",
+        "limitMax": "Maks. işlem",
+        "limitWindow": "Saniye cinsinden süre",
+        "limitsHint": "Sol kutu: izin verilen işlem sayısı, sağ kutu: kaç saniye içinde.",
+        "wlRoles": "Asla cezalandırılmayan roller",
+        "wlUsers": "Asla cezalandırılmayan kullanıcı ID'leri (virgülle ayır)",
+        "action": {
+          "channelDelete": "Kanal silme",
+          "channelCreate": "Kanal oluşturma",
+          "roleDelete": "Rol silme",
+          "roleCreate": "Rol oluşturma",
+          "ban": "Üye yasaklama",
+          "kick": "Üye atma",
+          "webhookCreate": "Webhook oluşturma",
+          "emojiDelete": "Emoji silme",
+          "memberRoleUpdate": "Toplu rol verme"
+        }
+      },
+      "tools": {
+        "saved": "Kaydedildi.",
+        "failed": "Kaydedilemedi.",
+        "save": "Kaydet",
+        "enabled": "Açık",
+        "logChannel": "Log kanalı",
+        "channel": "Kanal",
+        "minAge": "Asgari hesap yaşı (gün)",
+        "requireAvatar": "Profil resmi iste",
+        "hour": "Saat (UTC)",
+        "thread": "Her sorunun altında konu aç",
+        "removePrevious": "Önceki seviye rolünü al",
+        "addRow": "Seviye rolü ekle",
+        "joinTitle": "Riskli katılım koruması",
+        "joinIntro": "Yeni üyenin hesabı çok yeniyse veya avatarı yoksa log kanalına uyarı gönderir.",
+        "qotdTitle": "Günün sorusu",
+        "qotdIntro": "Her gün seçilen saatte bir soru paylaşır.",
+        "persistTitle": "Rolleri koruma",
+        "persistIntro": "Ayrılıp geri dönen üye rollerini ve takma adını geri alır.",
+        "lrTitle": "Seviye rolleri",
+        "lrIntro": "Bir seviyeye ulaşınca otomatik verilen roller.",
+        "forumTitle": "Forum kuralları",
+        "forumIntro": "Yeni gönderileri anahtar kelimeye göre otomatik etiketler ve sessizleşenleri arşivler. Yalnızca forum kanalları.",
+        "forumChannel": "Forum kanalı",
+        "staleDays": "Şu kadar gün sonra arşivle (0 = asla)",
+        "keyword": "Anahtar kelime",
+        "tag": "Etiket adı",
+        "addTag": "Etiket kuralı ekle",
+        "addForum": "Forum ekle"
+      },
+      "tracking": {
+        "enabled": "Açık",
+        "invTitle": "Davet takibi",
+        "invIntro": "Kimin kimi davet ettiğini sayar. Ödüller, davet eden sayıya ulaşınca rol verir.",
+        "addReward": "Ödül ekle",
+        "voiceTitle": "Ses süresi",
+        "voiceIntro": "Sıralama için ses kanallarında geçen süreyi sayar.",
+        "minUsers": "Kanalda asgari kişi sayısı",
+        "ignoreMuted": "Mikrofon kapalıyken süreyi sayma",
+        "ignoreDeafened": "Ses kapalıyken süreyi sayma",
+        "blacklist": "Sayılmayan ses kanalları"
       }
     },
     "cfg": {
@@ -1696,7 +1912,7 @@
         "displayDesc": "Durumun nerede ve nasıl gösterileceği. Her dakika otomatik güncellenir.",
         "channel": "Kanal",
         "colorOnline": "Renk (çevrimiçi)",
-        "online": "🟢 Sunucu çevrimiçi",
+        "online": "Sunucu çevrimiçi",
         "address": "Adres:",
         "players": "Oyuncular:",
         "version": "Sürüm:"
@@ -1717,7 +1933,7 @@
         "dmEnable": "DM'yi etkinleştir",
         "dmPlaceholder": "Merhaba {user}, {server} sunucusuna hoş geldin!",
         "cardCard": "Karşılama kartı",
-        "cardDesc": "Avatar ve metin içeren MEE6 tarzı görsel.",
+        "cardDesc": "Avatar ve metin içeren görsel.",
         "cardEnable": "Kartı etkinleştir",
         "cardTitle": "Başlık",
         "cardTitlePlaceholder": "Hoş geldin, {username}!",
@@ -1734,7 +1950,7 @@
         "bgUrlHint": "Bir görsel bağlantısı yapıştır ya da doğrudan yükle (500 KB’a kadar)."
       },
       "automod": {
-        "subtitle": "MEE6 tarzı otomatik sohbet moderasyonu.",
+        "subtitle": "Otomatik sohbet moderasyonu.",
         "spamTitle": "Spam koruması",
         "spamDesc": "Kısa sürede çok fazla mesaj.",
         "repeatedTitle": "Tekrarlanan metin",
@@ -1764,7 +1980,7 @@
         "exemptDesc": "AutoMod'un kimi ve nerede yok saydığı.",
         "ignoreAdmins": "Yöneticileri yok say",
         "escalationTitle": "Ceza kademelendirme",
-        "escalationDesc": "Belirli bir sürede N ihlal sonrası otomatik işlem (MEE6 tarzı).",
+        "escalationDesc": "Belirli bir sürede N ihlal sonrası otomatik işlem.",
         "escalationEnable": "Kademelendirmeyi etkinleştir",
         "windowMinutes": "Süre penceresi (dakika)",
         "after": "eşik:",
@@ -1812,7 +2028,8 @@
         "signInDiscord": "Discord ile giriş yap",
         "redirectHint": "Giriş yaptıktan sonra panele yönlendirileceksin",
         "backHome": "Ana sayfaya dön",
-        "loading": "Yükleniyor..."
+        "loading": "Yükleniyor...",
+        "setupLink": "Giriş çalışmıyor mu? Kurulum kontrolünü çalıştır"
       },
       "gate": {
         "tooMany": "Çok fazla deneme. Bir dakika bekleyip tekrar deneyin.",
@@ -1908,6 +2125,25 @@
         "crypto": {
           "name": "Kripto",
           "desc": "Kripto para takibi"
+        }
+      },
+      "setup": {
+        "title": "Kurulum kontrolü",
+        "intro": "Panelin Discord girişi için ihtiyaç duyduğu değerleri kontrol eder. Hiçbir gizli değer gösterilmez.",
+        "redirect": "Bu adresi aynen Discord Developer Portal'da OAuth2 → Redirects altına ekle",
+        "recheck": "Tekrar kontrol et",
+        "back": "Girişe dön",
+        "failed": "Kontrol yüklenemedi.",
+        "c": {
+          "ok": "Tamam",
+          "missing": "Ayarlanmamış",
+          "invalid": "Discord reddetti veya geçerli bir değer değil",
+          "mismatch": "Botun uygulamasıyla veya kullandığın adresle eşleşmiyor",
+          "unreachable": "Doğrulanamadı (Discord yanıt vermedi)",
+          "auto": "Boş, bu yüzden adres her istekten algılanır",
+          "notRegistered": "Bu adres Discord Redirects listesinde yok",
+          "generated": "Ayarlanmamış, data klasöründe üretilen gizli anahtar kullanılıyor",
+          "plainHttp": "Düz http. IP üzerinde veya test için yeterli, herkese açık alan adında https kullan"
         }
       }
     },
@@ -2019,6 +2255,220 @@
         "item": "Bu kayıt geçerli değil.",
         "channel_not_found": "Bu kanal bu sunucuda yok.",
         "channel_kind": "Bu kanal türüne burada izin verilmiyor."
+      }
+    },
+    "extras": {
+      "modmail": {
+        "title": "Modmail",
+        "intro": "Üyeler bota DM ile yazar. Her konuşma seçtiğin kategoride özel bir kanal olarak açılır. Ekip orada yanıtlar, bot yanıtı iletir. // ile başlayan mesaj dahili kalır.",
+        "category": "Modmail kanalları için kategori",
+        "staffRole": "Ekip rolü (görür ve yanıtlar)",
+        "logChannel": "Konuşma kapanınca dökümün gideceği kanal",
+        "blocked": "Engellenen kullanıcı ID'leri (virgülle ayrılmış)"
+      },
+      "public": {
+        "title": "Herkese açık sayfalar",
+        "intro": "Bağlantıya sahip herkesin Discord girişi olmadan açabileceği salt okunur sayfalar. İkisi de varsayılan olarak kapalı.",
+        "leaderboard": "Herkese açık sıralama (seviyeye göre ilk 25)",
+        "transcripts": "Bilet dökümlerinin herkese açık kopyası",
+        "transcriptsHint": "Bilet kapandığında ekip, döküm kanalında bir bağlantı alır. Bağlantıya sahip herkes son 100 mesajı okuyabilir, bu yüzden dikkatli paylaş. Kapatırsan eski bağlantılar da devre dışı kalır."
+      },
+      "access": {
+        "title": "Role göre panel erişimi",
+        "intro": "Buraya eklenen rol bu paneli açabilir ve yalnızca işaretlediğin bölümleri değiştirebilir. Yedeklere, eklentilere, API anahtarlarına, webhooklara, embedlere ve bu listeye erişemez. Yöneticiler ve Manager rolü tam erişimini korur.",
+        "remove": "Kaldır",
+        "add": "Rol ekle…"
+      },
+      "history": {
+        "title": "Ayar geçmişi",
+        "intro": "Kaydedilen son 20 değişiklik. Geri almak değişen ayarların eski değerlerini döndürür ve geri almanın kendisi de geri alınabilir.",
+        "empty": "Henüz kaydedilmiş değişiklik yok.",
+        "by": "{actor} tarafından",
+        "revert": "Geri al",
+        "confirm": "Bu değişiklik geri alınsın mı?",
+        "reverted": "Geri alındı.",
+        "failed": "Geri alınamadı."
+      }
+    },
+    "p": {
+      "note": "Sunucu ekibi tarafından paylaşılan herkese açık sayfa.",
+      "leaderboard": {
+        "title": "Sıralama",
+        "member": "Üye",
+        "level": "Seviye",
+        "xp": "XP",
+        "empty": "Henüz kimsenin XP'si yok."
+      },
+      "transcript": {
+        "closedBy": "kapatan",
+        "attachment": "Ek"
+      }
+    },
+    "dash2": {
+      "support": {
+        "autoClose": "Etkin olmayan kanalları otomatik kapat",
+        "remindDays": "Şu kadar sonra hatırlat (mesajsız gün)",
+        "closeDays": "Şu kadar sonra kapat (hatırlatmadan sonraki gün)",
+        "trackStats": "Destek istatistiği topla",
+        "trackHint": "İlk yanıt yalnızca bu açıkken ölçülür.",
+        "summary": "Toplam {total}, ilk yanıt {first}, çözüm süresi {resolved}, puan {rating}",
+        "staffLine": "ilgilenilen {handled}, ilk yanıt {first}, çözüm süresi {resolved}, puan {rating}",
+        "payments": "Siparişlerde fiyat ve ödeme durumu (ödeme altyapısı yok)",
+        "expiry": "Eski uyarılar cezalarda sayılmaz",
+        "expiryDays": "gün",
+        "transferTitle": "Ayarları başka sunucuya taşı",
+        "transferHint": "Dosyayı buradan dışa aktarın ve diğer sunucuda içe aktarın. Kanallar ve roller ada göre eşleştirilir. Yönetici rolü, panel erişimi ve webhook'lar taşınmaz.",
+        "export": "Ayarları dışa aktar",
+        "import": "Ayarları içe aktar",
+        "importConfirm": "Bu sunucunun ayarları dosyadakilerle değiştirilsin mi?"
+      },
+      "nav": {
+        "search": "Ayarlarda ara",
+        "start": "Genel",
+        "store": "Siparişler ve destek",
+        "safety": "Moderasyon",
+        "members": "Üyeler",
+        "fun": "Etkinlik ve eğlence",
+        "messages": "Mesajlar ve akışlar",
+        "system": "Sistem",
+        "menu": "Menü",
+        "theme": "Açık veya koyu",
+        "chooseServer": "Önce bir sunucu seç",
+        "feedback": "Hatalar ve fikirler"
+      },
+      "orders": {
+        "tab": "Siparişler",
+        "panelName": "Sipariş paneli",
+        "noReason": "Neden belirtilmedi",
+        "aboutTitle": "Siparişler nasıl işler",
+        "about": "Discord için eksiksiz bir sipariş yönetim sistemi: freelancer'lar, geliştirme ekipleri, stüdyolar, sipariş sunucuları ve hizmet toplulukları için. Müşteri bir butonla sipariş verir, ekibin her siparişi kendi özel kanalında yönetir.",
+        "customerTitle": "Müşteri",
+        "customerText": "“Create order” düğmesine basar, kısa formu doldurur ve özel bir kanal alır. Durumu orada izler, kapanınca 1-5 yıldız verir.",
+        "staffTitle": "Ekip",
+        "staffText": "Siparişi düğmeyle üstlenir veya bırakır, durumu menüden ya da /order status ile değiştirir ve kapatır. Kanal dökümü kayıt kanalına kaydedilir.",
+        "adminTitle": "Yönetici",
+        "adminText": "Aşağıdan ekip rolünü ve kayıt kanalını seçer, kaydeder ve paneli gönderir. Kullanıcı engelleyebilir, yorumları bir kanalda yayımlayabilir. /order setup ile de yapılır.",
+        "enable": "Siparişler açık",
+        "staffRole": "Ekip rolü",
+        "staffRoleHint": "Tüm sipariş kanallarını görür ve siparişleri yürütür.",
+        "addRole": "Rol ekle",
+        "removeRole": "Rolü kaldır",
+        "logChannel": "Kayıt kanalı",
+        "logChannelHint": "Sipariş olayları ve dökümler buraya gelir.",
+        "category": "Sipariş kanalları kategorisi",
+        "categoryHint": "İsteğe bağlı.",
+        "reviewChannel": "Yorum kanalı",
+        "reviewChannelHint": "İsteğe bağlı. Müşteri yorumları buraya gönderilir.",
+        "deleteAfter": "Kapanınca kanalı sil (saniye)",
+        "deleteAfterHint": "0 ile 3600 arası.",
+        "transcript": "Dökümdeki mesaj sayısı",
+        "transcriptHint": "100 ile 1000 arası.",
+        "panelTitle": "Sipariş panelini gönder",
+        "panelHint": "Boş alanlarda varsayılan metin kullanılır. Gönderince ayarlar kaydedilir.",
+        "panelChannel": "Panel kanalı",
+        "panelHeading": "Panel başlığı",
+        "panelText": "Panel metni",
+        "post": "Paneli gönder",
+        "listTitle": "Sipariş listesi",
+        "loadFailed": "Siparişler yüklenemedi. Sayfayı yenile.",
+        "summary": "Toplam {total}, açık {open}, puan {rating}",
+        "status": {
+          "pending": "Bekliyor",
+          "in_progress": "Sürüyor",
+          "awaiting_customer": "Müşteri bekleniyor",
+          "completed": "Tamamlandı",
+          "cancelled": "İptal",
+          "closed": "Kapalı"
+        },
+        "empty": "Henüz sipariş yok. Paneli gönder, ilki burada görünür.",
+        "col": {
+          "number": "No",
+          "service": "Hizmet",
+          "customer": "Müşteri",
+          "assigned": "Sorumlu",
+          "statusCol": "Durum",
+          "budget": "Bütçe"
+        },
+        "staffStats": "Ekip istatistikleri",
+        "staffLine": "üstlenilen {claimed}, tamamlanan {completed}, kapatılan {closed}, puan {rating}",
+        "reviews": "Son yorumlar",
+        "blacklist": "Engellenen kullanıcılar",
+        "blacklistHint": "Sipariş oluşturamazlar. Değişiklikten sonra kaydet.",
+        "unblock": "Engeli kaldır",
+        "userId": "Kullanıcı kimliği",
+        "reason": "Neden",
+        "block": "Engelle",
+        "formTitle": "Sipariş formu",
+        "formHint": "Alanları yeniden adlandır, ipucunu değiştir, değeri önceden doldur veya alanı isteğe bağlı yap. Boş kutular varsayılanı korur.",
+        "formModal": "Form penceresi başlığı",
+        "fieldLabel": "Alan adı",
+        "fieldHint": "İpucu metni",
+        "fieldPrefill": "Önceden doldurulan değer",
+        "fieldRequired": "Zorunlu",
+        "field": {
+          "service": "Hizmet",
+          "details": "Ayrıntılar",
+          "budget": "Bütçe",
+          "deadline": "Son tarih"
+        },
+        "reviewTitle": "Değerlendirme düğmeleri",
+        "reviewHint": "Sipariş kapandığında müşteri bu değerlendirme düğmelerini sipariş kanalında ve DM ile alır. Her birinin metnini ve emojisini değiştir.",
+        "reviewPrompt": "Düğmelerin üstündeki mesaj",
+        "reviewComment": "Yorum kutusu başlığı",
+        "reviewButton": "Düğme {n}",
+        "panelButton": "Panel düğmesi metni",
+        "reviewInChannel": "Değerlendirme düğmelerini sipariş kanalında gönder",
+        "reviewInDm": "Değerlendirme düğmelerini DM ile gönder",
+        "reviewDmPrompt": "DM mesajı",
+        "reviewVars": "{number} (sipariş numarası) ve {server} (sunucu adı) kullanılabilir."
+      },
+      "manage": "Yönet",
+      "emoji": {
+        "choose": "Emoji seç",
+        "search": "Sunucu emojisi ara",
+        "none": "Emoji yok",
+        "server": "Sunucu emojileri",
+        "standard": "Standart emojiler",
+        "empty": "Sunucu emojisi bulunamadı.",
+        "insert": "Emoji ekle",
+        "insertHint": "Önce bir metin alanına tıklayın, sonra emoji seçin."
+      },
+      "appeals": {
+        "private": "Her itiraz için özel kanal aç",
+        "category": "İtiraz kanalları kategorisi",
+        "roles": "İtirazları okuyup kapatabilen roller",
+        "transcript": "Kapatınca dökümü itiraz kanalına kaydet"
+      },
+      "texts": {
+        "tab": "Bot metinleri",
+        "intro": "Kendi metninizi yazın. Boş alan gri gösterilen varsayılan metni korur. Süslü parantez içindeki sözcükleri değerlerin görünmesini istediğiniz yerde bırakın.",
+        "group": "Bölüm",
+        "search": "Tüm metinlerde ara"
+      },
+      "tickets": {
+        "askReason": "Bilet açmadan önce nedeni formla sor",
+        "dmTranscript": "Kapatınca dökümü bilet sahibine DM ile gönder"
+      },
+      "publish": {
+        "enable": "Duyuru kanallarındaki mesajları otomatik yayınla",
+        "hint": "Botun gördüğü tüm duyuru kanalları için geçerlidir. Mesajları Yönet izni gerekir. Discord bir kanalda saatte 10 yayına izin verir."
+      }
+    },
+    "panels": {
+      "applications": {
+        "title": "Başvurular",
+        "label": "Başvur",
+        "description": "Ekibe katılmak mı istiyorsun? **Başvur** düğmesine tıkla ve birkaç kısa soruyu yanıtla. Yetkililer başvurunu inceler."
+      },
+      "suggestions": {
+        "title": "Öneriler",
+        "label": "Öneri yap",
+        "description": "Sunucu için bir fikrin mi var? **Öneri yap** düğmesine tıkla. Fikrin burada paylaşılır ve herkes oy verebilir."
+      },
+      "appeals": {
+        "title": "İtirazlar",
+        "label": "İtiraz et",
+        "description": "Bir uyarının, susturmanın veya başka bir işlemin hata olduğunu mu düşünüyorsun? **İtiraz et** düğmesine tıkla ve nedenini açıkla. Yetkililer inceler."
       }
     }
   },

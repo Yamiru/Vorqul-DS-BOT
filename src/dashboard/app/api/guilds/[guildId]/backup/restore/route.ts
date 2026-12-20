@@ -1,17 +1,24 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
-import { requireGuildManager } from '@/lib/guildAuth';
+import { dropAccessKeys, requireGuildAdmin, requireGuildManager } from '@/lib/guildAuth';
 import { logAudit } from '@/lib/audit';
 import { rateLimit, clientIp } from '@/lib/rateLimit';
 import { patchSettings } from '@/lib/guildSettings';
+import { validateSettingsPatch } from '@/lib/validateSettings';
 
 type RestoreMode = 'full' | 'server' | 'bot';
 
@@ -22,13 +29,26 @@ const DATA_DIR = process.env.DATA_PATH
 const DELAY_MS = 350;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function discord(botToken: string, url: string, init?: RequestInit) {
-  const res = await fetch(`https://discord.com/api/v10${url}`, {
+async function discord(botToken: string, url: string, init?: RequestInit): Promise<Response> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const res = await fetch(`https://discord.com/api/v10${url}`, {
+      ...init,
+      signal: AbortSignal.timeout(15_000),
+      headers: { Authorization: `Bot ${botToken}`, 'Content-Type': 'application/json', ...(init?.headers || {}) }
+    });
+    if (res.status === 429 && attempt < 2) {
+      const retryHeader = Number(res.headers.get('retry-after'));
+      const retryMs = Number.isFinite(retryHeader) && retryHeader > 0 ? Math.min(10_000, retryHeader * 1000) : 1500;
+      await sleep(retryMs);
+      continue;
+    }
+    await sleep(DELAY_MS);
+    return res;
+  }
+  return fetch(`https://discord.com/api/v10${url}`, {
     ...init,
     headers: { Authorization: `Bot ${botToken}`, 'Content-Type': 'application/json', ...(init?.headers || {}) }
   });
-  await sleep(DELAY_MS);
-  return res;
 }
 
 export async function POST(request: NextRequest, props: { params: Promise<{ guildId: string }> }) {
@@ -50,6 +70,13 @@ export async function POST(request: NextRequest, props: { params: Promise<{ guil
   const filename = String(body.filename || '');
   const mode: RestoreMode = body.mode === 'server' || body.mode === 'bot' ? body.mode : 'full';
 
+  // Restoring roles and channels goes through the bot token, so a delegated
+  // manager role must not be able to use it to hand permissions back.
+  if (mode !== 'bot') {
+    const admin = await requireGuildAdmin(guildId);
+    if (!admin.ok) return admin.response!;
+  }
+
   if (!/^backup-\d+-[A-Za-z0-9_-]+\.json$/.test(filename) || !filename.startsWith(`backup-${guildId}-`)) {
     return NextResponse.json({ error: 'Invalid backup filename' }, { status: 400 });
   }
@@ -66,15 +93,27 @@ export async function POST(request: NextRequest, props: { params: Promise<{ guil
     return NextResponse.json({ error: 'Backup file is corrupted' }, { status: 500 });
   }
 
-  const summary = { rolesCreated: 0, rolesUpdated: 0, channelsCreated: 0, channelsUpdated: 0, botSettingsRestored: false, errors: [] as string[] };
+  const summary = {
+    rolesCreated: 0,
+    rolesUpdated: 0,
+    channelsCreated: 0,
+    channelsUpdated: 0,
+    botSettingsRestored: false,
+    errors: [] as string[]
+  };
   const roleIdMap = new Map<string, string>();
   const categoryIdMap = new Map<string, string>();
 
   if (mode === 'bot') {
     if (backup.botSettings && typeof backup.botSettings === 'object') {
       try {
-        patchSettings(guildId, backup.botSettings);
-        summary.botSettingsRestored = true;
+        const validation = validateSettingsPatch(await dropAccessKeys(guildId, backup.botSettings));
+        if (!validation.ok) {
+          summary.errors.push(`bot settings: ${validation.error}`);
+        } else {
+          patchSettings(guildId, validation.data!);
+          summary.botSettingsRestored = true;
+        }
       } catch (error) {
         console.error('Error restoring bot settings:', error);
         summary.errors.push('bot settings: could not save');
@@ -84,12 +123,16 @@ export async function POST(request: NextRequest, props: { params: Promise<{ guil
     }
 
     const actor = __auth.session?.user?.email || __auth.session?.user?.name || 'unknown';
-    logAudit(guildId, actor, 'backup_restore', `Restored bot settings from backup ${filename}${summary.errors.length ? `, ${summary.errors.length} error(s)` : ''}`);
+    logAudit(
+      guildId,
+      actor,
+      'backup_restore',
+      `Restored bot settings from backup ${filename}${summary.errors.length ? `, ${summary.errors.length} error(s)` : ''}`
+    );
     return NextResponse.json({ success: true, summary });
   }
 
   try {
-    // 1) Roles - restored first so channels can remap permission overwrites onto them.
     const rolesRes = await discord(botToken, `/guilds/${guildId}/roles`);
     const currentRoles: any[] = rolesRes.ok ? await rolesRes.json() : [];
 
@@ -104,20 +147,30 @@ export async function POST(request: NextRequest, props: { params: Promise<{ guil
       };
       try {
         if (existing) {
-          const res = await discord(botToken, `/guilds/${guildId}/roles/${existing.id}`, { method: 'PATCH', body: JSON.stringify(payload) });
-          if (res.ok) { roleIdMap.set(role.id, existing.id); summary.rolesUpdated++; }
-          else summary.errors.push(`role ${role.name}: update failed (${res.status})`);
+          const res = await discord(botToken, `/guilds/${guildId}/roles/${existing.id}`, {
+            method: 'PATCH',
+            body: JSON.stringify(payload)
+          });
+          if (res.ok) {
+            roleIdMap.set(role.id, existing.id);
+            summary.rolesUpdated++;
+          } else summary.errors.push(`role ${role.name}: update failed (${res.status})`);
         } else {
-          const res = await discord(botToken, `/guilds/${guildId}/roles`, { method: 'POST', body: JSON.stringify(payload) });
-          if (res.ok) { const created = await res.json(); roleIdMap.set(role.id, created.id); summary.rolesCreated++; }
-          else summary.errors.push(`role ${role.name}: create failed (${res.status})`);
+          const res = await discord(botToken, `/guilds/${guildId}/roles`, {
+            method: 'POST',
+            body: JSON.stringify(payload)
+          });
+          if (res.ok) {
+            const created = await res.json();
+            roleIdMap.set(role.id, created.id);
+            summary.rolesCreated++;
+          } else summary.errors.push(`role ${role.name}: create failed (${res.status})`);
         }
       } catch {
         summary.errors.push(`role ${role.name}: network error`);
       }
     }
 
-    // 2) Server settings - only the ones that don't reference a channel ID (those may no longer exist).
     if (backup.guild) {
       const g = backup.guild;
       const guildPayload = {
@@ -127,14 +180,16 @@ export async function POST(request: NextRequest, props: { params: Promise<{ guil
         afk_timeout: g.afkTimeout
       };
       try {
-        const res = await discord(botToken, `/guilds/${guildId}`, { method: 'PATCH', body: JSON.stringify(guildPayload) });
+        const res = await discord(botToken, `/guilds/${guildId}`, {
+          method: 'PATCH',
+          body: JSON.stringify(guildPayload)
+        });
         if (!res.ok) summary.errors.push(`server settings: update failed (${res.status})`);
       } catch {
         summary.errors.push('server settings: network error');
       }
     }
 
-    // 3) Channels - categories first so child channels can remap parent_id.
     const remapOverwrites = (overwrites: any[]) =>
       (Array.isArray(overwrites) ? overwrites : [])
         .filter((o) => o.type === 1 || (o.type === 0 && roleIdMap.has(o.id)))
@@ -158,13 +213,26 @@ export async function POST(request: NextRequest, props: { params: Promise<{ guil
       };
       try {
         if (existing) {
-          const res = await discord(botToken, `/channels/${existing.id}`, { method: 'PATCH', body: JSON.stringify(payload) });
-          if (res.ok) { summary.channelsUpdated++; return existing.id; }
+          const res = await discord(botToken, `/channels/${existing.id}`, {
+            method: 'PATCH',
+            body: JSON.stringify(payload)
+          });
+          if (res.ok) {
+            summary.channelsUpdated++;
+            return existing.id;
+          }
           summary.errors.push(`channel #${ch.name}: update failed (${res.status})`);
           return existing.id;
         }
-        const res = await discord(botToken, `/guilds/${guildId}/channels`, { method: 'POST', body: JSON.stringify({ ...payload, type: ch.type }) });
-        if (res.ok) { const created = await res.json(); summary.channelsCreated++; return created.id; }
+        const res = await discord(botToken, `/guilds/${guildId}/channels`, {
+          method: 'POST',
+          body: JSON.stringify({ ...payload, type: ch.type })
+        });
+        if (res.ok) {
+          const created = await res.json();
+          summary.channelsCreated++;
+          return created.id;
+        }
         summary.errors.push(`channel #${ch.name}: create failed (${res.status})`);
         return null;
       } catch {
@@ -186,8 +254,13 @@ export async function POST(request: NextRequest, props: { params: Promise<{ guil
     if (mode === 'full') {
       if (backup.botSettings && typeof backup.botSettings === 'object') {
         try {
-          patchSettings(guildId, backup.botSettings);
-          summary.botSettingsRestored = true;
+          const validation = validateSettingsPatch(await dropAccessKeys(guildId, backup.botSettings));
+          if (!validation.ok) {
+            summary.errors.push(`bot settings: ${validation.error}`);
+          } else {
+            patchSettings(guildId, validation.data!);
+            summary.botSettingsRestored = true;
+          }
         } catch (error) {
           console.error('Error restoring bot settings:', error);
           summary.errors.push('bot settings: could not save');

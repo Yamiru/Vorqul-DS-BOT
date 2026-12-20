@@ -1,16 +1,23 @@
+/*!
+ * Vorqul DS BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
+ *
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
+ */
+
 const path = require('path');
 
+// The class names are old, the values follow the theme variables in globals.css.
 const palette = {
-  dark: '#1B1815', darker: '#14120F', light: '#2C271F', lighter: '#3A332A',
-  blurple: '#14707A', green: '#7FA05B', yellow: '#E3C766', red: '#D06450',
-  fuchsia: '#B0567E', white: '#EDE6D8', text: '#EDE6D8', muted: '#948C7C',
-};
-
-const sumi = {
-  sumi: '#14120F', kachi: '#1B1815', roiro: '#221E19', keshi: '#2C271F',
-  susu: '#3A332A', nezumi: '#948C7C', shironezumi: '#B9B0A0', gofun: '#EDE6D8',
-  asagi: '#14707A', 'asagi-hi': '#1A8C99', shu: '#E2571E', kogane: '#D9A441',
-  matsuba: '#6E8F4E', bengara: '#D06450',
+  dark: 'var(--surface)', darker: 'var(--bg)', light: 'var(--raised)', lighter: 'var(--border)',
+  blurple: 'var(--accent)', green: 'var(--ok)', yellow: 'var(--warn)', red: 'var(--danger)',
+  fuchsia: 'var(--link)', white: 'var(--text)', text: 'var(--text)', muted: 'var(--muted)',
 };
 
 module.exports = {
@@ -26,11 +33,8 @@ module.exports = {
   ],
   theme: {
     extend: {
-      colors: { discord: palette, sumi },
-      fontFamily: {
-        sans: ['Noto Sans', 'system-ui', 'sans-serif'],
-        display: ['Noto Serif JP', 'Noto Serif', 'Georgia', 'serif'],
-      },
+      colors: { discord: palette },
+      fontFamily: { sans: ['var(--font)'] },
     },
   },
   plugins: [],

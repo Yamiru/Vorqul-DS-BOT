@@ -1,16 +1,23 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { SlashCommandBuilder, ChatInputCommandInteraction, EmbedBuilder, MessageFlags } from 'discord.js';
 import { EmbedHelper } from '../../../../utils/embedHelper.js';
 import { UserData, GuildSettings } from '../../../../utils/models.js';
-import { formatNumber } from '../../../../utils/helpers.js';
+import { addSafeRole, formatNumber } from '../../../../utils/helpers.js';
 import config from '../../../../config/config.json' with { type: 'json' };
 import { getDatabase } from '../../../../utils/database.js';
+import { withLock } from '../../../../utils/moderation.js';
 import type { Command } from '../../../types.js';
 
 interface ShopItem {
@@ -28,9 +35,7 @@ const DEFAULT_SHOP: ShopItem[] = [
   { id: 'vip_role', name: 'VIP Role', description: 'Get the VIP role for 30 days', price: 5000, emoji: '👑', type: 'role' },
   { id: 'xp_boost', name: '2x XP Boost', description: 'Double XP for 24 hours', price: 2000, emoji: '⚡', type: 'boost', duration: 24 },
   { id: 'custom_color', name: 'Custom Color', description: 'Custom name color', price: 3000, emoji: '🎨', type: 'item' },
-  { id: 'nickname', name: 'Nickname Change', description: 'Nickname change', price: 1000, emoji: '📝', type: 'item' },
-  { id: 'lootbox_basic', name: 'Basic Lootbox', description: 'Basic lootbox', price: 100, emoji: '📦', type: 'item' },
-  { id: 'lootbox_premium', name: 'Premium Lootbox', description: 'Premium lootbox', price: 500, emoji: '🎁', type: 'item' }
+  { id: 'nickname', name: 'Nickname Change', description: 'Nickname change', price: 1000, emoji: '📝', type: 'item' }
 ];
 
 const command: Command = {
@@ -61,7 +66,7 @@ const command: Command = {
   cooldown: 5,
   guildOnly: true,
 
-  execute: async (interaction: ChatInputCommandInteraction) => {
+  execute: (interaction: ChatInputCommandInteraction) => withLock(`econ:${interaction.guildId}:${interaction.user.id}`, async () => {
     const subcommand = interaction.options.getSubcommand();
     const guildId = interaction.guildId!;
     const odId = interaction.user.id;
@@ -81,7 +86,7 @@ const command: Command = {
       case 'browse': {
         const embed = new EmbedBuilder()
           .setTitle('🛒 Server Shop')
-          .setDescription(`Tvoj balance: ${currencyEmoji} **${formatNumber(userData.balance)}** ${currencyName}`)
+          .setDescription(`Your balance: ${currencyEmoji} **${formatNumber(userData.balance)}** ${currencyName}`)
           .setColor(config.bot.embedColor as `#${string}`)
           .setTimestamp();
 
@@ -140,20 +145,25 @@ const command: Command = {
           return;
         }
 
-        userData.balance -= item.price;
+        const balanceAfter = userData.balance - item.price; // not assigned to the doc: save() would write a stale absolute balance
 
         let successMessage = '';
 
-        switch (item.type) {
+        // A role item without a role id (the default VIP Role) would charge and hand over nothing, so it is kept as an inventory item.
+        const kind = item.type === 'role' && !item.roleId ? 'item' : item.type;
+        switch (kind) {
           case 'role':
-            if (item.roleId) {
-              try {
-                const member = await interaction.guild!.members.fetch(odId);
-                await member.roles.add(item.roleId);
-                successMessage = `Dostal si rolu <@&${item.roleId}>!`;
-              } catch {
-                successMessage = 'Role purchased (contact an admin for activation).';
-              }
+            try {
+              const member = await interaction.guild!.members.fetch(odId);
+              await addSafeRole(member, item.roleId);
+              successMessage = `You got the role <@&${item.roleId}>.`;
+            } catch {
+              await getDatabase().increment('user_data', { balance: item.price }, { user_id: odId, guild_id: guildId });
+              await interaction.reply({
+                embeds: [EmbedHelper.error('Error', 'I could not give you that role, so you were not charged.')],
+                flags: MessageFlags.Ephemeral
+              });
+              return;
             }
             break;
 
@@ -177,13 +187,6 @@ const command: Command = {
               userData.inventory.push({ itemId: item.id, quantity: 1 });
             }
             successMessage = `${item.name} was added to your inventory!`;
-
-            if (item.id.includes('lootbox')) {
-              if (!userData.lootBoxes) userData.lootBoxes = {};
-              const boxType = item.id.replace('lootbox_', '');
-              userData.lootBoxes[boxType] = (userData.lootBoxes[boxType] || 0) + 1;
-              successMessage = `${item.name} was added! Use /lootbox open to open it.`;
-            }
             break;
           }
         }
@@ -195,7 +198,7 @@ const command: Command = {
             EmbedHelper.success(
               '🛒 Purchase Complete!',
               `You bought **${item.emoji} ${item.name}**!\n\n${successMessage}\n\n` +
-              `**New balance:** ${currencyEmoji} ${formatNumber(userData.balance)} ${currencyName}`
+              `**New balance:** ${currencyEmoji} ${formatNumber(balanceAfter)} ${currencyName}`
             )
           ]
         });
@@ -234,22 +237,11 @@ const command: Command = {
 
         embed.setDescription(itemList || 'Empty');
 
-        if (userData.lootBoxes && Object.keys(userData.lootBoxes).length > 0) {
-          const lootboxList = Object.entries(userData.lootBoxes)
-            .filter(([_, qty]) => (qty as number) > 0)
-            .map(([type, qty]) => `📦 ${type.charAt(0).toUpperCase() + type.slice(1)} Lootbox x${qty}`)
-            .join('\n');
-
-          if (lootboxList) {
-            embed.addFields({ name: '📦 Lootboxy', value: lootboxList, inline: false });
-          }
-        }
-
         await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
         break;
       }
     }
-  }
+  })
 };
 
 export default command;

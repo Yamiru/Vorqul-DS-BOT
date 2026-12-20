@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -22,12 +28,14 @@ const command: Command = {
       option
         .setName('question')
         .setDescription('The poll question')
+        .setMaxLength(250)
         .setRequired(true)
     )
     .addStringOption(option =>
       option
         .setName('options')
         .setDescription('Poll options separated by | (e.g., Option 1 | Option 2 | Option 3)')
+        .setMaxLength(1500)
         .setRequired(true)
     )
     .addIntegerOption(option =>
@@ -55,6 +63,11 @@ const command: Command = {
     }
     if (optionTexts.length > 10) {
       await interaction.reply({ content: 'Maximum 10 options allowed.', flags: MessageFlags.Ephemeral });
+      return;
+    }
+
+    if (optionTexts.some(o => o.length > 200)) {
+      await interaction.reply({ content: 'Each option can have at most 200 characters.', flags: MessageFlags.Ephemeral });
       return;
     }
 

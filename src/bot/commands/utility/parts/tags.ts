@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -14,9 +20,11 @@ import {
   StringSelectMenuBuilder,
   StringSelectMenuInteraction,
   ComponentType,
+  GuildMember,
   GuildMemberRoleManager,
   MessageFlags
 } from 'discord.js';
+import { renderTag } from '../../../../shared/tagTemplate.js';
 import { EmbedHelper } from '../../../../utils/embedHelper.js';
 import { GuildSettings, TagRole } from '../../../../utils/models.js';
 import config from '../../../../config/config.json' with { type: 'json' };
@@ -39,13 +47,13 @@ const command: Command = {
           opt.setName('role').setDescription('Role to add as tag').setRequired(true)
         )
         .addStringOption(opt =>
-          opt.setName('category').setDescription('Category (e.g., Interests, Games)').setRequired(true)
+          opt.setName('category').setDescription('Category (e.g., Interests, Games)').setMaxLength(50).setRequired(true)
         )
         .addStringOption(opt =>
-          opt.setName('emoji').setDescription('Emoji for the role').setRequired(false)
+          opt.setName('emoji').setDescription('Emoji for the role').setMaxLength(64).setRequired(false)
         )
         .addStringOption(opt =>
-          opt.setName('description').setDescription('Role description').setRequired(false)
+          opt.setName('description').setDescription('Role description').setMaxLength(100).setRequired(false)
         )
     )
     .addSubcommand(sub =>
@@ -64,7 +72,10 @@ const command: Command = {
         .setName('text')
         .setDescription('Show a saved text tag')
         .addStringOption(opt =>
-          opt.setName('nazov').setDescription('Tag name (leave empty to list them all)').setRequired(false)
+          opt.setName('name').setDescription('Tag name (leave empty to list them all)').setRequired(false)
+        )
+        .addStringOption(opt =>
+          opt.setName('args').setDescription('Arguments for the tag, used as {arg1}, {arg2} ...').setRequired(false).setMaxLength(500)
         )
     ),
 
@@ -151,7 +162,11 @@ const command: Command = {
         });
 
         collector.on('collect', async (i: StringSelectMenuInteraction) => {
-          const member = await interaction.guild!.members.fetch(i.user.id);
+          const member = await interaction.guild!.members.fetch(i.user.id).catch(() => null);
+          if (!member) {
+            await i.reply({ content: '❌ Could not load your member data. Try again.', flags: MessageFlags.Ephemeral }).catch(() => {});
+            return;
+          }
           const category = i.customId.replace('tag_role_', '').replace(/_/g, ' ');
           const categoryTags = categories.get(
             Array.from(categories.keys()).find(k => k.toLowerCase() === category) || ''
@@ -195,6 +210,14 @@ const command: Command = {
         const emoji = interaction.options.getString('emoji');
         const description = interaction.options.getString('description');
 
+        if (role.id === guildId || (role as any).managed) {
+          await interaction.reply({
+            embeds: [EmbedHelper.error('Error', '@everyone and bot-managed roles cannot be tag roles.')],
+            flags: MessageFlags.Ephemeral
+          });
+          return;
+        }
+
         const existing = await TagRole.findOne({ guildId, roleId: role.id });
         if (existing) {
           await interaction.reply({
@@ -208,6 +231,16 @@ const command: Command = {
         if (me && role.position >= me.roles.highest.position) {
           await interaction.reply({
             embeds: [EmbedHelper.error('Error', `${role} is positioned above my highest role - I can't manage it.`)],
+            flags: MessageFlags.Ephemeral
+          });
+          return;
+        }
+
+        const caller: any = interaction.member;
+        const isOwner = interaction.guild!.ownerId === interaction.user.id;
+        if (!isOwner && caller?.roles?.highest && role.position >= caller.roles.highest.position) {
+          await interaction.reply({
+            embeds: [EmbedHelper.error('Error', `${role} is not below your highest role, so you cannot make it self-assignable.`)],
             flags: MessageFlags.Ephemeral
           });
           return;
@@ -322,7 +355,7 @@ const command: Command = {
           return;
         }
 
-        const wanted = interaction.options.getString('nazov');
+        const wanted = interaction.options.getString('name');
 
         if (!wanted) {
           await interaction.reply({
@@ -347,14 +380,44 @@ const command: Command = {
           return;
         }
 
+        const member = interaction.member as GuildMember;
+        const tagConfig = found as { requireRole?: string; giveRole?: string };
+
+        if (tagConfig.requireRole && !member.roles.cache.has(tagConfig.requireRole)) {
+          await interaction.reply({
+            embeds: [EmbedHelper.warning('Not available', 'You need a specific role to use this tag.')],
+            flags: MessageFlags.Ephemeral
+          });
+          return;
+        }
+
+        const rendered = renderTag(found.content!, {
+          user: `<@${interaction.user.id}>`,
+          username: interaction.user.username,
+          server: interaction.guild!.name,
+          channel: `<#${interaction.channelId}>`,
+          members: interaction.guild!.memberCount,
+          args: interaction.options.getString('args') || '',
+          roleIds: new Set(member.roles.cache.keys())
+        });
+
         await interaction.reply({
           embeds: [
             new EmbedBuilder()
               .setTitle(`🏷️ ${found.name}`)
-              .setDescription(found.content!)
+              .setDescription(rendered || '(empty)')
               .setColor(config.bot.embedColor as `#${string}`)
-          ]
+          ],
+          allowedMentions: { parse: [] }
         });
+
+        if (tagConfig.giveRole && !member.roles.cache.has(tagConfig.giveRole)) {
+          const role = interaction.guild!.roles.cache.get(tagConfig.giveRole);
+          const me = interaction.guild!.members.me;
+          if (role && me && role.position < me.roles.highest.position && getDangerousRolePermissions(role.permissions).length === 0) {
+            await member.roles.add(role, `Tag "${found.name}"`).catch(suppress('tags'));
+          }
+        }
         break;
       }
     }

@@ -1,5 +1,8 @@
 {
   "common": {
+    "user": "Uživatel",
+    "guildOnly": "Tento příkaz funguje pouze na serveru.",
+    "ownerOnly": "Tento příkaz může použít pouze vlastník bota.",
     "yes": "Ano",
     "no": "Ne",
     "enabled": "Povoleno",
@@ -165,12 +168,6 @@
     "noReminders": "Nemáš žádné aktivní připomínky.",
     "deleted": "Připomínka smazána."
   },
-  "polls": {
-    "created": "Hlasování vytvořeno!",
-    "ended": "Hlasování ukončeno.",
-    "results": "Výsledky hlasování",
-    "votes": "hlasů"
-  },
   "suggestions": {
     "submitted": "Tvůj návrh byl odeslán!",
     "approved": "✅ Návrh schválen",
@@ -180,32 +177,24 @@
   "starboard": {
     "starred": "⭐ Zpráva označena hvězdou!"
   },
-  "inviteTracker": {
-    "invite": "{user} se připojil pomocí pozvánky od {inviter}.",
-    "invites": "{user} má nyní {count} pozvánek.",
-    "unknown": "Nelze sledovat zdroj pozvánky."
-  },
-  "music": {
-    "nowPlaying": "Právě hraje",
-    "queued": "Přidáno do fronty",
-    "queue": "Fronta",
-    "skipped": "Přeskočeno.",
-    "stopped": "Přehrávání zastaveno.",
-    "paused": "Přehrávání pozastaveno.",
-    "resumed": "Přehrávání obnoveno.",
-    "volume": "Hlasitost nastavena na {volume}%.",
-    "noResults": "Žádné výsledky.",
-    "notInVoice": "Musíš být v hlasovém kanálu.",
-    "alreadyPlaying": "Už hraji v jiném kanálu."
-  },
   "events": {
-    "created": "Událost vytvořena!",
     "reminder": "📅 Událost **{name}** začíná za {time}!",
     "rsvp": {
       "going": "Jdeš na **{event}**!",
       "maybe": "Označil jsi možná pro **{event}**.",
       "notGoing": "Nejdeš na **{event}**."
-    }
+    },
+    "startsField": "Začátek",
+    "button": {
+      "going": "Jdu",
+      "maybe": "Možná",
+      "no": "Nejdu"
+    },
+    "none": "Žádné události nejsou naplánované.",
+    "notFound": "Událost s tímto číslem neexistuje.",
+    "cancelled": "Událost **{event}** byla zrušena.",
+    "badTime": "Tomuhle času nerozumím. Použij 90m, 3h, 2d nebo 2026-12-24 18:00 (UTC).",
+    "closed": "Přihlašování na tuto událost je uzavřené."
   },
   "dashboard": {
     "title": "Vorqul DS BOT Dashboard",
@@ -237,6 +226,40 @@
     "howToEnter": "Zapoj se tlačítkem níže."
   },
   "ui": {
+    "design": {
+      "import": "Importovat výchozí texty",
+      "replace": "Nahradit tvé texty výchozími?",
+      "more": "Více: text nad zprávou, obrázky, zápatí",
+      "mode": "Styl zprávy",
+      "default": "Výchozí",
+      "text": "Obyčejný text",
+      "embed": "Embed",
+      "content": "Text nad zprávou",
+      "role": "Vložit roli",
+      "channel": "Vložit kanál",
+      "userId": "ID uživatele",
+      "addUser": "Označit uživatele",
+      "levelVars": "Proměnné: {vars}",
+      "boosts": "Bonus XP pro role",
+      "multiplier": "Násobek",
+      "addBoost": "Přidat bonus",
+      "remove": "Odebrat",
+      "rankCard": "Zobrazit /rank jako obrázkovou kartu",
+      "subtitle": "Podnadpis",
+      "background": "URL obrázku na pozadí",
+      "backgroundColor": "Barva pozadí",
+      "textColor": "Barva textu",
+      "accentColor": "Barva zvýraznění"
+    },
+    "polls": {
+      "channel": "Kanál",
+      "question": "Otázka",
+      "answers": "Odpovědi, jedna na řádek (2 až 10)",
+      "hours": "Trvání v hodinách",
+      "multiple": "Povolit více odpovědí",
+      "sent": "Anketa odeslána.",
+      "failed": "Anketu se nepodařilo odeslat."
+    },
     "nav": {
       "back": "Zpět na servery",
       "overview": "Přehled",
@@ -446,7 +469,10 @@
       "loadFailed": "Servery se nenačetly",
       "signOut": "Odhlásit se",
       "relogin": "Přihlásit se znovu",
-      "apiUnreachable": "Dashboard se nedokázal spojit s vlastním API."
+      "apiUnreachable": "Dashboard se nedokázal spojit s vlastním API.",
+      "updateHow": "Aktualizuješ tak, že ve složce bota spustíš tento příkaz. Bot se při startu sám sestaví.",
+      "updateDocker": "S Dockerem:",
+      "changelog": "Podívej se, co se změnilo"
     },
     "lp": {
       "signIn": "Přihlásit se",
@@ -455,9 +481,25 @@
       "getStarted": "Začít",
       "addToServer": "Přidat na server",
       "loading": "Načítá se...",
+      "title": "Moderace, levely a tikety pro tvůj Discord server",
+      "lead": "Vorqul DS bot je Discord bot, který si hostuješ sám, s webovým dashboardem. Každý modul je na začátku vypnutý, takže zapneš jen to, co používáš. Pokud chceš, aby ti ho hostoval někdo jiný, tohle není správný bot.",
+      "factCommands": "slash příkazů",
+      "factModules": "modulů",
+      "factLanguages": "jazyků",
+      "install": "Instalace",
+      "features": "Funkce",
+      "texts": {
+        "t": "Předpřipravené texty",
+        "d": "Bot má hotové zprávy a panely. Každý z nich si můžeš upravit v dashboardu."
+      },
+      "termTitle": "bot.log",
+      "modTitle": "Co v něm je",
+      "modMore": "Všechno ostatní",
+      "foot": "Vytvořil {author}. Běží na Node.js a data ukládá do MySQL nebo obyčejných JSON souborů. Zdrojový kód si můžeš přečíst, nahlásit chybu nebo poslat opravu na GitHubu.",
+      "footSource": "Zdrojový kód na GitHubu",
       "eyebrow": "85+ příkazů · 30+ modulů",
       "version": "Verze {version}",
-      "subtitle": "Výkonný modulární bot pro správu Discord komunity: pokročilá moderace, levelování, ekonomika, tickety, giveaways, logování, sociální kanály a plnohodnotný web dashboard. Vytvořil {author}.",
+      "subtitle": "Modulární botpro správu Discord komunity: pokročilá moderace, levelování, ekonomika, tickety, giveaways, logování, sociální kanály a plnohodnotný web dashboard. Vytvořil {author}.",
       "stat": {
         "commands": "Příkazy",
         "modules": "Moduly",
@@ -487,7 +529,7 @@
         },
         "economy": {
           "t": "Ekonomika",
-          "d": "Měna, denní odměny, obchod, inventář, práce a hazardní hry."
+          "d": "Měna, denní odměny, obchod, inventář a práce."
         },
         "ticket": {
           "t": "Tickety",
@@ -512,6 +554,10 @@
         "globe": {
           "t": "Dashboard",
           "d": "Webový dashboard pro více serverů, kde nastavíš každý modul bez Discord příkazů."
+        },
+        "orders": {
+          "t": "Objednávky",
+          "d": "Tlačítko otevře krátký formulář a soukromý kanál. Tým objednávku převezme, nastaví stav a uzavře; zákazník ji ohodnotí hvězdami."
         }
       }
     },
@@ -529,70 +575,70 @@
         "durationHint": "Platí jen u akce timeout."
       },
       "spam": {
-        "label": "💬 Spam a rychlost psaní",
+        "label": "Spam a rychlost psaní",
         "desc": "Kolik zpráv smí člověk poslat za daný čas.",
         "maxMessages": "Max. zpráv",
         "interval": "Za čas (ms)",
         "intervalHint": "5000 = 5 sekund"
       },
       "links": {
-        "label": "🔗 Odkazy na weby",
+        "label": "Odkazy na weby",
         "desc": "Blokuje odkazy mimo povolených domén."
       },
       "invites": {
-        "label": "📨 Pozvánky na jiné servery",
+        "label": "Pozvánky na jiné servery",
         "desc": "Blokuje discord.gg a podobné odkazy."
       },
       "caps": {
-        "label": "🔠 CAPS LOCK",
+        "label": "CAPS LOCK",
         "desc": "Zprávy psané převážně velkými písmeny.",
         "percentage": "Podíl velkých (%)",
         "minLength": "Od délky zprávy"
       },
       "mentions": {
-        "label": "📢 Hromadné zmínky",
+        "label": "Hromadné zmínky",
         "desc": "Počet označení v jedné zprávě.",
         "maxMentions": "Max. zmínek"
       },
       "repeat": {
-        "label": "🔁 Opakování",
+        "label": "Opakování",
         "desc": "Ta samá zpráva nebo znak dokola.",
         "maxRepeats": "Max. opakování"
       },
       "emojis": {
-        "label": "😀 Příliš emoji",
+        "label": "Příliš emoji",
         "desc": "Unicode i serverová emoji dohromady.",
         "maxEmojis": "Max. emoji"
       },
       "spoilers": {
-        "label": "⬛ Příliš spoilerů",
+        "label": "Příliš spoilerů",
         "desc": "Skryté bloky v jedné zprávě.",
         "maxSpoilers": "Max. spoilerů"
       },
       "zalgo": {
-        "label": "🌀 Zalgo text",
+        "label": "Zalgo text",
         "desc": "Nečitelné znaky s nánosem diakritiky."
       },
       "phishing": {
-        "label": "🎣 Phishing",
+        "label": "Phishing",
         "desc": "Domény, které se vydávají za Discord, Steam a podobně."
       },
       "fakeNitro": {
-        "label": "🎁 Falešné Nitro",
+        "label": "Falešné Nitro",
         "desc": "Nabídky nitra zdarma s odkazem."
       },
       "cryptoScam": {
-        "label": "🪙 Krypto podvody",
+        "label": "Krypto podvody",
         "desc": "Airdropy a sliby zaručeného zisku."
       },
       "massMention": {
-        "label": "👥 Přesné hromadné označování",
+        "label": "Přesné hromadné označování",
         "desc": "Počítá unikátní lidi a role, nejen znaky.",
         "maxMentions": "Max. cílů",
         "countEveryone": "Počítat @everyone"
       },
       "ghostPing": {
-        "label": "👻 Ghost ping",
+        "label": "Ghost ping",
         "desc": "Označení a hned smazání zprávy.",
         "maxAgeSeconds": "Do (s) od odeslání"
       },
@@ -723,7 +769,7 @@
       },
       "economy": {
         "label": "Ekonomika",
-        "description": "Mince, banka, obchod, práce, loupeže, kasino."
+        "description": "Mince, banka, obchod, práce, loupeže."
       },
       "games": {
         "label": "Hry",
@@ -804,6 +850,18 @@
       "prefixCommands": {
         "label": "Prefixové příkazy",
         "description": "Spouštění příkazů přes textový prefix."
+      },
+      "orders": {
+        "label": "Objednávky",
+        "description": "Zakázky a objednávky: soukromé kanály, převzetí, stavy, přepisy, hodnocení."
+      },
+      "modmail": {
+        "label": "Modmail",
+        "description": "Členové píšou botovi v DM a tým odpovídá ze soukromého kanálu."
+      },
+      "channelStats": {
+        "label": "Statistiky kanálů",
+        "description": "Hlasové kanály s aktuálními čísly: členové, online, zabanovaní a další."
       }
     },
     "scopeGroup": {
@@ -899,6 +957,7 @@
           "tickets": "Tikety",
           "appeals": "Odvolání",
           "applications": "Přihlášky",
+          "polls": "Ankety",
           "giveaways": "Soutěže",
           "reactionroles": "Reakční role",
           "tempchannels": "Dočasné kanály",
@@ -921,35 +980,40 @@
           "apikeys": "Přístup k API",
           "audit": "Záznam auditu",
           "help": "Příkazy",
-          "plugins": "Pluginy"
+          "plugins": "Pluginy",
+          "extras": "Nástroje komunity",
+          "channelstats": "Statistiky kanálů",
+          "security": "Bezpečnost",
+          "servertools": "Nástroje serveru",
+          "tracking": "Sledování"
         },
-        "saveFailed": "❌ Uložení selhalo: {error}",
-        "saved": "✅ Nastavení uložena!",
-        "saveError": "❌ Chyba při ukládání - zkontrolujte připojení a zkuste to znovu.",
-        "imageUploaded": "✅ Obrázek nahrán!",
-        "uploadError": "❌ Chyba při nahrávání",
+        "saveFailed": "Uložení selhalo: {error}",
+        "saved": "Nastavení uložena!",
+        "saveError": "Chyba při ukládání - zkontrolujte připojení a zkuste to znovu.",
+        "imageUploaded": "Obrázek nahrán!",
+        "uploadError": "Chyba při nahrávání",
         "backupCreating": "Vytvářím zálohu...",
-        "backupCreated": "✅ Záloha vytvořena: {filename}",
-        "error": "❌ Chyba",
-        "panelSent": "✅ {type} odesláno!",
+        "backupCreated": "Záloha vytvořena: {filename}",
+        "error": "Chyba",
+        "panelSent": "{type} odesláno!",
         "sendError": "Chyba při odesílání",
         "sentMessage": "Odeslaná zpráva",
         "untitledMessage": "Zpráva bez názvu",
         "selectChannel": "Vyberte kanál!",
         "embedName": "Embed",
         "nothingToSaveMessage": "Není co uložit - nejprve napište zprávu.",
-        "draftSaved": "💾 Uloženo!",
+        "draftSaved": "Uloženo!",
         "messageNoChannel": "Tato zpráva nemá kanál - načtěte ji, vyberte kanál a poté odešlete.",
         "sentPanel": "Odeslaný panel",
         "untitledPanel": "Panel bez názvu",
         "addButton": "Přidejte alespoň jedno tlačítko!",
-        "reactionRolesSent": "✅ Reakční role odeslány!",
+        "reactionRolesSent": "Reakční role odeslány!",
         "noPanelEditing": "Neupravuje se žádný panel - nejprve načtěte odeslaný panel.",
-        "panelUpdated": "✅ Panel aktualizován!",
+        "panelUpdated": "Panel aktualizován!",
         "nothingToSavePanel": "Není co uložit - nejprve nastavte panel.",
         "panelNoChannel": "Tento panel nemá kanál - načtěte ho, vyberte kanál a poté odešlete.",
-        "plainText": "💬 Prostý text",
-        "embedBtn": "📋 Embed",
+        "plainText": "Prostý text",
+        "embedBtn": "Embed",
         "embedTitle": "Název",
         "embedColor": "Barva",
         "embedDescription": "Popis ({vars})",
@@ -957,15 +1021,15 @@
         "embedThumbnailUrl": "URL miniatury ({avatar} pro avatar člena)",
         "embedFooter": "Zápatí",
         "addTimestamp": "Přidat časové razítko",
-        "savedToLibrary": "💾 Uloženo do vaší knihovny zpráv!",
-        "loadSaved": "📥 Načíst z uložené zprávy…",
+        "savedToLibrary": "Uloženo do vaší knihovny zpráv!",
+        "loadSaved": "Načíst z uložené zprávy…",
         "untitled": "Bez názvu",
-        "saveAsMessage": "💾 Uložit jako zprávu",
+        "saveAsMessage": "Uložit jako zprávu",
         "stickyIncomplete": "Nejprve vyberte kanál a napište zprávu.",
-        "back": "← Zpět",
+        "back": "Zpět",
         "server": "Server",
-        "lockDashboard": "🔒 Zamknout dashboard",
-        "refresh": "🔄 Obnovit",
+        "lockDashboard": "Zamknout dashboard",
+        "refresh": "Obnovit",
         "save": "Uložit"
       },
       "common": {
@@ -983,7 +1047,7 @@
       },
       "apikeys": {
         "createFailed": "Vytvoření klíče selhalo ({status})",
-        "networkError": "❌ Chyba sítě - zkontrolujte připojení a zkuste to znovu.",
+        "networkError": "Chyba sítě - zkontrolujte připojení a zkuste to znovu.",
         "revokeConfirm": "Zrušit tento API klíč? Vše, co jej používá, okamžitě přestane fungovat.",
         "revokeFailed": "Zrušení klíče selhalo ({status})",
         "title": "Přístup k API",
@@ -1058,32 +1122,38 @@
         "select": "-- Vybrat --"
       },
       "appeals": {
-        "title": "🛡️ Odvolání",
+        "title": "Odvolání",
         "intro": "Kanál, kam přijdou odvolání z příkazu {command} i z veřejné stránky odvolání. Sem píšou uživatelé, které jste zabanovali nebo umlčeli.",
         "channel": "Kanál odvolání",
         "instructions": "Pokyny k odvolání (zobrazí se uživateli)",
         "instructionsPlaceholder": "Napište, proč si myslíte, že trest byl nespravedlivý. Buďte konkrétní a slušní.",
-        "enablePublic": "Povolit veřejnou stránku odvolání"
+        "enablePublic": "Povolit veřejnou stránku odvolání",
+        "panelChannel": "Kanál pro panel"
       },
       "applications": {
-        "title": "📝 Přihlášky",
+        "title": "Přihlášky",
         "channel": "Kanál přihlášek",
         "reviewChannel": "Kanál pro posouzení (pro tým)",
         "approvedRole": "Role po schválení",
         "questions": "Otázky (jedna na řádek)",
-        "questionsPlaceholder": "Kolik je vám let?\nProč se chcete přidat?\nMáte zkušenosti?"
+        "questionsPlaceholder": "Kolik je vám let?\nProč se chcete přidat?\nMáte zkušenosti?",
+        "panelTitle": "Nadpis panelu",
+        "panelText": "Text panelu",
+        "buttonLabel": "Text tlačítka",
+        "modalTitle": "Nadpis okna formuláře",
+        "successText": "Zpráva po odeslání ({id} = číslo žádosti)"
       },
       "autoresponse": {
-        "title": "💬 Automatické odpovědi",
+        "title": "Automatické odpovědi",
         "intro": "Automatické odpovědi na klíčová slova.",
         "trigger": "Spouštěč",
         "answer": "Odpověď",
         "add": "+ Přidat"
       },
       "backup": {
-        "title": "💾 Záloha serveru",
+        "title": "Záloha serveru",
         "intro": "Vytvořte úplnou zálohu nastavení serveru.",
-        "create": "💾 Vytvořit zálohu",
+        "create": "Vytvořit zálohu",
         "savedTitle": "Uložené zálohy",
         "pathHint": "Soubory záloh jsou na serveru uloženy v:",
         "empty": "Zatím žádné zálohy.",
@@ -1104,23 +1174,38 @@
         "restoreDoneBotSuffix": ", nastavení bota obnovena",
         "restoreErrorsSuffix": ", {n} chyb",
         "restoreError": "Zálohu se nepodařilo obnovit.",
-        "refresh": "🔄 Obnovit seznam"
+        "refresh": "Obnovit seznam",
+        "dataIntro": "Záloha výše ukládá strukturu serveru a nastavení. Levely, ekonomika, varování a tikety jsou uložené zvlášť. Při MySQL je zálohuj přes mysqldump.",
+        "dataDownload": "Stáhnout data bota pro tento server (JSON)",
+        "dbTitle": "Kontrola databáze",
+        "dbIntro": "Zkontroluje databázi bota ({backend}): poškozené soubory, špatná čísla, duplicitní řádky a chybějící sloupce. Spustit ji může jen vlastník bota. Před opravou se změněné řádky uloží do data/auto-backups/pre-repair-*.",
+        "dbCheck": "Zkontrolovat databázi",
+        "dbRepair": "Opravit, co jde",
+        "dbBusy": "Pracuji...",
+        "dbClean": "Žádné problémy ({tables} tabulek, {rows} řádků).",
+        "dbFound": "{n} druhů problémů v {tables} tabulkách.",
+        "dbFixable": "lze opravit",
+        "dbManual": "vyžaduje ruční zásah",
+        "dbRepaired": "Opraveno {fixed} druhů problémů, zbývá {left}. Kopie změněných řádků: {path}",
+        "dbError": "Kontrola databáze selhala.",
+        "dbNotOwner": "Databázi může zkontrolovat jen vlastník bota.",
+        "dbRepairConfirm": "Opravit databázi teď? Změněné řádky se nejdřív uloží."
       },
       "birthday": {
-        "title": "🎂 Systém narozenin",
+        "title": "Systém narozenin",
         "enable": "Zapnout denní oznámení narozenin (v 08:00 času serveru)",
         "channel": "Kanál pro oznámení",
         "role": "Narozeninová role (volitelná, na jeden den)",
         "message": "Zpráva ({user}, {username}, {age}, {server})",
         "messagePlaceholder": "🎉 Všechno nejlepší, {user}! 🎂",
         "messageType": "Typ zprávy",
-        "plainText": "💬 Prostý text",
-        "embed": "📋 Embed",
+        "plainText": "Prostý text",
+        "embed": "Embed",
         "embedColor": "Barva embedu",
         "help": "Členové si nastaví narozeniny příkazem {set}, zobrazí je přes {view} a nadcházející uvidí přes {list}."
       },
       "confessions": {
-        "title": "🤫 Přiznání",
+        "title": "Přiznání",
         "enable": "Zapnout anonymní přiznání ({command})",
         "channel": "Kanál přiznání",
         "logChannel": "Logovací kanál pro tým (volitelný - uchovává kopii s odhalenými autory pro moderaci)",
@@ -1129,7 +1214,7 @@
         "help": "Přiznání zveřejňuje bot s rostoucím číslem, takže autor zůstává v kanálu skrytý. Pokud nastavíte logovací kanál pro tým, moderátoři stále uvidí, kdo co napsal - užitečné proti zneužití. Číslování a záznamy o autorech bot ukládá soukromě."
       },
       "counting": {
-        "title": "🔢 Počítání",
+        "title": "Počítání",
         "enable": "Zapnout hru na počítání",
         "channel": "Kanál pro počítání",
         "allowSameUser": "Povolit stejnému uživateli počítat dvakrát za sebou",
@@ -1141,15 +1226,15 @@
       },
       "crypto": {
         "title": "₿ Krypto a NFT",
-        "trackedTitle": "💰 Sledované měny",
+        "trackedTitle": "Sledované měny",
         "coins": "Měny (BTC, ETH...)",
         "currency": "Měna",
-        "nftTitle": "🖼️ NFT kolekce",
+        "nftTitle": "NFT kolekce",
         "nftEnable": "Zapnout sledování NFT",
         "collections": "Kolekce (OpenSea slug)"
       },
       "economy": {
-        "title": "💰 Ekonomika",
+        "title": "Ekonomika",
         "currencyName": "Název měny",
         "emoji": "Emoji",
         "startingBalance": "Počáteční zůstatek",
@@ -1159,26 +1244,21 @@
         "workMin": "Práce min.",
         "workMax": "Práce max.",
         "workCooldown": "Odpočinek práce (s)",
-        "gamblingTitle": "🎰 Hazard",
+        "gamblingTitle": "Hry o sázky",
         "game": {
           "coinflip": "Hod mincí",
-          "slots": "Automaty",
-          "roulette": "Ruleta",
-          "blackjack": "Blackjack",
-          "dice": "Kostky",
-          "crash": "Crash",
           "rps": "Kámen, nůžky, papír"
         },
         "minBet": "Minimální sázka",
         "maxBet": "Maximální sázka",
-        "bankTitle": "🏦 Banka",
+        "bankTitle": "Banka",
         "enableBank": "Zapnout banku",
         "dailyInterest": "Denní úrok %"
       },
       "embed": {
-        "title": "📨 Tvůrce embedů",
-        "modeEmbed": "📋 Embed",
-        "modePlain": "💬 Prostý text",
+        "title": "Tvůrce embedů",
+        "modeEmbed": "Embed",
+        "modePlain": "Prostý text",
         "channel": "Kanál",
         "color": "Barva",
         "senderName": "Jméno odesílatele (volitelné)",
@@ -1205,41 +1285,52 @@
         "sending": "Odesílám…",
         "sendMessage": "Odeslat zprávu",
         "sendEmbed": "Odeslat embed",
-        "saveDraft": "💾 Uložit koncept",
-        "savedTitle": "💾 Uložené a odeslané zprávy",
+        "saveDraft": "Uložit koncept",
+        "savedTitle": "Uložené a odeslané zprávy",
         "savedIntro": "Každá odeslaná zpráva se uchovává zde. Můžete ji upravit (načte se zpět do tvůrce), duplikovat do nové zprávy, odeslat znovu nebo smazat.",
         "savedEmpty": "Zatím nemáte žádné uložené zprávy - odešlete nebo uložte zprávu výše.",
         "untitled": "Bez názvu",
-        "statusSent": "📤 Odesláno",
-        "statusDraft": "📝 Koncept",
-        "edit": "✏️ Upravit",
-        "duplicate": "📋 Duplikovat",
-        "resend": "📤 Odeslat znovu"
+        "statusSent": "Odesláno",
+        "statusDraft": "Koncept",
+        "edit": "Upravit",
+        "duplicate": "Duplikovat",
+        "resend": "Odeslat znovu"
       },
       "feeds": {
-        "title": "📰 RSS kanály",
-        "intro": "Automatické zveřejňování RSS kanálů.",
+        "title": "RSS kanály",
+        "intro": "Posílá RSS a Atom zdroje do tvých kanálů. Každý zdroj má vlastní časovač. Po změně ulož.",
         "urlPlaceholder": "RSS URL",
         "channel": "Kanál",
         "force": "Odeslat teď",
-        "forceHint": "Zkontroluje kanál hned teď a odešle jeho nejnovější položku bez čekání na plán.",
+        "forceHint": "Hned odešle nejnovější článek. Nový zdroj nejdřív ulož.",
         "forceSent": "Odesláno: {title}",
-        "forceError": "Kanál se nepodařilo odeslat."
+        "forceError": "Kanál se nepodařilo odeslat.",
+        "enabled": "Zdroj je zapnutý",
+        "mode": "Kdy odesílat",
+        "modeNew": "Při novém článku",
+        "modeInterval": "Každých X minut",
+        "modeDaily": "Denně v daný čas",
+        "minutes": "Interval v minutách (nejméně 5)",
+        "time": "Čas ({zone})",
+        "repeat": "Když není nic nového, poslat znovu nejnovější článek",
+        "mention": "Označit roli",
+        "message": "Text nad článkem",
+        "remove": "Odstranit zdroj"
       },
       "games": {
-        "title": "🎮 Hry",
+        "title": "Hry",
         "intro": "Hry se nastavují na vlastní stránce - zapnutí po jedné, kanály, ve kterých fungují, časové limity a odměny.",
         "open": "Otevřít nastavení her"
       },
       "giveaways": {
-        "howToTitle": "ℹ️ Jak spustit giveaway",
+        "howToTitle": "Jak spustit giveaway",
         "howToIntro": "Giveaway se spouštějí na vašem serveru příkazem {command} - tam napíšete obsah:",
         "optPrize": "co rozdáváte",
         "optDuration": "např. 1h, 30m, 2d",
         "optWinners": "počet výherců",
         "optOptional": "volitelné",
         "howToOutro": "Členové se připojí kliknutím na tlačítko 🎉 a bot po skončení časovače automaticky vylosuje výherce. Běžící giveaway spravujete přes {end}, {reroll} a {list}. Pole níže jsou výchozí hodnoty modulu.",
-        "title": "🎉 Giveaway",
+        "title": "Giveaway",
         "channel": "Kanál",
         "any": "-- Libovolný --",
         "emoji": "Emoji",
@@ -1264,17 +1355,21 @@
       },
       "automod": {
         "ignoreAdmins": "Nekontrolovat administrátory",
-        "exemptTitle": "🪪 Imunní role a kanály",
+        "exemptTitle": "Imunní role a kanály",
         "searchRole": "Hledat roli...",
         "noExemptRole": "Žádná role není imunní",
         "searchChannel": "Hledat kanál...",
         "allChannels": "AutoMod běží ve všech kanálech",
-        "bannedWords": "🚫 Zakázaná slova",
+        "bannedWords": "Zakázaná slova",
         "bannedWordsPlaceholder": "špatné1, špatné2, špatné3",
         "bannedWordsHint": "Oddělujte čárkou. Nový řádek funguje také. Porovnává se bez ohledu na velikost písmen.",
-        "allowedDomains": "✅ Povolené domény",
+        "allowedDomains": "Povolené domény",
         "allowedDomainsHint": "Oddělujte čárkou. Platí, když je filtr odkazů zapnutý - odkazy na tyto domény projdou.",
-        "filters": "⚙️ Filtry"
+        "filters": "Filtry",
+        "importWords": "Importovat seznam slov",
+        "importDomains": "Přidat výchozí domény",
+        "wholeWords": "Pouze celá slova",
+        "wholeWordsHint": "Zapnuto: \"ass\" nechytí \"class\". Vypnuto: zakázané slovo se chytí i uvnitř jiných slov."
       }
     },
     "tabsB": {
@@ -1300,13 +1395,15 @@
         "save": "Uložit"
       },
       "help": {
-        "title": "💬 Příkazy",
+        "title": "Příkazy",
         "intro": "{total} příkazů. Příkaz funguje i přes prefix, pokud je zapnutý modul Prefixové příkazy.",
         "group": {
-          "moderation": "🔨 Moderace",
-          "administration": "⚙️ Administrace",
-          "utility": "🧰 Nástroje",
-          "fun": "🎮 Zábava a hry"
+          "moderation": "Moderace",
+          "administration": "Administrace",
+          "utility": "Nástroje",
+          "fun": "Zábava a hry",
+          "voice": "Hlas",
+          "economy": "Ekonomika"
         },
         "cmd": {
           "altcheck": "Heuristická kontrola alternativního účtu člena (stáří účtu, avatar, role)",
@@ -1339,7 +1436,6 @@
           "untimeout": "Zruší členovi timeout",
           "warn": "Varuje člena",
           "persist": "Obnoví členovi role a přezdívku, když se vrátí na server",
-          "premium": "Správa premium úrovní (pouze vlastník bota)",
           "afk": "Nastaví tvůj AFK status",
           "apply": "Systém přihlášek",
           "autoresponse": "Správa automatických odpovědí",
@@ -1379,11 +1475,12 @@
           "matchmaking": "Systém hledání spoluhráčů",
           "poll": "Vytvoří anketu",
           "quest": "Questy a výzvy serveru",
-          "trivia": "Odpovídej na kvízové otázky a získej odměny"
+          "trivia": "Odpovídej na kvízové otázky a získej odměny",
+          "event": "Plánuj události s přihlašováním a připomínkami"
         }
       },
       "leveling": {
-        "title": "⭐ Levelování",
+        "title": "Levelování",
         "xpMin": "XP min",
         "xpMax": "XP max",
         "cooldown": "Cooldown (s)",
@@ -1395,70 +1492,70 @@
         "dm": "DM",
         "disabled": "Vypnuto",
         "levelUpMessage": "Zpráva při level-upu ({user}, {level}, {xp})",
-        "levelUpPlaceholder": "🎉 {user} dosáhl úrovně {level}!",
+        "levelUpPlaceholder": "{user} dosáhl úrovně {level}!",
         "voiceXp": "Voice XP",
         "stackRoles": "Kumulovat odměny v rolích",
-        "roleRewards": "🏆 Odměny v rolích",
+        "roleRewards": "Odměny v rolích",
         "levelCol": "Úroveň",
         "lvlPlaceholder": "Úr.",
-        "xpExceptions": "🚫 Výjimky z XP",
+        "xpExceptions": "Výjimky z XP",
         "noXpRole": "Role bez XP",
         "noXpRoleEmpty": "XP sbírají všichni",
         "noXpChannels": "Kanály bez XP",
         "noXpChannelsEmpty": "XP se sbírá všude"
       },
       "logging": {
-        "title": "📝 Logování",
+        "title": "Logování",
         "categoryHint": "Kategorie bez vlastního kanálu se zapíše do kanálu „Server“.",
         "disabled": "Vypnuto",
-        "events": "🔔 Události",
+        "events": "Události",
         "eventsHint": "Vypnutá událost se nezapíše, i když má kategorie nastavený kanál.",
-        "ignoredChannels": "🚫 Ignorované kanály",
+        "ignoredChannels": "Ignorované kanály",
         "ignoredHint": "Dění v těchto kanálech se neloguje",
         "loggedEverywhere": "Loguje se všude",
         "cat": {
           "moderation": {
-            "label": "🛡️ Moderace",
+            "label": "Moderace",
             "desc": "Ban, kick, varování, mute"
           },
           "messages": {
-            "label": "💬 Zprávy",
+            "label": "Zprávy",
             "desc": "Úprava, smazání"
           },
           "members": {
-            "label": "👥 Členové",
+            "label": "Členové",
             "desc": "Příchod, odchod, přezdívka, avatar"
           },
           "server": {
-            "label": "⚙️ Server",
+            "label": "Server",
             "desc": "Nastavení serveru"
           },
           "voice": {
-            "label": "🔊 Hlas",
+            "label": "Hlas",
             "desc": "Připojení, odpojení, přesun"
           },
           "roles": {
-            "label": "🎭 Role",
+            "label": "Role",
             "desc": "Změny rolí členů"
           },
           "channels": {
-            "label": "📁 Kanály",
+            "label": "Kanály",
             "desc": "Vytvoření, smazání, úprava"
           },
           "invites": {
-            "label": "🔗 Pozvánky",
+            "label": "Pozvánky",
             "desc": "Vytvoření a smazání pozvánek"
           },
           "threads": {
-            "label": "🧵 Vlákna",
+            "label": "Vlákna",
             "desc": "Vytvoření, smazání, úprava vlákna"
           },
           "emojis": {
-            "label": "😀 Emoji",
+            "label": "Emoji",
             "desc": "Změny emoji a nálepek"
           },
           "boosts": {
-            "label": "💎 Boosty",
+            "label": "Boosty",
             "desc": "Boosty serveru"
           }
         },
@@ -1484,10 +1581,10 @@
         "colorGrey": "Šedá",
         "colorGreen": "Zelená",
         "colorRed": "Červená",
-        "editing": "✏️ Upravuješ panel, který už byl odeslán na Discord (zpráva {id}). „Aktualizovat panel“ upraví původní zprávu.",
-        "stopEditing": "✕ Ukončit úpravy",
-        "title": "🎭 Reakční role",
-        "titlePh": "🎭 Vyber si svou roli",
+        "editing": "Upravuješ panel, který už byl odeslán na Discord (zpráva {id}). „Aktualizovat panel“ upraví původní zprávu.",
+        "stopEditing": "Ukončit úpravy",
+        "title": "Reakční role",
+        "titlePh": "Vyber si svou roli",
         "type": "Typ",
         "typeMultiple": "Multiple - více rolí",
         "typeSingle": "Single - jen jedna",
@@ -1495,34 +1592,36 @@
         "senderNamePh": "Jméno bota pro tento panel",
         "senderAvatar": "URL avataru odesílatele (volitelné)",
         "webhookNote": "Pokud je nastaveno jméno nebo avatar odesílatele, panel se odešle přes webhook - bot potřebuje v tom kanálu oprávnění Spravovat webhooky. Tlačítka fungují jako obvykle.",
-        "buttons": "🔘 Tlačítka",
+        "buttons": "Tlačítka",
         "buttonLabelPh": "Text",
         "buttonColor": "Barva tlačítka",
         "updatePanel": "Aktualizovat panel",
         "sendAsNew": "Odeslat jako nový",
         "send": "Odeslat",
-        "preview": "👁️ Náhled",
+        "preview": "Náhled",
         "defaultDescription": "Kliknutím na tlačítko přidáš nebo odebereš roli.",
         "footer": "Vorqul DS BOT • Reakční role",
         "noButtons": "Zatím žádná tlačítka - přidej nějaké výše.",
         "singleMode": "Režim Single: výběr role odebere ostatní role z tohoto panelu.",
-        "savedPanels": "💾 Uložené a odeslané panely",
+        "savedPanels": "Uložené a odeslané panely",
         "savedHint": "Každý odeslaný panel se sem uloží automaticky, takže ho můžeš načíst, upravit a poslat znovu.",
         "noSaved": "Zatím žádné uložené panely.",
         "savedMeta": "{count} tlačítek · {status} · {date}",
         "onDiscord": "na Discordu",
         "sent": "odeslaný",
         "draft": "koncept",
-        "load": "Načíst"
+        "load": "Načíst",
+        "noEmoji": "Bez emoji",
+        "serverEmoji": "Emoji serveru"
       },
       "reminders": {
-        "title": "⏰ Připomínky",
+        "title": "Připomínky",
         "hint": "Nastavení příkazu /reminder.",
         "maxPerUser": "Max. připomínek na uživatele",
         "maxDuration": "Max. doba (dny)"
       },
       "reputation": {
-        "title": "⭐ Reputace",
+        "title": "Reputace",
         "enable": "Zapnout systém reputace",
         "cooldown": "Cooldown mezi udělením reputace stejnému uživateli (hodiny)",
         "allowNegative": "Povolit zápornou reputaci",
@@ -1538,10 +1637,10 @@
         "notifChannel": "Kanál pro oznámení",
         "mentionRole": "Role k označení (volitelné)",
         "customMessage": "Vlastní zpráva (volitelné)",
-        "customPh": "🔴 Nový příspěvek!"
+        "customPh": "Nový příspěvek!"
       },
       "starboard": {
-        "title": "⭐ Starboard",
+        "title": "Starboard",
         "channel": "Kanál Starboardu",
         "minReactions": "Min. reakcí",
         "selfStar": "Povolit hvězdičku vlastní zprávě",
@@ -1549,7 +1648,7 @@
         "noneIgnored": "Žádný kanál není vynechán"
       },
       "sticky": {
-        "title": "📌 Připnuté zprávy",
+        "title": "Připnuté zprávy",
         "intro": "Připnutá zpráva se znovu odešle na konec kanálu pokaždé, když někdo napíše, takže nikdy nezmizí z dohledu. Změny z dashboardu se projeví při další zprávě v kanálu; {cmd} platí okamžitě.",
         "messagePh": "Tato zpráva zůstane na konci kanálu.",
         "plainText": "Prostý text",
@@ -1560,10 +1659,10 @@
         "none": "Zatím žádné připnuté zprávy.",
         "kindEmbed": "embed",
         "kindText": "text",
-        "saveHint": "Změny uložíš kliknutím na 💾 Uložit nahoře."
+        "saveHint": "Změny uložíš kliknutím na Uložit nahoře."
       },
       "suggestions": {
-        "title": "💡 Návrhy",
+        "title": "Návrhy",
         "channel": "Kanál pro návrhy",
         "upvote": "Emoji pro souhlas",
         "downvote": "Emoji pro nesouhlas",
@@ -1571,36 +1670,44 @@
         "anonymous": "Povolit anonymní návrhy"
       },
       "tags": {
-        "title": "🏷️ Vlastní tagy",
+        "title": "Vlastní tagy",
         "hint": "Rychlé odpovědi přes /tag.",
         "namePh": "Název",
-        "contentPh": "Obsah"
+        "contentPh": "Obsah",
+        "vars": "{user} {username} {server} {channel} {members} {args} {arg1}…{arg9}   {if:args}…{else}…{/if}   {if:role:ROLE_ID}…{/if}",
+        "requireRole": "Potřebná role",
+        "giveRole": "Role přidělená při použití",
+        "anyone": "kdokoli",
+        "none": "žádná"
       },
       "temp": {
-        "title": "🔊 Dočasné kanály",
+        "title": "Dočasné kanály",
         "hub": "Kanál Join to Create",
         "category": "Kategorie",
         "sameCategory": "-- Stejná --",
-        "nameFormat": "Formát názvu ({user}, {game})",
-        "nameFormatPh": "🎮 Kanál uživatele {user}",
+        "nameFormat": "Formát názvu ({user})",
+        "nameFormatPh": "Kanál uživatele {user}",
         "limit": "Limit (0 = bez limitu)",
-        "bitrate": "Bitrate (kbps)"
+        "bitrate": "Bitrate (kbps)",
+        "control": "Ovládací kanál (hráči tu spravují svůj kanál)",
+        "controlNone": "-- Žádný, tlačítka jsou v chatu hlasového kanálu --",
+        "controlHint": "Hráči z tohoto textového kanálu zamykají, odemykají, nastavují limit nebo heslo svého kanálu. Bot tam pošle panel s tlačítky. Vyber kanál, který vidí jen správní členové."
       },
       "tickets": {
         "panelName": "Panel tiketů",
-        "title": "🎫 Tikety",
+        "title": "Tikety",
         "panelChannel": "Kanál panelu",
         "ticketCategory": "Kategorie tiketů",
         "noSupportRole": "Žádná podpůrná role",
         "transcriptChannel": "Kanál pro přepisy",
         "maxPerUser": "Max. tiketů na uživatele",
-        "panel": "📋 Panel",
-        "panelTitlePh": "🎫 Podpora",
+        "panel": "Panel",
+        "panelTitlePh": "Podpora",
         "panelDescPh": "Kliknutím na tlačítko vytvoříš tiket",
-        "buttonTextPh": "📩 Vytvořit tiket",
+        "buttonTextPh": "Vytvořit tiket",
         "welcomeInTicket": "Uvítací zpráva v tiketu",
         "welcomePh": "Vítej! Popiš nám svůj problém...",
-        "categoriesTitle": "🎟️ Kategorie tiketů (volitelné)",
+        "categoriesTitle": "Kategorie tiketů (volitelné)",
         "categoriesHint": "Pokud přidáš kategorie, panel zobrazí tlačítko pro každou z nich (vlastní Discord kategorie, podpůrná role a uvítací zpráva). Bez kategorií se použije jedno tlačítko výše.",
         "buttonName": "Název tlačítka",
         "defaultCategoryLabel": "Podpora",
@@ -1618,22 +1725,31 @@
         "typeCaptcha": "Captcha",
         "roleAfter": "Role po ověření",
         "buttonTextPh": "✅ Ověřit se",
-        "send": "Odeslat"
+        "send": "Odeslat",
+        "format": "Formát",
+        "formatEmbed": "Embed (formátovaná karta)",
+        "formatText": "Obyčejný text",
+        "rulesTitle": "Nadpis pravidel (volitelné)",
+        "rulesText": "Text pravidel (volitelné)",
+        "exampleRules": "Vložit ukázku",
+        "formatHint": "Funguje formátování Discordu: **tučné**, *kurzíva*, __podtržené__, ~~přeškrtnuté~~, `kód`, > citace, - seznam.",
+        "footer": "Text v zápatí",
+        "color": "Barva"
       },
       "warnings": {
-        "title": "⚠️ Automatické akce",
+        "title": "Automatické akce",
         "hint": "Akce provedené po dosažení počtu varování.",
         "warnsWithin": "varování za",
-        "daysArrow": "dní →",
+        "daysSuffix": "dní",
         "mute": "Mute",
         "kick": "Kick",
         "tempban": "TempBan",
         "ban": "Ban",
-        "immunity": "🛡️ Imunitní role",
+        "immunity": "Imunitní role",
         "noImmune": "Žádná role není imunní"
       },
       "webhooks": {
-        "title": "🔗 Odchozí webhooky",
+        "title": "Odchozí webhooky",
         "intro": "Odesílá události serveru metodou POST na tvůj vlastní endpoint. Každý požadavek je podepsán hlavičkou {sig}, abys ho mohl ověřit.",
         "enable": "Zapnout odchozí webhooky",
         "url": "URL webhooku",
@@ -1652,7 +1768,7 @@
         "saveFirst": "Nejprve ulož změny - test používá uložený webhook."
       },
       "welcome": {
-        "welcomeHeading": "👋 Uvítací zpráva",
+        "welcomeHeading": "Uvítací zpráva",
         "messageVars": "Zpráva ({user}, {server}, {memberCount})",
         "messagePh": "Vítej {user} na serveru {server}! 🎉",
         "msgTypeHint": "Prostý text odešle zprávu výše tak, jak je. Embed odešle bohatou kartu s poli níže.",
@@ -1663,13 +1779,113 @@
         "preview": "Náhled",
         "thumbnail": "Miniatura ({avatar} pro avatar)",
         "footer": "Patička",
-        "goodbyeHeading": "👋 Odchozí zpráva",
+        "goodbyeHeading": "Odchozí zpráva",
         "goodbyeLabel": "Odchozí zpráva",
-        "autoRole": "🎭 Automatická role",
-        "dmHeading": "📩 DM zpráva pro nové členy",
+        "autoRole": "Automatická role",
+        "dmHeading": "DM zpráva pro nové členy",
         "sendDm": "Poslat DM novým členům",
         "dmPh": "Vítej na serveru! Přečti si prosím pravidla...",
-        "dmLabel": "DM zpráva"
+        "dmLabel": "DM zpráva",
+        "livePreview": "Náhled s ukázkovými údaji"
+      },
+      "chanstats": {
+        "title": "Statistiky kanálů",
+        "intro": "Hlasové kanály v zamčené kategorii s aktuálními čísly, například \"Members: 314\". Nechtěné vypni.",
+        "category": "Název kategorie",
+        "interval": "Aktualizovat každých (minut)",
+        "locked": "Zamknout kanály, aby se nikdo nemohl připojit",
+        "reset": "Obnovit",
+        "hint": "Napiš {count} tam, kde má být číslo. Výchozí je 30 minut; Discord povoluje dvě přejmenování kanálu za 10 minut, proto je minimum 5.",
+        "needs": "Bot potřebuje právo Spravovat kanály. Zabanovaní potřebuje právo Banovat členy. Online potřebuje Presence intent: zapni ho v Developer Portalu a na serveru nastav PRESENCE_INTENT=true.",
+        "metric": {
+          "members": "Členové",
+          "humans": "Lidé",
+          "bots": "Boti",
+          "online": "Online",
+          "voice": "Ve voice",
+          "boosts": "Boosty",
+          "boostTier": "Úroveň boostu",
+          "channels": "Kanály",
+          "roles": "Role",
+          "bans": "Zabanovaní"
+        },
+        "useCategory": "Dát statistiky do kategorie (vypnuto: vytvoří se mimo kategorii; existující kanály se nikdy nepřesouvají)"
+      },
+      "security": {
+        "raidTitle": "Anti-raid",
+        "raidIntro": "Zasáhne, když se v krátkém čase připojí hodně účtů, a umí odmítnout příliš nové účty.",
+        "nukeTitle": "Anti-nuke",
+        "nukeIntro": "Potrestá člena, který příliš rychle maže nebo mění kanály, role či bany. Limity jednotlivých akcí se nastavují přes /antinuke.",
+        "enabled": "Zapnuto",
+        "joinThreshold": "Počet připojení ke spuštění",
+        "joinInterval": "Za (sekundy)",
+        "raidAction": "Akce při raidu",
+        "minAge": "Minimální stáří účtu (dny, 0 = vypnuto)",
+        "ageAction": "Akce pro příliš nové účty",
+        "notify": "Kanál s upozorněním",
+        "dmOnReject": "Poslat odmítnutému účtu DM",
+        "punishment": "Trest",
+        "nukeLog": "Kanál pro logy",
+        "ignoreBots": "Ignorovat boty",
+        "limits": "Limity akcí (zap., max akcí, sekundy)",
+        "limitMax": "Max akcí",
+        "limitWindow": "Okno v sekundách",
+        "limitsHint": "Levé pole: kolik akcí je povoleno, pravé: za kolik sekund.",
+        "wlRoles": "Role, které se nikdy netrestají",
+        "wlUsers": "ID uživatelů, kteří se nikdy netrestají (oddělené čárkou)",
+        "action": {
+          "channelDelete": "Mazání kanálů",
+          "channelCreate": "Vytváření kanálů",
+          "roleDelete": "Mazání rolí",
+          "roleCreate": "Vytváření rolí",
+          "ban": "Banování členů",
+          "kick": "Vyhazování členů",
+          "webhookCreate": "Vytváření webhooků",
+          "emojiDelete": "Mazání emoji",
+          "memberRoleUpdate": "Hromadné přidělení rolí"
+        }
+      },
+      "tools": {
+        "saved": "Uloženo.",
+        "failed": "Nepodařilo se uložit.",
+        "save": "Uložit",
+        "enabled": "Zapnuto",
+        "logChannel": "Kanál pro logy",
+        "channel": "Kanál",
+        "minAge": "Minimální stáří účtu (dny)",
+        "requireAvatar": "Vyžadovat profilovou fotku",
+        "hour": "Hodina (UTC)",
+        "thread": "Otevřít vlákno pod každou otázkou",
+        "removePrevious": "Odebrat předchozí roli",
+        "addRow": "Přidat roli za level",
+        "joinTitle": "Kontrola rizikových příchodů",
+        "joinIntro": "Pošle upozornění do kanálu pro logy, když má nový člen příliš mladý účet nebo nemá avatar.",
+        "qotdTitle": "Otázka dne",
+        "qotdIntro": "Každý den ve zvolenou hodinu pošle jednu otázku.",
+        "persistTitle": "Zachování rolí",
+        "persistIntro": "Člen, který odejde a vrátí se, dostane zpět role a přezdívku.",
+        "lrTitle": "Role za level",
+        "lrIntro": "Role, které se přidělí automaticky po dosažení levelu.",
+        "forumTitle": "Pravidla fóra",
+        "forumIntro": "Automaticky označí nové příspěvky podle klíčového slova a archivuje neaktivní. Jen kanály typu fórum.",
+        "forumChannel": "Kanál fóra",
+        "staleDays": "Archivovat po (dnech, 0 = nikdy)",
+        "keyword": "Klíčové slovo",
+        "tag": "Název tagu",
+        "addTag": "Přidat pravidlo tagu",
+        "addForum": "Přidat fórum"
+      },
+      "tracking": {
+        "enabled": "Zapnuto",
+        "invTitle": "Sledování pozvánek",
+        "invIntro": "Počítá, kdo koho pozval. Odměna přidělí roli, když pozvávající dosáhne daného počtu pozvánek.",
+        "addReward": "Přidat odměnu",
+        "voiceTitle": "Čas ve voice",
+        "voiceIntro": "Počítá čas v hlasových kanálech pro žebříček.",
+        "minUsers": "Minimum lidí v kanálu",
+        "ignoreMuted": "Nepočítat čas při ztlumeném mikrofonu",
+        "ignoreDeafened": "Nepočítat čas při vypnutém zvuku",
+        "blacklist": "Hlasové kanály, které se nepočítají"
       }
     },
     "cfg": {
@@ -1696,7 +1912,7 @@
         "displayDesc": "Kde a jak se stav zobrazí. Aktualizuje se automaticky každou minutu.",
         "channel": "Kanál",
         "colorOnline": "Barva (online)",
-        "online": "🟢 Server je online",
+        "online": "Server je online",
         "address": "Adresa:",
         "players": "Hráči:",
         "version": "Verze:"
@@ -1717,7 +1933,7 @@
         "dmEnable": "Zapnout DM",
         "dmPlaceholder": "Ahoj {user}, vítej na {server}!",
         "cardCard": "Uvítací karta",
-        "cardDesc": "Obrázek ve stylu MEE6 s avatarem a textem.",
+        "cardDesc": "Obrázek s avatarem a textem.",
         "cardEnable": "Zapnout kartu",
         "cardTitle": "Nadpis",
         "cardTitlePlaceholder": "Vítej, {username}!",
@@ -1734,7 +1950,7 @@
         "bgUrlHint": "Vlož odkaz na obrázek, nebo ho rovnou nahraj (do 500 KB)."
       },
       "automod": {
-        "subtitle": "Automatická moderace chatu ve stylu MEE6.",
+        "subtitle": "Automatická moderace chatu.",
         "spamTitle": "Anti-spam",
         "spamDesc": "Příliš mnoho zpráv za krátký čas.",
         "repeatedTitle": "Opakovaný text",
@@ -1764,7 +1980,7 @@
         "exemptDesc": "Koho a kde AutoMod ignoruje.",
         "ignoreAdmins": "Ignorovat adminy",
         "escalationTitle": "Eskalace trestů",
-        "escalationDesc": "Automatická akce po N přestupcích za dané období (styl MEE6).",
+        "escalationDesc": "Automatická akce po N přestupcích za dané období.",
         "escalationEnable": "Zapnout eskalaci",
         "windowMinutes": "Okno (minuty)",
         "after": "po",
@@ -1812,7 +2028,8 @@
         "signInDiscord": "Přihlásit se přes Discord",
         "redirectHint": "Po přihlášení budeš přesměrován na dashboard",
         "backHome": "Zpět na úvod",
-        "loading": "Načítá se..."
+        "loading": "Načítá se...",
+        "setupLink": "Přihlášení nefunguje? Spusť kontrolu nastavení"
       },
       "gate": {
         "tooMany": "Příliš mnoho pokusů. Počkej minutu a zkus to znovu.",
@@ -1908,6 +2125,25 @@
         "crypto": {
           "name": "Krypto",
           "desc": "Sledování kryptoměn"
+        }
+      },
+      "setup": {
+        "title": "Kontrola nastavení",
+        "intro": "Zkontroluje hodnoty, které dashboard potřebuje pro přihlášení přes Discord. Žádné tajné údaje se nezobrazují.",
+        "redirect": "Přidej přesně tuto adresu v Discord Developer Portal pod OAuth2 → Redirects",
+        "recheck": "Zkontrolovat znovu",
+        "back": "Zpět na přihlášení",
+        "failed": "Kontrolu se nepodařilo načíst.",
+        "c": {
+          "ok": "V pořádku",
+          "missing": "Nenastaveno",
+          "invalid": "Discord hodnotu odmítl nebo není platná",
+          "mismatch": "Neshoduje se s aplikací bota nebo s adresou, kterou používáš",
+          "unreachable": "Nepodařilo se ověřit (Discord neodpověděl)",
+          "auto": "Prázdné, takže adresa se zjišťuje z každého požadavku",
+          "notRegistered": "Tato adresa není v seznamu Redirects na Discordu",
+          "generated": "Nenastaveno, používá se vygenerovaný klíč ze složky data",
+          "plainHttp": "Obyčejné http. Na IP nebo na testování stačí, na veřejné doméně použij https"
         }
       }
     },
@@ -2019,6 +2255,220 @@
         "item": "Tento záznam není platný.",
         "channel_not_found": "Tento kanál na tomto serveru neexistuje.",
         "channel_kind": "Tento typ kanálu zde není povolen."
+      }
+    },
+    "extras": {
+      "modmail": {
+        "title": "Modmail",
+        "intro": "Členové píšou botovi v DM. Každá konverzace se otevře jako soukromý kanál v kategorii, kterou vybereš. Tým tam odpovídá a bot odpověď pošle zpět. Zpráva začínající // zůstane interní.",
+        "category": "Kategorie pro modmail kanály",
+        "staffRole": "Role týmu (vidí a odpovídá)",
+        "logChannel": "Kanál pro přepisy po zavření konverzace",
+        "blocked": "ID zablokovaných uživatelů (oddělená čárkou)"
+      },
+      "public": {
+        "title": "Veřejné stránky",
+        "intro": "Stránky jen pro čtení, které otevře kdokoli s odkazem bez přihlášení přes Discord. Obě jsou ve výchozím stavu vypnuté.",
+        "leaderboard": "Veřejný žebříček (top 25 podle levelu)",
+        "transcripts": "Veřejná kopie přepisů ticketů",
+        "transcriptsHint": "Když se ticket zavře, tým dostane odkaz v kanálu s přepisy. Kdokoli s odkazem přečte posledních 100 zpráv, proto ho sdílej opatrně. Vypnutím se vypnou i staré odkazy."
+      },
+      "access": {
+        "title": "Přístup do panelu podle rolí",
+        "intro": "Role přidaná sem může otevřít tento panel a měnit jen sekce, které zaškrtneš. Nemá přístup k zálohám, pluginům, API klíčům, webhookům, embedům ani k tomuto seznamu. Administrátoři a role Manager mají plný přístup.",
+        "remove": "Odebrat",
+        "add": "Přidat roli…"
+      },
+      "history": {
+        "title": "Historie nastavení",
+        "intro": "Posledních 20 uložených změn. Vrácení obnoví staré hodnoty změněných nastavení a samotné vrácení lze znovu vrátit.",
+        "empty": "Zatím nejsou uložené žádné změny.",
+        "by": "od {actor}",
+        "revert": "Vrátit",
+        "confirm": "Vrátit tuto změnu?",
+        "reverted": "Vráceno.",
+        "failed": "Nepodařilo se vrátit."
+      }
+    },
+    "p": {
+      "note": "Veřejná stránka sdílená týmem serveru.",
+      "leaderboard": {
+        "title": "Žebříček",
+        "member": "Člen",
+        "level": "Level",
+        "xp": "XP",
+        "empty": "Zatím nikdo nemá XP."
+      },
+      "transcript": {
+        "closedBy": "zavřel",
+        "attachment": "Příloha"
+      }
+    },
+    "dash2": {
+      "support": {
+        "autoClose": "Automaticky zavírat neaktivní kanály",
+        "remindDays": "Připomenout po (dny bez zprávy)",
+        "closeDays": "Zavřít po (dny od připomínky)",
+        "trackStats": "Sbírat statistiku podpory",
+        "trackHint": "První odpověď se měří jen tehdy, když je toto zapnuté.",
+        "summary": "Celkem {total}, první odpověď {first}, vyřešení {resolved}, hodnocení {rating}",
+        "staffLine": "vyřízeno {handled}, první odpověď {first}, vyřešení {resolved}, hodnocení {rating}",
+        "payments": "Cena a stav platby u objednávek (bez platební brány)",
+        "expiry": "Stará varování se přestanou počítat do trestů",
+        "expiryDays": "dní",
+        "transferTitle": "Přenos nastavení na jiný server",
+        "transferHint": "Zde exportujte soubor a na druhém serveru jej importujte. Kanály a role se párují podle názvu. Role manažera, přístup do panelu a webhooky se nepřenášejí.",
+        "export": "Exportovat nastavení",
+        "import": "Importovat nastavení",
+        "importConfirm": "Nahradit nastavení tohoto serveru nastavením ze souboru?"
+      },
+      "nav": {
+        "search": "Hledat v nastavení",
+        "start": "Základ",
+        "store": "Objednávky a podpora",
+        "safety": "Moderování",
+        "members": "Členové",
+        "fun": "Aktivita a zábava",
+        "messages": "Zprávy a zdroje novinek",
+        "system": "Systém",
+        "menu": "Menu",
+        "theme": "Světlý nebo tmavý",
+        "chooseServer": "Nejdřív vyber server",
+        "feedback": "Chyby a nápady"
+      },
+      "orders": {
+        "tab": "Objednávky",
+        "panelName": "Objednávkový panel",
+        "noReason": "Bez uvedeného důvodu",
+        "aboutTitle": "Jak fungují objednávky",
+        "about": "Kompletní systém pro správu objednávek na Discordu pro freelancery, vývojářské týmy, studia, servery se zakázkami a komunity nabízející služby. Zákazník objedná tlačítkem a váš tým řeší každou objednávku v jejím vlastním soukromém kanálu.",
+        "customerTitle": "Zákazník",
+        "customerText": "Stiskne „Create order“, vyplní krátký formulář a dostane soukromý kanál. Sleduje v něm stav a po uzavření ohodnotí objednávku 1 až 5 hvězdami.",
+        "staffTitle": "Tým",
+        "staffText": "Převezme nebo uvolní objednávku tlačítkem, změní stav v nabídce nebo přes /order status a uzavře ji. Přepis kanálu se uloží do log kanálu.",
+        "adminTitle": "Administrátor",
+        "adminText": "Níže vybere roli týmu a log kanál, uloží a odešle objednávkový panel. Může blokovat uživatele a zveřejňovat recenze v kanálu. Totéž jde přes /order setup.",
+        "enable": "Objednávky zapnuté",
+        "staffRole": "Role týmu",
+        "staffRoleHint": "Vidí všechny objednávkové kanály a vyřizuje objednávky.",
+        "addRole": "Přidat roli",
+        "removeRole": "Odebrat roli",
+        "logChannel": "Log kanál",
+        "logChannelHint": "Sem jdou události objednávek a přepisy.",
+        "category": "Kategorie pro objednávkové kanály",
+        "categoryHint": "Nepovinné.",
+        "reviewChannel": "Kanál s recenzemi",
+        "reviewChannelHint": "Nepovinné. Sem se zveřejňují recenze zákazníků.",
+        "deleteAfter": "Smazat kanál po uzavření (sekundy)",
+        "deleteAfterHint": "0 až 3600.",
+        "transcript": "Počet zpráv v přepisu",
+        "transcriptHint": "100 až 1000.",
+        "panelTitle": "Odeslat objednávkový panel",
+        "panelHint": "Prázdná pole použijí výchozí text. Odeslání uloží nastavení.",
+        "panelChannel": "Kanál pro panel",
+        "panelHeading": "Nadpis panelu",
+        "panelText": "Text panelu",
+        "post": "Odeslat panel",
+        "listTitle": "Seznam objednávek",
+        "loadFailed": "Objednávky se nepodařilo načíst. Obnov stránku.",
+        "summary": "Celkem {total}, otevřené {open}, hodnocení {rating}",
+        "status": {
+          "pending": "Čeká",
+          "in_progress": "Řeší se",
+          "awaiting_customer": "Čeká na zákazníka",
+          "completed": "Dokončená",
+          "cancelled": "Zrušená",
+          "closed": "Uzavřená"
+        },
+        "empty": "Zatím žádné objednávky. Odešli panel a první se zobrazí tady.",
+        "col": {
+          "number": "Číslo",
+          "service": "Služba",
+          "customer": "Zákazník",
+          "assigned": "Řeší",
+          "statusCol": "Stav",
+          "budget": "Rozpočet"
+        },
+        "staffStats": "Statistiky týmu",
+        "staffLine": "převzaté {claimed}, dokončené {completed}, uzavřené {closed}, hodnocení {rating}",
+        "reviews": "Poslední recenze",
+        "blacklist": "Blokovaní uživatelé",
+        "blacklistHint": "Nemohou vytvářet objednávky. Po změně ulož.",
+        "unblock": "Odblokovat",
+        "userId": "ID uživatele",
+        "reason": "Důvod",
+        "block": "Zablokovat",
+        "formTitle": "Formulář objednávky",
+        "formHint": "Přejmenuj pole, změň nápovědu, předvyplň hodnotu nebo udělej pole volitelné. Prázdná pole ponechají výchozí hodnotu.",
+        "formModal": "Nadpis okna formuláře",
+        "fieldLabel": "Název pole",
+        "fieldHint": "Text nápovědy",
+        "fieldPrefill": "Předvyplněná hodnota",
+        "fieldRequired": "Povinné",
+        "field": {
+          "service": "Služba",
+          "details": "Podrobnosti",
+          "budget": "Rozpočet",
+          "deadline": "Termín"
+        },
+        "reviewTitle": "Tlačítka hodnocení",
+        "reviewHint": "Když se objednávka zavře, zákazník dostane tato tlačítka hodnocení v kanálu objednávky i do DM. Změň text a emoji každého.",
+        "reviewPrompt": "Zpráva nad tlačítky",
+        "reviewComment": "Nadpis pole komentáře",
+        "reviewButton": "Tlačítko {n}",
+        "panelButton": "Text tlačítka panelu",
+        "reviewInChannel": "Poslat tlačítka hodnocení do kanálu objednávky",
+        "reviewInDm": "Poslat tlačítka hodnocení do DM",
+        "reviewDmPrompt": "Zpráva v DM",
+        "reviewVars": "Můžeš použít {number} (číslo objednávky) a {server} (název serveru)."
+      },
+      "manage": "Spravovat",
+      "emoji": {
+        "choose": "Vybrat emoji",
+        "search": "Hledat emoji serveru",
+        "none": "Bez emoji",
+        "server": "Emoji serveru",
+        "standard": "Základní emoji",
+        "empty": "Žádné emoji serveru.",
+        "insert": "Vložit emoji",
+        "insertHint": "Nejdřív klikni do textového pole, pak vyber emoji."
+      },
+      "appeals": {
+        "private": "Pro každé odvolání otevřít soukromý kanál",
+        "category": "Kategorie pro kanály odvolání",
+        "roles": "Role, které mohou číst a zavírat odvolání",
+        "transcript": "Při zavření uložit přepis do kanálu odvolání"
+      },
+      "texts": {
+        "tab": "Texty bota",
+        "intro": "Napiš vlastní znění. Prázdné pole ponechá původní text zobrazený šedě. Slova ve složených závorkách nech tam, kde chceš hodnoty.",
+        "group": "Sekce",
+        "search": "Hledat ve všech textech"
+      },
+      "tickets": {
+        "askReason": "Před otevřením ticketu se zeptat na důvod ve formuláři",
+        "dmTranscript": "Při zavření poslat přepis autorovi ticketu do DM"
+      },
+      "publish": {
+        "enable": "Automaticky publikovat zprávy v oznamovacích kanálech",
+        "hint": "Platí pro všechny oznamovací kanály, které bot vidí. Potřebuje tam právo Spravovat zprávy. Discord dovolí 10 publikování za hodinu v jednom kanálu."
+      }
+    },
+    "panels": {
+      "applications": {
+        "title": "Žádosti",
+        "label": "Podat žádost",
+        "description": "Chceš se přidat do týmu? Klikni na **Podat žádost** a odpověz na pár krátkých otázek. Tým žádost posoudí."
+      },
+      "suggestions": {
+        "title": "Návrhy",
+        "label": "Přidat návrh",
+        "description": "Máš nápad pro server? Klikni na **Přidat návrh**. Tvůj nápad se zveřejní tady a všichni mohou hlasovat."
+      },
+      "appeals": {
+        "title": "Odvolání",
+        "label": "Odvolat se",
+        "description": "Myslíš si, že varování, mute nebo jiný trest byl omyl? Klikni na **Odvolat se** a vysvětli proč. Tým to posoudí."
       }
     }
   },

@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { Client } from 'discord.js';
 import {
   recordMessage,
@@ -13,6 +19,7 @@ import {
   recordCommand,
   recordVoiceMinutes
 } from '../modules/statsTracker.js';
+import { recordQuest, touchStreak } from '../modules/activity.js';
 import { logger } from '../../utils/logger.js';
 
 const voiceJoins = new Map<string, number>();
@@ -23,9 +30,16 @@ export default function statsCollector(client: Client): void {
       if (!message.guild || message.author?.bot) return;
       const ch = message.channel;
       recordMessage(message.guild.id, ch.id, ch.name || '', message.author.id, message.author.username || '');
+      void recordQuest(message.guild.id, message.author.id, ['messages', 'messages_weekly']);
+      void touchStreak(message.guild.id, message.author.id);
     } catch (error) {
         logger.debug('statsCollector: suppressed error', error);
       }
+  });
+
+  client.on('messageReactionAdd', (reaction: any, user: any) => {
+    const guildId = reaction.message?.guildId;
+    if (guildId && !user.bot) void recordQuest(guildId, user.id, ['reactions']);
   });
 
   client.on('guildMemberAdd', (member: any) => {
@@ -48,6 +62,7 @@ export default function statsCollector(client: Client): void {
     try {
       if (interaction.isChatInputCommand?.() && interaction.guildId) {
         recordCommand(interaction.guildId, interaction.commandName);
+        void recordQuest(interaction.guildId, interaction.user.id, ['commands']);
       }
     } catch (error) {
         logger.debug('statsCollector: suppressed error', error);
@@ -63,14 +78,20 @@ export default function statsCollector(client: Client): void {
       const wasIn = !!oldState.channelId;
       const isIn = !!newState.channelId;
 
+      const record = (start: number) => {
+        const minutes = Math.round((Date.now() - start) / 60000);
+        recordVoiceMinutes(guildId, minutes);
+        void recordQuest(guildId, userId, ['voice', 'voice_weekly'], minutes);
+      };
+
       if (!wasIn && isIn) {
         voiceJoins.set(key, Date.now());
       } else if (wasIn && !isIn) {
         const start = voiceJoins.get(key);
-        if (start) { recordVoiceMinutes(guildId, Math.round((Date.now() - start) / 60000)); voiceJoins.delete(key); }
+        if (start) { record(start); voiceJoins.delete(key); }
       } else if (wasIn && isIn && oldState.channelId !== newState.channelId) {
         const start = voiceJoins.get(key);
-        if (start) recordVoiceMinutes(guildId, Math.round((Date.now() - start) / 60000));
+        if (start) record(start);
         voiceJoins.set(key, Date.now());
       }
     } catch (error) {

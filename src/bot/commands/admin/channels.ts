@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -66,13 +72,13 @@ const command: Command = {
         .setDescription('Set the channel scope for a feature')
         .addStringOption(opt =>
           opt
-            .setName('funkcia')
+            .setName('feature')
             .setDescription('Which bot feature')
             .setRequired(true)
             .setAutocomplete(true))
         .addStringOption(opt =>
           opt
-            .setName('rezim')
+            .setName('mode')
             .setDescription('Where the feature should run')
             .setRequired(true)
             .addChoices(
@@ -86,13 +92,13 @@ const command: Command = {
         .setDescription('Add a channel or category to the feature list')
         .addStringOption(opt =>
           opt
-            .setName('funkcia')
+            .setName('feature')
             .setDescription('Which bot feature')
             .setRequired(true)
             .setAutocomplete(true))
         .addChannelOption(opt =>
           opt
-            .setName('kanal')
+            .setName('channel')
             .setDescription('A channel or a whole category')
             .addChannelTypes(...SELECTABLE_CHANNELS)
             .setRequired(true)))
@@ -102,13 +108,13 @@ const command: Command = {
         .setDescription('Remove a channel or category from the feature list')
         .addStringOption(opt =>
           opt
-            .setName('funkcia')
+            .setName('feature')
             .setDescription('Which bot feature')
             .setRequired(true)
             .setAutocomplete(true))
         .addChannelOption(opt =>
           opt
-            .setName('kanal')
+            .setName('channel')
             .setDescription('A channel or a whole category')
             .addChannelTypes(...SELECTABLE_CHANNELS)
             .setRequired(true)))
@@ -118,7 +124,7 @@ const command: Command = {
         .setDescription('Reset the feature back to everywhere')
         .addStringOption(opt =>
           opt
-            .setName('funkcia')
+            .setName('feature')
             .setDescription('Which bot feature')
             .setRequired(true)
             .setAutocomplete(true)))
@@ -177,7 +183,7 @@ const command: Command = {
       return;
     }
 
-    const featureKey = interaction.options.getString('funkcia', true);
+    const featureKey = interaction.options.getString('feature', true);
     const definition = getFeatureDefinition(featureKey);
 
     if (!definition) {
@@ -201,7 +207,7 @@ const command: Command = {
     }
 
     if (sub === 'set') {
-      const mode = interaction.options.getString('rezim', true) as ScopeMode;
+      const mode = interaction.options.getString('mode', true) as ScopeMode;
 
       if (mode === 'all') {
         delete scopes[featureKey];
@@ -231,7 +237,7 @@ const command: Command = {
       return;
     }
 
-    const channel = interaction.options.getChannel('kanal', true);
+    const channel = interaction.options.getChannel('channel', true);
     const channels = [...current.channels];
 
     if (sub === 'add') {

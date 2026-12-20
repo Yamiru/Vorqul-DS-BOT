@@ -1,14 +1,21 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
   PermissionFlagsBits,
+  ChannelType,
   EmbedBuilder,
   MessageFlags
 } from 'discord.js';
@@ -38,10 +45,10 @@ const command: Command = {
             )
         )
         .addStringOption(opt =>
-          opt.setName('source').setDescription('Channel ID, username, subreddit, or RSS URL').setRequired(true)
+          opt.setName('source').setDescription('Channel ID, username, subreddit, or RSS URL').setMaxLength(500).setRequired(true)
         )
         .addChannelOption(opt =>
-          opt.setName('channel').setDescription('Channel to post notifications').setRequired(true)
+          opt.setName('channel').setDescription('Channel to post notifications').addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement).setRequired(true)
         )
         .addRoleOption(opt =>
           opt.setName('mention').setDescription('Role to mention (optional)').setRequired(false)
@@ -82,6 +89,11 @@ const command: Command = {
         const source = interaction.options.getString('source', true);
         const channel = interaction.options.getChannel('channel', true);
         const mentionRole = interaction.options.getRole('mention');
+
+        if (await SocialFeed.findOne({ guildId, platform: type, sourceId: source })) {
+          await interaction.reply({ embeds: [EmbedHelper.error('Already added', 'This feed is already configured on this server.')], flags: MessageFlags.Ephemeral });
+          return;
+        }
 
         const feed = await SocialFeed.create({
           guildId,
@@ -140,7 +152,7 @@ const command: Command = {
               `   Channel: <#${f.channelId}>\n` +
               `   Status: ${f.enabled ? '✅ Enabled' : '❌ Disabled'}\n` +
               `   ID: \`${f._id}\``
-            ).join('\n\n')
+            ).join('\n\n').slice(0, 4096)
           )
           .setTimestamp();
 

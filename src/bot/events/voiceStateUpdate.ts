@@ -1,16 +1,26 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { Client, VoiceState, EmbedBuilder, ChannelType } from 'discord.js';
 import { getDatabase } from '../../utils/database.js';
 import { GuildSettings, UserData } from '../../utils/models.js';
 import { featureAllowed } from '../modules/channelGuard.js';
 import { reportError } from '../../utils/errorReporter.js';
-import { resolveLeveling, resolveLogging, resolveTempChannels } from '../../shared/featureConfig.js';
+import { resolveLeveling, resolveLogging, resolveTempChannels, xpMultiplierFor } from '../../shared/featureConfig.js';
+import { sendTempChannelPanel } from '../modules/tempChannelPanel.js';
+import { ensureControlPanel } from '../modules/tempChannelControl.js';
+import { checkVoiceRewardRole } from '../modules/teamReporter.js';
+import { syncLevelRoles } from '../../utils/helpers.js';
 import { logger } from '../../utils/logger.js';
 
 const voiceXpSessions = new Map<string, number>();
@@ -48,19 +58,32 @@ export default function voiceStateUpdate(client: Client) {
           oldState.channelId !== triggerChannel &&
           featureAllowed(settings, 'tempChannels', newState.channel)
         ) {
-          const defaultName = tempConfig.nameFormat
+          const defaultName = (tempConfig.nameFormat
             .replace(/{user}/g, newState.member?.displayName || 'User')
             .replace(/{username}/g, newState.member?.user.username || 'User')
+            .replace(/{game}/g, '')
+            .trim() || `${newState.member?.displayName || 'User'}'s channel`)
             .slice(0, 100);
 
+          const me = newState.guild.members.me;
+          if (me && !me.permissions.has(['ManageChannels', 'MoveMembers'])) {
+            logger.warn(
+              `Temp channels in "${newState.guild.name}": the bot needs Manage Channels and Move Members ` +
+                'to create a channel and move the member into it.'
+            );
+          }
+
+          let created: { delete(reason?: string): Promise<unknown> } | null = null;
           try {
             const channel = await newState.guild.channels.create({
               name: defaultName,
               type: ChannelType.GuildVoice,
               parent: category || undefined,
-              bitrate: tempConfig.bitrate,
+              // a boost level can raise the cap, a server without boosts allows less than the default
+              bitrate: Math.min(tempConfig.bitrate, newState.guild.maximumBitrate),
               userLimit: tempConfig.userLimit
             });
+            created = channel;
 
             await newState.member?.voice.setChannel(channel);
 
@@ -70,8 +93,17 @@ export default function voiceStateUpdate(client: Client) {
               owner_id: userId,
               is_private: false
             });
+
+            if (tempConfig.controlChannel) {
+              // Players manage their channel from the control channel, so no panel inside the voice chat.
+              await ensureControlPanel(newState.guild, tempConfig.controlChannel);
+            } else if (newState.member) {
+              await sendTempChannelPanel(channel, newState.member);
+            }
           } catch (e) {
-            logger.error('Error creating temp channel:', e);
+            reportError('voiceStateUpdate:tempChannelCreate', e, { guildId, userId, hub: triggerChannel });
+            // The owner may have left the hub already: an untracked empty channel would never be cleaned up.
+            await created?.delete('Temp channel could not be set up').catch(() => {});
           }
         }
 
@@ -134,6 +166,7 @@ export default function voiceStateUpdate(client: Client) {
                 total_time: (stats.total_time || 0) + duration,
                 session_start: null
               }, { id: stats.id });
+              await checkVoiceRewardRole(newState.member ?? oldState.member, guildId);
             } else {
               await db.update('voice_stats', { session_start: null }, { id: stats.id });
             }
@@ -154,7 +187,7 @@ export default function voiceStateUpdate(client: Client) {
         if (!oldState.channelId && newState.channelId && events.voiceJoin !== false) {
           const embed = new EmbedBuilder()
             .setTitle('🔊 Voice Join')
-            .setDescription(`<@${userId}> sa pripojil do ${newState.channel}`)
+            .setDescription(`<@${userId}> joined ${newState.channel}`)
             .setColor(0x00FF00)
             .setTimestamp();
 
@@ -175,7 +208,7 @@ export default function voiceStateUpdate(client: Client) {
             oldState.channelId !== newState.channelId && events.voiceMove !== false) {
           const embed = new EmbedBuilder()
             .setTitle('🔄 Voice Move')
-            .setDescription(`<@${userId}> sa presunul z ${oldState.channel} do ${newState.channel}`)
+            .setDescription(`<@${userId}> moved from ${oldState.channel} to ${newState.channel}`)
             .setColor(0xFFFF00)
             .setTimestamp();
 
@@ -216,7 +249,8 @@ async function handleVoiceXp(
   const minutes = Math.floor((Date.now() - startedAt) / 60000);
   if (minutes <= 0) return;
 
-  const gained = Math.max(1, Math.round(minutes * config.voiceXpPerMinute * config.xpMultiplier));
+  const member = newState.member ?? oldState.member;
+  const gained = Math.max(1, Math.round(minutes * config.voiceXpPerMinute * xpMultiplierFor(config, member?.roles.cache)));
 
   try {
     let userData = await UserData.findOne({ odId: userId, guildId });
@@ -239,6 +273,8 @@ async function handleVoiceXp(
       { odId: userId, guildId },
       { $set: { xp: newXp, totalXp: newTotalXp, level: newLevel } }
     );
+
+    if (member && newLevel > (userData.level || 0)) await syncLevelRoles(member, config, newLevel);
   } catch (error) {
     reportError('voiceStateUpdate:voiceXp', error, { guildId, userId });
   }

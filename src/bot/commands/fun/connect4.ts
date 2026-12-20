@@ -1,13 +1,22 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { SlashCommandBuilder, ChatInputCommandInteraction, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
 import { getDatabase } from '../../../utils/database.js';
+import { GuildSettings } from '../../../utils/models.js';
+import { getGameSetting } from '../../../utils/gameRegistry.js';
 import { reportError } from '../../../utils/errorReporter.js';
+import { withLock } from '../../../utils/moderation.js';
 
 const EMPTY = '⚫';
 const RED = '🔴';
@@ -109,13 +118,14 @@ export default {
     .setName('connect4')
     .setDescription('Play Connect 4!')
     .addUserOption(opt =>
-      opt.setName('hrac')
+      opt.setName('player')
         .setDescription('Opponent')
         .setRequired(true)
     ),
 
+  category: 'fun',
   async execute(interaction: ChatInputCommandInteraction) {
-    const opponent = interaction.options.getUser('hrac', true);
+    const opponent = interaction.options.getUser('player', true);
     const db = getDatabase();
 
     if (opponent.id === interaction.user.id) {
@@ -176,9 +186,17 @@ export default {
           embeds: [
             new EmbedBuilder()
               .setTitle('❌ Game declined')
-              .setDescription(`${opponent} odmietol hru.`)
+              .setDescription(`${opponent} declined the game.`)
               .setColor(0xFF0000)
           ],
+          components: []
+        });
+        return;
+      }
+
+      if (activeGames.has(gameKey) || activeGames.has(`${interaction.guildId}-${opponent.id}`)) {
+        await response.update({
+          embeds: [new EmbedBuilder().setTitle('❌ Game cancelled').setDescription('One of the players is already in a game.').setColor(0xFF0000)],
           components: []
         });
         return;
@@ -210,9 +228,10 @@ export default {
         components: createButtons()
       });
 
+      const settings = await GuildSettings.findOne({ guildId: interaction.guildId });
       const collector = inviteMsg.createMessageComponentCollector({
         componentType: ComponentType.Button,
-        time: 300000
+        idle: Number(getGameSetting(settings, 'connect4', 'timeoutSeconds')) * 1000
       });
 
       collector.on('collect', async (i) => {
@@ -234,7 +253,7 @@ export default {
           await i.update({
             embeds: [
               new EmbedBuilder()
-                .setTitle('🎮 Connect 4 - Koniec')
+                .setTitle('🎮 Connect 4 - End')
                 .setDescription(renderBoard(currentGame.board))
                 .addFields({ name: '🏆 Winner', value: `<@${currentGame.winner}> (opponent surrendered)` })
                 .setColor(0x00FF00)
@@ -264,7 +283,7 @@ export default {
           await i.update({
             embeds: [
               new EmbedBuilder()
-                .setTitle('🎮 Connect 4 - Koniec')
+                .setTitle('🎮 Connect 4 - End')
                 .setDescription(renderBoard(currentGame.board))
                 .addFields({ name: '🏆 Winner', value: `<@${i.user.id}>` })
                 .setColor(0x00FF00)
@@ -292,7 +311,7 @@ export default {
             components: createButtons(true)
           });
 
-          await updateStats(db, interaction.guildId!, null, null, true);
+          await updateStats(db, interaction.guildId!, null, null, currentGame.players);
           cleanup(gameKey, opponent.id, interaction.guildId!);
           collector.stop();
           return;
@@ -315,12 +334,11 @@ export default {
       });
 
       collector.on('end', async (_, reason) => {
-        const currentGame = activeGames.get(gameKey);
-        if (!currentGame || currentGame.gameOver) return;
+        // Always release the players, even when a handler failed after the game was marked over.
+        if (activeGames.get(gameKey) === game) cleanup(gameKey, opponent.id, interaction.guildId!);
+        if (game.gameOver) return;
 
-        cleanup(gameKey, opponent.id, interaction.guildId!);
-
-        if (reason === 'time') {
+        if (reason === 'idle') {
           try {
             await inviteMsg.edit({
               embeds: [
@@ -337,6 +355,8 @@ export default {
         }
       });
     } catch {
+      const stuck = activeGames.get(gameKey);
+      if (stuck && stuck.players[1] === opponent.id) cleanup(gameKey, opponent.id, interaction.guildId!);
       await inviteMsg.edit({
         embeds: [
           new EmbedBuilder()
@@ -345,13 +365,23 @@ export default {
             .setColor(0xFF0000)
         ],
         components: []
-      });
+      }).catch(() => {});
     }
   }
 };
 
-async function updateStats(db: any, guildId: string, winnerId: string | null, loserId: string | null, tie: boolean = false) {
-  if (tie) return;
+// Read-modify-write on game_stats: one lock per guild so two games ending together cannot lose a win.
+function updateStats(...args: Parameters<typeof updateStatsUnlocked>): Promise<void> {
+  return withLock(`gamestats:${args[1]}`, () => updateStatsUnlocked(...args));
+}
+
+async function updateStatsUnlocked(db: any, guildId: string, winnerId: string | null, loserId: string | null, tied: string[] = []) {
+  for (const id of tied) {
+    const row = { guild_id: guildId, user_id: id, game_type: 'connect4' };
+    const existing = await db.findOne('game_stats', row);
+    if (existing) await db.update('game_stats', { ties: existing.ties + 1 }, { id: existing.id });
+    else await db.insert('game_stats', { ...row, wins: 0, losses: 0, ties: 1 });
+  }
 
   if (winnerId) {
     const existing = await db.findOne('game_stats', {

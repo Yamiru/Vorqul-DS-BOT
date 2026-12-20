@@ -1,22 +1,29 @@
 'use client';
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { useEffect, useState } from 'react';
 import { useT } from '../../../components/LanguageProvider';
 import { TabToolbar } from '../../../components/TabToolbar';
+import Icon from '../../../components/Icon';
 
 interface AuditItem { kind: string; type: string; actor: string; target: string; detail: string; at: string; }
 
-const card: React.CSSProperties = { backgroundColor: '#221E19', borderRadius: '12px', padding: '18px', border: '1px solid #3A332A', marginBottom: '16px', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.25)' };
-const h3: React.CSSProperties = { color: 'white', marginBottom: '12px', fontWeight: 600, fontSize: '15px' };
-const muted: React.CSSProperties = { color: '#948C7C', fontSize: '12px' };
+const card: React.CSSProperties = { backgroundColor: 'var(--raised)', borderRadius: '6px', padding: '18px', border: '1px solid var(--border)', marginBottom: '16px' };
+const h3: React.CSSProperties = { color: 'var(--text)', marginBottom: '12px', fontWeight: 600, fontSize: '15px' };
+const muted: React.CSSProperties = { color: 'var(--muted)', fontSize: '12px' };
 
-const KIND_COLOR: Record<string, string> = { moderation: '#D06450', dashboard: '#14707A' };
+const KIND_COLOR: Record<string, string> = { moderation: 'var(--danger)', dashboard: 'var(--accent)' };
 
 export default function AuditTab({ guildId }: { guildId: string }) {
   const t = useT();
@@ -53,7 +60,7 @@ export default function AuditTab({ guildId }: { guildId: string }) {
         <div style={{ display: 'flex', gap: '8px', marginBottom: '4px' }}>
           {(['all', 'moderation', 'dashboard'] as const).map(f => (
             <button key={f} onClick={() => setFilter(f)} style={{
-              background: filter === f ? '#14707A' : '#1B1815', color: filter === f ? 'white' : '#948C7C',
+              background: filter === f ? 'var(--accent)' : 'var(--bg)', color: filter === f ? 'white' : 'var(--muted)',
               border: 'none', borderRadius: '6px', padding: '6px 14px', fontSize: '12px', cursor: 'pointer', textTransform: 'capitalize'
             }}>{t(`sx.audit.filter.${f}`)}</button>
           ))}
@@ -64,12 +71,12 @@ export default function AuditTab({ guildId }: { guildId: string }) {
         {loading ? <p style={muted}>{t('sx.common.loading')}</p> : shown.length === 0 ? <p style={muted}>{t('sx.audit.empty')}</p> : (
           <div style={{ display: 'grid', gap: '6px' }}>
             {shown.map((it, i) => (
-              <div key={i} style={{ display: 'flex', gap: '10px', padding: '9px 12px', backgroundColor: '#1B1815', borderRadius: '8px', alignItems: 'flex-start' }}>
-                <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: KIND_COLOR[it.kind] || '#948C7C', marginTop: '5px', flexShrink: 0 }} />
+              <div key={i} style={{ display: 'flex', gap: '10px', padding: '9px 12px', backgroundColor: 'var(--bg)', borderRadius: '8px', alignItems: 'flex-start' }}>
+                <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: KIND_COLOR[it.kind] || 'var(--muted)', marginTop: '5px', flexShrink: 0 }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ color: '#EDE6D8', fontSize: '13px' }}>
+                  <div style={{ color: 'var(--text)', fontSize: '13px' }}>
                     <span style={{ fontWeight: 600, textTransform: 'capitalize' }}>{it.type}</span>
-                    {it.target ? <span style={muted}> → {it.target}</span> : null}
+                    {it.target ? <span style={muted}> <Icon name="arrowRight" size={12} style={{ verticalAlign: '-2px' }} /> {it.target}</span> : null}
                   </div>
                   {it.detail ? <div style={{ ...muted, marginTop: '1px' }}>{it.detail}</div> : null}
                   <div style={{ ...muted, marginTop: '2px' }}>{it.actor} · {it.at ? new Date(it.at).toLocaleString() : ''}</div>

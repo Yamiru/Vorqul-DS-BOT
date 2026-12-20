@@ -1,17 +1,25 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
   PermissionFlagsBits,
-  Role
+  Role,
+  GuildMember
 } from 'discord.js';
 import { EmbedHelper } from '../../../utils/embedHelper.js';
+import { canActOn } from '../../../utils/moderation.js';
 import type { Command } from '../../types.js';
 
 const command: Command = {
@@ -69,7 +77,9 @@ const command: Command = {
 
     for (const member of members.values()) {
       if (filterRole && !member.roles.cache.has(filterRole.id)) continue;
-      if (!member.manageable) { skipped++; continue; }
+      const executor = interaction.member as GuildMember;
+      const allowed = member.id === executor.id || canActOn(executor, member, interaction.guild!.ownerId);
+      if (!member.manageable || !allowed) { skipped++; continue; }
 
       try {
         await member.setNickname(isSet ? nickname!.trim() : null, 'Mass nickname');
@@ -79,13 +89,17 @@ const command: Command = {
       }
     }
 
-    await interaction.editReply({
+    const result = {
       embeds: [
         EmbedHelper.success(
           isSet ? '✅ Nicknames set' : '✅ Nicknames reset',
           `Updated **${changed}** member(s)${skipped ? `, ${skipped} skipped (higher role or owner)` : ''}.`
         )
       ]
+    };
+    // The interaction token dies after 15 minutes: on a big server answer in the channel instead.
+    await interaction.editReply(result).catch(async () => {
+      if (interaction.channel && 'send' in interaction.channel) await interaction.channel.send(result).catch(() => {});
     });
   }
 };

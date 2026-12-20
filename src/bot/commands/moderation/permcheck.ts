@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { SlashCommandBuilder, ChatInputCommandInteraction, PermissionFlagsBits, EmbedBuilder, GuildMember, Role, TextChannel, MessageFlags } from 'discord.js';
 import config from '../../../config/config.json' with { type: 'json' };
 import type { Command } from '../../types.js';
@@ -98,7 +104,7 @@ const command: Command = {
               inline: false
             },
             {
-              name: `📺 Channel Permissions (${(channel as any).name})`,
+              name: `📺 Channel Permissions (${(channel as any)?.name ?? 'unknown'})`,
               value: channelPerms.length > 0 ? formatPerms(channelPerms).substring(0, 1024) : 'None',
               inline: false
             },
@@ -239,10 +245,11 @@ const command: Command = {
                 'Bot can manage target' : 'Target has equal or higher role than bot'
             });
 
+            const executorIsOwner = executorMember.id === interaction.guild!.ownerId;
             checks.push({
               check: 'Your role higher than target',
-              passed: executorMember.roles.highest.position > targetMember.roles.highest.position,
-              reason: executorMember.roles.highest.position > targetMember.roles.highest.position ?
+              passed: executorIsOwner || executorMember.roles.highest.position > targetMember.roles.highest.position,
+              reason: executorIsOwner || executorMember.roles.highest.position > targetMember.roles.highest.position ?
                 'You can manage target' : 'Target has equal or higher role than you'
             });
 

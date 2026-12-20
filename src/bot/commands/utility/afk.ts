@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -19,10 +25,11 @@ const command: Command = {
     .setName('afk')
     .setDescription('Set your AFK status')
     .addStringOption(opt =>
-      opt.setName('reason').setDescription('AFK reason').setRequired(false)
+      opt.setName('reason').setDescription('AFK reason').setMaxLength(100).setRequired(false)
     ),
 
   category: 'utility',
+  guildOnly: true,
 
   execute: async (interaction: ChatInputCommandInteraction) => {
     const reason = interaction.options.getString('reason') || 'AFK';

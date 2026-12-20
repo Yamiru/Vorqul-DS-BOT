@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -18,7 +24,7 @@ import {
 
 const choices = {
   rock: { emoji: '🪨', name: 'Rock', beats: 'scissors' },
-  paper: { emoji: '📄', name: 'Papier', beats: 'rock' },
+  paper: { emoji: '📄', name: 'Paper', beats: 'rock' },
   scissors: { emoji: '✂️', name: 'Scissors', beats: 'paper' }
 };
 
@@ -27,12 +33,13 @@ export default {
     .setName('rps')
     .setDescription('Play Rock Paper Scissors')
     .addUserOption(opt =>
-      opt.setName('hrac')
+      opt.setName('player')
         .setDescription('Opponent (or play against the bot)')
     ),
 
+  category: 'fun',
   async execute(interaction: ChatInputCommandInteraction) {
-    const opponent = interaction.options.getUser('hrac');
+    const opponent = interaction.options.getUser('player');
 
     if (!opponent || opponent.bot) {
       const buttons = new ActionRowBuilder<ButtonBuilder>()
@@ -44,7 +51,7 @@ export default {
             .setStyle(ButtonStyle.Secondary),
           new ButtonBuilder()
             .setCustomId('rps_paper')
-            .setLabel('Papier')
+            .setLabel('Paper')
             .setEmoji('📄')
             .setStyle(ButtonStyle.Secondary),
           new ButtonBuilder()
@@ -84,10 +91,10 @@ export default {
           result = '🤝 Draw!';
           color = 0xFFFF00;
         } else if (choices[playerChoice].beats === botChoice) {
-          result = '🎉 Vyhral si!';
+          result = '🎉 You won!';
           color = 0x00FF00;
         } else {
-          result = '😢 Prehral si!';
+          result = '😢 You lost!';
           color = 0xFF0000;
         }
 
@@ -96,7 +103,7 @@ export default {
             new EmbedBuilder()
               .setTitle('🎮 Rock, Paper, Scissors')
               .addFields(
-                { name: 'Ty', value: `${choices[playerChoice].emoji} ${choices[playerChoice].name}`, inline: true },
+                { name: 'You', value: `${choices[playerChoice].emoji} ${choices[playerChoice].name}`, inline: true },
                 { name: 'Bot', value: `${choices[botChoice].emoji} ${choices[botChoice].name}`, inline: true }
               )
               .setDescription(result)
@@ -112,7 +119,7 @@ export default {
               .setColor(0xFF0000)
           ],
           components: []
-        });
+        }).catch(() => {});
       }
       return;
     }
@@ -133,7 +140,7 @@ export default {
           .setStyle(ButtonStyle.Secondary),
         new ButtonBuilder()
           .setCustomId('rps_paper')
-          .setLabel('Papier')
+          .setLabel('Paper')
           .setEmoji('📄')
           .setStyle(ButtonStyle.Secondary),
         new ButtonBuilder()
@@ -169,7 +176,7 @@ export default {
 
     collector.on('collect', async (i) => {
       if (i.user.id !== interaction.user.id && i.user.id !== opponent.id) {
-        await i.reply({ content: '❌ Toto nie je tvoja hra!', flags: MessageFlags.Ephemeral });
+        await i.reply({ content: '❌ This is not your game.', flags: MessageFlags.Ephemeral });
         return;
       }
 
@@ -181,7 +188,7 @@ export default {
       const choice = i.customId.replace('rps_', '') as keyof typeof choices;
       playerChoices[i.user.id] = choice;
 
-      await i.reply({ content: `Vybral si: ${choices[choice].emoji}`, flags: MessageFlags.Ephemeral });
+      await i.reply({ content: `You picked: ${choices[choice].emoji}`, flags: MessageFlags.Ephemeral });
 
       if (playerChoices[interaction.user.id] && playerChoices[opponent.id]) {
         const p1Choice = playerChoices[interaction.user.id];
@@ -214,7 +221,7 @@ export default {
               .setColor(color)
           ],
           components: []
-        });
+        }).catch(() => {});
 
         collector.stop();
       }
@@ -230,7 +237,7 @@ export default {
               .setColor(0xFF0000)
           ],
           components: []
-        });
+        }).catch(() => {});
       }
     });
   }

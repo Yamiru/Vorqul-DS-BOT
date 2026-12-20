@@ -1,26 +1,38 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { Client, Events, Message, TextChannel, PermissionFlagsBits } from 'discord.js';
 import { logger } from '../../utils/logger.js';
 import { i18n } from '../../utils/i18n.js';
 import { EmbedHelper } from '../../utils/embedHelper.js';
 import { GuildSettings, UserData, ShadowMute } from '../../utils/models.js';
-import { randomInt } from '../../utils/helpers.js';
+import { maybeTriggerChatDrop } from '../modules/chatDrops.js';
+import { awardTeamActivityPoint } from '../modules/teamReporter.js';
+import { randomInt, syncLevelRoles } from '../../utils/helpers.js';
+import { buildConfiguredMessage } from '../../utils/messageRender.js';
 import { featureAllowed } from '../modules/channelGuard.js';
 import {
   detectPhishing,
   detectFakeNitro,
   detectCryptoScam,
   detectCustomRegex,
-  detectMassMention
+  detectMassMention,
+  extractLinks,
+  isExempt,
+  matchesBlacklist
 } from '../../utils/automodDetectors.js';
 import { isModuleEnabled } from '../../utils/channelScope.js';
-import { resolveLeveling } from '../../shared/featureConfig.js';
+import { resolveLeveling, xpMultiplierFor } from '../../shared/featureConfig.js';
 import type { Event } from '../types.js';
 import { suppress } from '../../utils/suppress.js';
 
@@ -52,7 +64,8 @@ const sweeper = setInterval(() => {
   }
 
   for (const [key, timestamps] of infractionCache) {
-    const fresh = timestamps.filter((t) => now - t < CACHE_MAX_AGE_MS);
+    // The escalation window is configurable and can be much longer than the other caches.
+    const fresh = timestamps.filter((t) => now - t < 24 * 60 * 60_000);
     if (fresh.length === 0) infractionCache.delete(key);
     else infractionCache.set(key, fresh);
   }
@@ -91,13 +104,34 @@ const event: Event<typeof Events.MessageCreate> = {
       ) {
         await handleLeveling(client, message, settings);
       }
+
+      await maybeTriggerChatDrop(message, settings);
+      await awardTeamActivityPoint(guildId, message.member);
     } catch (error) {
       logger.error('Error in messageCreate event:', error as Error);
     }
   }
 };
 
-async function runAutomod(message: Message, settings: IGuildSettingsType): Promise<boolean> {
+export function linkWhitelisted(url: string, whitelist: string[]): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(url.replace(/[)>\].,;!?]+$/, ''));
+  } catch {
+    return false;
+  }
+  const host = parsed.hostname.toLowerCase();
+  const hostAndPath = `${host}${parsed.pathname}`.toLowerCase();
+  return whitelist.some((raw) => {
+    const w = String(raw).trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '');
+    if (!w) return false;
+    if (w.includes('/')) return hostAndPath.replace(/^www\./, '').startsWith(w);
+    return host === w || host === `www.${w}` || host.endsWith(`.${w}`);
+  });
+}
+
+/** `edited` skips the rate filters, so fixing a typo never counts as spam. */
+export async function runAutomod(message: Message, settings: IGuildSettingsType, edited = false): Promise<boolean> {
   const automod = settings.automod;
   if (!automod || automod.enabled === false) return false;
 
@@ -117,7 +151,9 @@ async function runAutomod(message: Message, settings: IGuildSettingsType): Promi
     return false;
   }
 
-  if (automod.spam?.enabled) {
+  const exempt = (rule: any) => isExempt(rule, message.channel.id, message.member?.roles.cache.keys() ?? []);
+
+  if (!edited && automod.spam?.enabled && !exempt(automod.spam)) {
     const key = `${message.guild!.id}-${userId}`;
     const now = Date.now();
     const cache = messageCache.get(key) || { count: 0, lastMessage: '', timestamps: [] };
@@ -136,14 +172,13 @@ async function runAutomod(message: Message, settings: IGuildSettingsType): Promi
     messageCache.set(key, cache);
   }
 
-  if (automod.links?.enabled) {
-    const urlRegex = /(https?:\/\/[^\s]+)/gi;
-    const urls = content.match(urlRegex);
+  if (automod.links?.enabled && !exempt(automod.links)) {
+    const urls = extractLinks(content);
 
-    if (urls) {
+    if (urls.length > 0) {
       const whitelist: string[] = automod.links.whitelist || [];
       const hasUnauthorizedLink = urls.some((url: string) => {
-        return !whitelist.some((w: string) => url.includes(w));
+        return !linkWhitelisted(url, whitelist);
       });
 
       if (hasUnauthorizedLink) {
@@ -154,8 +189,8 @@ async function runAutomod(message: Message, settings: IGuildSettingsType): Promi
     }
   }
 
-  if (automod.invites?.enabled) {
-    const inviteRegex = /(discord\.(gg|io|me|li)|discordapp\.com\/invite)\/[^\s]+/gi;
+  if (automod.invites?.enabled && !exempt(automod.invites)) {
+    const inviteRegex = /(discord\.(gg|io|me|li)|dsc\.gg|discord(app)?\.com\/invite)\/[^\s]+/i;
     if (inviteRegex.test(content)) {
       await handleAutomodAction(message, automod.invites.action, 0, 'invites');
       await recordInfraction(message, automod);
@@ -163,7 +198,7 @@ async function runAutomod(message: Message, settings: IGuildSettingsType): Promi
     }
   }
 
-  if (automod.caps?.enabled) {
+  if (automod.caps?.enabled && !exempt(automod.caps)) {
     if (content.length >= automod.caps.minLength) {
       const capsCount = (content.match(/[A-Z]/g) || []).length;
       const percentage = (capsCount / content.length) * 100;
@@ -176,16 +211,16 @@ async function runAutomod(message: Message, settings: IGuildSettingsType): Promi
     }
   }
 
-  if (automod.mentions?.enabled) {
+  if (automod.mentions?.enabled && !exempt(automod.mentions)) {
     const mentionCount = message.mentions.users.size + message.mentions.roles.size;
     if (mentionCount >= automod.mentions.maxMentions) {
-      await handleAutomodAction(message, automod.mentions.action || 'timeout', automod.mentions.duration ? automod.mentions.duration*1000 : 300000, 'mentions');
+      await handleAutomodAction(message, automod.mentions.action || 'timeout', automod.mentions.duration || 300, 'mentions');
       await recordInfraction(message, automod);
       return true;
     }
   }
 
-  if (automod.attachments?.enabled && message.attachments.size > 0) {
+  if (automod.attachments?.enabled && !exempt(automod.attachments) && message.attachments.size > 0) {
     const imagesOnly = automod.attachments.imagesOnly === true;
     const relevant = imagesOnly
       ? message.attachments.filter((a: any) => (a.contentType || '').startsWith('image/')).size
@@ -198,20 +233,15 @@ async function runAutomod(message: Message, settings: IGuildSettingsType): Promi
     }
   }
 
-  if (automod.blacklist?.length > 0) {
-    const lowerContent = content.toLowerCase();
-    const hasBlacklisted = automod.blacklist.some((word: string) =>
-      lowerContent.includes(word.toLowerCase())
-    );
-
-    if (hasBlacklisted) {
+  if (automod.blacklist?.length > 0 && !exempt(automod.blacklistExempt)) {
+    if (matchesBlacklist(content, automod.blacklist, automod.blacklistMatch)) {
       await handleAutomodAction(message, automod.blacklist_action || 'delete', 0, 'blacklist');
       await recordInfraction(message, automod);
       return true;
     }
   }
 
-  if (automod.repeated?.enabled) {
+  if (!edited && automod.repeated?.enabled && !exempt(automod.repeated)) {
     const maxRepeats: number = automod.repeated.maxRepeats || 3;
     const charRunRegex = /(.)\1{9,}/;
     const key = `${message.guild!.id}-${userId}`;
@@ -242,7 +272,7 @@ async function runAutomod(message: Message, settings: IGuildSettingsType): Promi
     }
   }
 
-  if (automod.emojis?.enabled) {
+  if (automod.emojis?.enabled && !exempt(automod.emojis)) {
     const max: number = automod.emojis.maxEmojis || 5;
     const customEmojis = (content.match(/<a?:\w+:\d+>/g) || []).length;
     const unicodeEmojis = (content.match(/\p{Extended_Pictographic}/gu) || []).length;
@@ -253,7 +283,7 @@ async function runAutomod(message: Message, settings: IGuildSettingsType): Promi
     }
   }
 
-  if (automod.spoilers?.enabled) {
+  if (automod.spoilers?.enabled && !exempt(automod.spoilers)) {
     const max: number = automod.spoilers.maxSpoilers || 3;
     const spoilerCount = (content.match(/\|\|[^|]+\|\|/g) || []).length;
     if (spoilerCount >= max) {
@@ -263,7 +293,7 @@ async function runAutomod(message: Message, settings: IGuildSettingsType): Promi
     }
   }
 
-  if (automod.phishing?.enabled) {
+  if (automod.phishing?.enabled && !exempt(automod.phishing)) {
     const result = detectPhishing(content);
     if (result.matched) {
       await handleAutomodAction(message, automod.phishing.action || 'ban', automod.phishing.duration || 0, 'phishing');
@@ -272,7 +302,7 @@ async function runAutomod(message: Message, settings: IGuildSettingsType): Promi
     }
   }
 
-  if (automod.fakeNitro?.enabled) {
+  if (automod.fakeNitro?.enabled && !exempt(automod.fakeNitro)) {
     const result = detectFakeNitro(content);
     if (result.matched) {
       await handleAutomodAction(message, automod.fakeNitro.action || 'timeout', automod.fakeNitro.duration || 600, 'fakeNitro');
@@ -281,7 +311,7 @@ async function runAutomod(message: Message, settings: IGuildSettingsType): Promi
     }
   }
 
-  if (automod.cryptoScam?.enabled) {
+  if (automod.cryptoScam?.enabled && !exempt(automod.cryptoScam)) {
     const result = detectCryptoScam(content);
     if (result.matched) {
       await handleAutomodAction(message, automod.cryptoScam.action || 'delete', automod.cryptoScam.duration || 0, 'cryptoScam');
@@ -290,7 +320,7 @@ async function runAutomod(message: Message, settings: IGuildSettingsType): Promi
     }
   }
 
-  if (automod.regex?.enabled) {
+  if (automod.regex?.enabled && !exempt(automod.regex)) {
     const result = detectCustomRegex(content, automod.regex.rules || []);
     if (result.matched) {
       await handleAutomodAction(message, automod.regex.action || 'delete', automod.regex.duration || 0, 'regex');
@@ -299,7 +329,7 @@ async function runAutomod(message: Message, settings: IGuildSettingsType): Promi
     }
   }
 
-  if (automod.massMention?.enabled) {
+  if (automod.massMention?.enabled && !exempt(automod.massMention)) {
     const result = detectMassMention(
       content,
       automod.massMention.maxMentions || 5,
@@ -312,7 +342,7 @@ async function runAutomod(message: Message, settings: IGuildSettingsType): Promi
     }
   }
 
-  if (automod.zalgo?.enabled) {
+  if (automod.zalgo?.enabled && !exempt(automod.zalgo)) {
     const combining = (content.match(/[\u0300-\u036f\u0489\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f]/g) || []).length;
     const base = content.replace(/\s/g, '').length || 1;
     if (combining >= 8 && combining / base > 0.3) {
@@ -388,7 +418,8 @@ async function handleAutomodAction(
     switch (action) {
       case 'timeout':
         if (message.member?.moderatable) {
-          await message.member.timeout(duration || 300000, `Automod: ${type}`);
+          // Settings store seconds; Discord caps a timeout at 28 days.
+          await message.member.timeout(Math.min(duration || 300, 28 * 86400) * 1000, `Automod: ${type}`);
         }
         break;
       case 'kick':
@@ -459,7 +490,8 @@ async function handleLeveling(client: Client, message: Message, settings: IGuild
 
   xpCooldowns.set(cooldownKey, Date.now());
 
-  const xpGained = Math.max(1, Math.round(randomInt(config.xpMin, config.xpMax) * config.xpMultiplier));
+  const multiplier = xpMultiplierFor(config, message.member?.roles.cache);
+  let xpGained = Math.max(1, Math.round(randomInt(config.xpMin, config.xpMax) * multiplier));
 
   let userData = await UserData.findOne({ odId: userId, guildId });
 
@@ -473,6 +505,12 @@ async function handleLeveling(client: Client, message: Message, settings: IGuild
       messages: 0
     });
   }
+
+  // The shop's 2x XP Boost lives in the inventory until it expires.
+  const boosted = ((userData as any).inventory || []).some(
+    (entry: any) => entry?.itemId === 'xp_boost' && entry.expiresAt && new Date(entry.expiresAt).getTime() > Date.now()
+  );
+  if (boosted) xpGained *= 2;
 
   let newXp = (userData.xp || 0) + xpGained;
   const newTotalXp = (userData.totalXp || 0) + xpGained;
@@ -491,15 +529,20 @@ async function handleLeveling(client: Client, message: Message, settings: IGuild
     leveledUp = true;
   }
 
-  if (leveledUp) {
-    await announceLevelUp(message, config, newLevel);
-    await applyRoleRewards(message, config, newLevel);
-  }
-
+  // Save first: a slow or failing announcement must not delay the XP write or repeat the level-up.
   await UserData.findOneAndUpdate(
     { odId: userId, guildId },
     { $set: { xp: newXp, totalXp: newTotalXp, messages: newMessages, level: newLevel } }
   );
+
+  if (leveledUp) {
+    await announceLevelUp(message, config, newLevel);
+    if (message.member) {
+      await syncLevelRoles(message.member, config, newLevel)
+        .catch((error) => logger.error('Failed to sync level reward roles:', error as Error));
+    }
+  }
+
 }
 
 function renderLevelUpMessage(template: string, message: Message, level: number): string {
@@ -525,11 +568,32 @@ async function announceLevelUp(
         level: String(level)
       });
 
-  const embed = EmbedHelper.success(text).setThumbnail(message.author.displayAvatarURL());
+  // The text holds a mention, and embed titles do not render mentions (they show <@id>), so it goes in the description.
+  const embed = EmbedHelper.success('', text).setTitle(null).setThumbnail(message.author.displayAvatarURL());
+
+  const design = config.levelUpDesign;
+  const custom = design.mode === 'text' || design.mode === 'embed';
+  const payload = {
+    ...(custom
+      ? buildConfiguredMessage(
+          design.mode === 'embed' ? 'embed' : 'plain',
+          design,
+          {
+            user: message.author.toString(),
+            username: message.author.username,
+            level: String(level),
+            server: message.guild?.name || '',
+            avatar: message.author.displayAvatarURL({ size: 256 })
+          },
+          { plainText: text, description: text }
+        )
+      : { embeds: [embed] }),
+    allowedMentions: { parse: ['users' as const] }
+  };
 
   try {
     if (target === 'dm') {
-      await message.author.send({ embeds: [embed] });
+      await message.author.send(payload);
       return;
     }
 
@@ -538,44 +602,10 @@ async function announceLevelUp(
       : (message.channel as TextChannel);
 
     if (channel && typeof channel.send === 'function') {
-      await channel.send({ embeds: [embed] });
+      await channel.send(payload);
     }
   } catch (error) {
     logger.error('Failed to send level up message:', error as Error);
-  }
-}
-
-async function applyRoleRewards(
-  message: Message,
-  config: ReturnType<typeof resolveLeveling>,
-  level: number
-): Promise<void> {
-  const member = message.member;
-  if (!member || config.roleRewards.length === 0) return;
-
-  const earned = config.roleRewards.filter((reward) => reward.level <= level);
-  if (earned.length === 0) return;
-
-  const keep = config.stackRoles ? earned : [earned[earned.length - 1]];
-  const keepIds = new Set(keep.map((reward) => reward.roleId));
-
-  try {
-    for (const reward of keep) {
-      if (!member.roles.cache.has(reward.roleId)) {
-        await member.roles.add(reward.roleId);
-      }
-    }
-
-    if (!config.stackRoles) {
-      for (const reward of config.roleRewards) {
-        if (keepIds.has(reward.roleId)) continue;
-        if (member.roles.cache.has(reward.roleId)) {
-          await member.roles.remove(reward.roleId);
-        }
-      }
-    }
-  } catch (error) {
-    logger.error('Failed to sync level reward roles:', error as Error);
   }
 }
 

@@ -31,12 +31,12 @@
     "variables": [
         {
             "name": "Discord Bot Token",
-            "description": "Bot token from https://discord.com/developers/applications/ (Bot -> Reset Token).",
+            "description": "Bot token from https://discord.com/developers/applications/ (Bot -> Reset Token). Leave empty to configure the bot in the web setup wizard on first start.",
             "env_variable": "DISCORD_TOKEN",
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string",
+            "rules": "nullable|string",
             "field_type": "text"
         },
         {
@@ -46,7 +46,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string",
+            "rules": "nullable|string",
             "field_type": "text"
         },
         {
@@ -97,6 +97,16 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "string|in:en,sk,cs,de,pl,ru,es,ja,tr",
+            "field_type": "text"
+        },
+        {
+            "name": "Presence Intent",
+            "description": "Set to true only after enabling the Presence Intent in the Discord Developer Portal. It is needed for the Online counter in Channel stats.",
+            "env_variable": "PRESENCE_INTENT",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|in:true,false",
             "field_type": "text"
         },
         {
@@ -187,6 +197,26 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "MySQL 8 TLS",
+            "description": "Only for DATABASE_TYPE=mysql on MySQL 8 or newer (not MariaDB). Set to true to connect over TLS.",
+            "env_variable": "DB_SSL",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "MySQL 8 public key",
+            "description": "Fixes PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED on MySQL 8 or newer when the database is on a private network. Set to true to allow it.",
+            "env_variable": "DB_ALLOW_PUBLIC_KEY",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|in:true,false",
             "field_type": "text"
         }
     ]

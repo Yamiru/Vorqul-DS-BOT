@@ -1,14 +1,26 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
-import { SlashCommandBuilder, ChatInputCommandInteraction, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } from 'discord.js';
+
+import { SlashCommandBuilder, ChatInputCommandInteraction, PermissionFlagsBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } from 'discord.js';
 import { EmbedHelper } from '../../../utils/embedHelper.js';
 import { MatchmakingQueue } from '../../../utils/models.js';
+import { withRecordLock } from '../../../utils/recordLock.js';
 import type { Command } from '../../types.js';
+
+function mayControl(interaction: ChatInputCommandInteraction, queue: any): boolean {
+  return queue.players?.[0]?.odId === interaction.user.id
+    || !!interaction.memberPermissions?.has(PermissionFlagsBits.ManageMessages);
+}
 
 const command: Command = {
   data: new SlashCommandBuilder()
@@ -19,7 +31,7 @@ const command: Command = {
         .setName('create')
         .setDescription('Create a matchmaking queue')
         .addStringOption(opt =>
-          opt.setName('game').setDescription('Game name').setRequired(true)
+          opt.setName('game').setDescription('Game name').setMaxLength(100).setRequired(true)
         )
         .addIntegerOption(opt =>
           opt.setName('team_size').setDescription('Players per team').setMinValue(1).setMaxValue(10).setRequired(true)
@@ -47,7 +59,13 @@ const command: Command = {
   category: 'fun',
   guildOnly: true,
 
-  execute: async (interaction: ChatInputCommandInteraction) => {
+  // Same lock as the queue buttons, so a command and a click cannot overwrite each other's player list.
+  execute: (interaction: ChatInputCommandInteraction) =>
+    withRecordLock(`matchmaking:${interaction.guildId}`, () => runMatchmaking(interaction)),
+};
+
+async function runMatchmaking(interaction: ChatInputCommandInteraction) {
+  {
     const subcommand = interaction.options.getSubcommand();
     const guildId = interaction.guildId!;
     const odId = interaction.user.id;
@@ -220,6 +238,14 @@ const command: Command = {
           return;
         }
 
+        if (!mayControl(interaction, queue)) {
+          await interaction.reply({
+            embeds: [EmbedHelper.error('Error', 'Only the person who opened the queue or a moderator can start it.')],
+            flags: MessageFlags.Ephemeral
+          });
+          return;
+        }
+
         const totalNeeded = queue.teamSize * (queue.teams || 2);
         if (queue.players.length < totalNeeded) {
           await interaction.reply({
@@ -284,6 +310,14 @@ const command: Command = {
           return;
         }
 
+        if (!mayControl(interaction, queue)) {
+          await interaction.reply({
+            embeds: [EmbedHelper.error('Error', 'Only the person who opened the queue or a moderator can cancel it.')],
+            flags: MessageFlags.Ephemeral
+          });
+          return;
+        }
+
         queue.status = 'cancelled';
         await queue.save();
 
@@ -294,6 +328,6 @@ const command: Command = {
       }
     }
   }
-};
+}
 
 export default command;

@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { SlashCommandBuilder, ChatInputCommandInteraction, PermissionFlagsBits, EmbedBuilder, MessageFlags } from 'discord.js';
 import { EmbedHelper } from '../../../../utils/embedHelper.js';
 import { WikiPage } from '../../../../utils/models.js';
@@ -31,13 +37,13 @@ const command: Command = {
         .setName('create')
         .setDescription('Create a wiki page (Mod)')
         .addStringOption(opt =>
-          opt.setName('title').setDescription('Page title').setRequired(true)
+          opt.setName('title').setDescription('Page title').setMaxLength(100).setRequired(true)
         )
         .addStringOption(opt =>
-          opt.setName('content').setDescription('Page content (markdown supported)').setRequired(true)
+          opt.setName('content').setDescription('Page content (markdown supported)').setMaxLength(4000).setRequired(true)
         )
         .addStringOption(opt =>
-          opt.setName('category').setDescription('Category').setRequired(false)
+          opt.setName('category').setDescription('Category').setMaxLength(50).setRequired(false)
         )
     )
     .addSubcommand(sub =>
@@ -48,7 +54,7 @@ const command: Command = {
           opt.setName('slug').setDescription('Page slug').setRequired(true).setAutocomplete(true)
         )
         .addStringOption(opt =>
-          opt.setName('content').setDescription('New content').setRequired(true)
+          opt.setName('content').setDescription('New content').setMaxLength(4000).setRequired(true)
         )
     )
     .addSubcommand(sub =>
@@ -62,7 +68,7 @@ const command: Command = {
     .addSubcommand(sub =>
       sub.setName('search').setDescription('Search wiki')
         .addStringOption(opt =>
-          opt.setName('query').setDescription('Search query').setRequired(true)
+          opt.setName('query').setDescription('Search query').setMaxLength(100).setRequired(true)
         )
     ),
 
@@ -103,7 +109,7 @@ const command: Command = {
         for (const [category, categoryPages] of categories) {
           embed.addFields({
             name: `📁 ${category}`,
-            value: categoryPages.map((p: any) => `• \`${p.slug}\` - ${p.title}`).join('\n'),
+            value: categoryPages.map((p: any) => `• \`${p.slug}\` - ${p.title}`).join('\n').slice(0, 1024),
             inline: false
           });
         }
@@ -158,6 +164,14 @@ const command: Command = {
         const slug = title.toLowerCase()
           .replace(/[^a-z0-9]+/g, '-')
           .replace(/^-|-$/g, '');
+
+        if (!slug) {
+          await interaction.reply({
+            embeds: [EmbedHelper.error('Error', 'The title needs at least one letter or digit (a-z, 0-9).')],
+            flags: MessageFlags.Ephemeral
+          });
+          return;
+        }
 
         const existing = await WikiPage.findOne({ guildId, slug });
         if (existing) {

@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -13,6 +19,7 @@ import {
   MessageFlags
 } from 'discord.js';
 import { getDatabase } from '../../../utils/database.js';
+import { clampLines } from '../../../utils/clampLines.js';
 
 export default {
   data: new SlashCommandBuilder()
@@ -64,6 +71,8 @@ export default {
         )
     ),
 
+  category: 'admin',
+  guildOnly: true,
   permissions: [PermissionFlagsBits.ManageGuild],
 
   async execute(interaction: ChatInputCommandInteraction) {
@@ -103,7 +112,7 @@ export default {
             .addFields(
               { name: 'ID', value: `${id}`, inline: true },
               { name: 'Trigger', value: `\`${trigger}\``, inline: true },
-              { name: 'RegEx', value: useRegex ? 'Yes' : 'Nie', inline: true },
+              { name: 'RegEx', value: useRegex ? 'Yes' : 'No', inline: true },
               { name: 'Reply', value: response.substring(0, 100) }
             )
             .setColor(0x00FF00)
@@ -151,7 +160,7 @@ export default {
 
       const embed = new EmbedBuilder()
         .setTitle('🤖 Auto Responses')
-        .setDescription(lines.join('\n'))
+        .setDescription(clampLines(lines))
         .setFooter({ text: '📝 = RegEx' })
         .setColor(0x3498DB);
 
@@ -168,13 +177,13 @@ export default {
 
       if (!ar) {
         return interaction.reply({
-          content: '❌ Auto response neexistuje.',
+          content: '❌ That auto response does not exist.',
           flags: MessageFlags.Ephemeral
         });
       }
 
       const newState = !ar.enabled;
-      await db.update('auto_responses', { enabled: newState ? 1 : 0 }, { id });
+      await db.update('auto_responses', { enabled: newState ? 1 : 0 }, { id, guild_id: interaction.guildId });
 
       await interaction.reply({
         content: `${newState ? '✅' : '❌'} Auto response #${id} is now ${newState ? 'enabled' : 'disabled'}.`,

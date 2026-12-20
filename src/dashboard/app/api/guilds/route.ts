@@ -1,12 +1,20 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
+
 import { NextRequest, NextResponse } from 'next/server';
 import { getAppSession } from '@/lib/auth';
+import { fetchBotGuilds } from '@/lib/discordGuildCache';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -31,25 +39,21 @@ export async function GET(_request: NextRequest) {
       return NextResponse.json([], { headers: { 'Cache-Control': 'no-store' } });
     }
 
-    const [botRes, userRes] = await Promise.all([
-      fetch('https://discord.com/api/v10/users/@me/guilds?limit=200', {
-        headers: { Authorization: `Bot ${botToken}` },
-        cache: 'no-store',
-      }),
+    const [botGuilds, userRes] = await Promise.all([
+      fetchBotGuilds(),
       fetch('https://discord.com/api/v10/users/@me/guilds', {
         headers: { Authorization: `Bearer ${accessToken}` },
         cache: 'no-store',
       }),
     ]);
 
-    if (!botRes.ok || !userRes.ok) {
-      console.error('Failed to fetch guilds:', botRes.status, userRes.status);
+    if (!userRes.ok) {
+      console.error('Failed to fetch guilds:', userRes.status);
       return NextResponse.json([], { headers: { 'Cache-Control': 'no-store' } });
     }
 
-    const botGuilds = await botRes.json();
     const userGuilds = await userRes.json();
-    if (!Array.isArray(botGuilds) || !Array.isArray(userGuilds)) {
+    if (!Array.isArray(userGuilds)) {
       return NextResponse.json([], { headers: { 'Cache-Control': 'no-store' } });
     }
 

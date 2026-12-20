@@ -1,3 +1,16 @@
+/*!
+ * Vorqul DS BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
+ *
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
+ */
+
 import fs from 'fs';
 import path from 'path';
 import { ApplicationCommandOptionType, SlashCommandBuilder } from 'discord.js';
@@ -90,7 +103,7 @@ describe('buildCommandGroup - obmedzenia', () => {
     };
     expect(() =>
       buildCommandGroup({ name: 'skupina2', description: 'x', category: 'economy', children: [nested] })
-    ).toThrow(/vnoriť/);
+    ).toThrow(/cannot be nested/);
   });
 });
 
@@ -112,21 +125,21 @@ describe('prefixové aliasy', () => {
 });
 
 describe('skutočný príkaz /economy', () => {
-  it('poskladá sa z dvanástich detí bez chyby', async () => {
+  it('poskladá sa z deviatich detí bez chyby', async () => {
     const economy = (await import('../src/bot/commands/economy/economy')).default;
     const json: any = economy.data.toJSON();
 
     expect(json.name).toBe('economy');
-    expect(json.options).toHaveLength(12);
+    expect(json.options).toHaveLength(9);
 
     const subs = json.options.filter((o: any) => o.type === ApplicationCommandOptionType.Subcommand);
     const groups = json.options.filter((o: any) => o.type === ApplicationCommandOptionType.SubcommandGroup);
 
     expect(subs.map((o: any) => o.name).sort()).toEqual(
-      ['balance', 'daily', 'heist', 'pay', 'rob', 'spin', 'work']
+      ['balance', 'daily', 'heist', 'pay', 'rob', 'work']
     );
     expect(groups.map((o: any) => o.name).sort()).toEqual(
-      ['bank', 'casino', 'lootbox', 'market', 'shop']
+      ['bank', 'market', 'shop']
     );
   });
 
@@ -178,7 +191,7 @@ describe('tematické skupiny nástrojov', () => {
         name: 'kolizia', description: 'x', category: 'utility',
         children: [plain('a'), { command: plain('b'), as: 'a' }],
       })
-    ).toThrow(/dva podpríkazy/);
+    ).toThrow(/two subcommands/);
   });
 });
 

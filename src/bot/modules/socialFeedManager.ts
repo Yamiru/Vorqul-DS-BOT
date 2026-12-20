@@ -1,16 +1,23 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { Client, TextChannel, EmbedBuilder } from 'discord.js';
 import { CronJob } from 'cron';
 import axios from 'axios';
 import { logger } from '../../utils/logger.js';
 import { SocialFeed, GuildSettings } from '../../utils/models.js';
 import { fetchRSS as fetchRssShared } from '../../shared/rssFeed.js';
+import { CHECK_MINUTES, FeedConfig, feedKey, feedMessage, isDue, planFeed, readFeedState, writeFeedState } from '../../shared/feedSchedule.js';
 interface FeedItem {
   id: string;
   title: string;
@@ -32,8 +39,10 @@ export class SocialFeedManager {
     this.client = client;
   }
 
+  private running = false;
+
   start(): void {
-    const job = new CronJob('*/5 * * * *', () => this.runCycle());
+    const job = new CronJob('* * * * *', () => this.runCycle());
     job.start();
     this.jobs.set('main', job);
     logger.info('Social feed manager started');
@@ -46,7 +55,15 @@ export class SocialFeedManager {
   }
 
   private async runCycle(): Promise<void> {
-    await Promise.allSettled([this.checkAllFeeds(), this.checkSettingsFeeds()]);
+    if (this.running) return;
+    this.running = true;
+    try {
+      const tasks = [this.checkRssTimers()];
+      if (new Date().getMinutes() % CHECK_MINUTES === 0) tasks.push(this.checkAllFeeds(), this.checkSettingsFeeds());
+      await Promise.allSettled(tasks);
+    } finally {
+      this.running = false;
+    }
   }
 
   private async checkAllFeeds(): Promise<void> {
@@ -70,8 +87,15 @@ export class SocialFeedManager {
     switch (feed.type) {
       case 'youtube':
         return this.fetchYouTube(feed.sourceId);
-      case 'twitch':
-        return this.fetchTwitch(feed.sourceId);
+      case 'twitch': {
+        let creds: { clientId?: string; clientSecret?: string } | undefined;
+        if (feed.guildId) {
+          const gs = await GuildSettings.findOne({ guildId: feed.guildId });
+          const tCfg = (gs as any)?.socials?.twitch;
+          if (tCfg) creds = { clientId: tCfg.clientId, clientSecret: tCfg.clientSecret };
+        }
+        return this.fetchTwitch(feed.sourceId, creds);
+      }
       case 'reddit':
         return this.fetchReddit(feed.sourceId);
       case 'rss':
@@ -83,8 +107,10 @@ export class SocialFeedManager {
 
   private async fetchYouTube(channelId: string): Promise<FeedItem[]> {
     try {
+      const id = String(channelId || '').trim();
+      if (!/^[A-Za-z0-9_-]{10,40}$/.test(id)) return [];
       const response = await axios.get(
-        `https://www.youtube.com/feeds/videos.xml?channel_id=${channelId}`,
+        `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(id)}`,
         { timeout: 10000 }
       );
 
@@ -120,10 +146,10 @@ export class SocialFeedManager {
     }
   }
 
-  private async fetchTwitch(username: string): Promise<FeedItem[]> {
+  private async fetchTwitch(username: string, creds?: { clientId?: string; clientSecret?: string }): Promise<FeedItem[]> {
     try {
-      const clientId = process.env.TWITCH_CLIENT_ID;
-      const clientSecret = process.env.TWITCH_CLIENT_SECRET;
+      const clientId = String(creds?.clientId || '').trim();
+      const clientSecret = String(creds?.clientSecret || '').trim();
 
       if (!clientId || !clientSecret) return [];
 
@@ -132,16 +158,21 @@ export class SocialFeedManager {
           client_id: clientId,
           client_secret: clientSecret,
           grant_type: 'client_credentials'
-        }
+        },
+        timeout: 10000
       });
 
       const token = tokenRes.data.access_token;
 
-      const userRes = await axios.get(`https://api.twitch.tv/helix/users?login=${username}`, {
+      const login = String(username || '').trim();
+      if (!/^[A-Za-z0-9_]{2,32}$/.test(login)) return [];
+
+      const userRes = await axios.get(`https://api.twitch.tv/helix/users?login=${encodeURIComponent(login)}`, {
         headers: {
           'Client-ID': clientId,
           'Authorization': `Bearer ${token}`
-        }
+        },
+        timeout: 10000
       });
 
       if (!userRes.data.data[0]) return [];
@@ -152,7 +183,8 @@ export class SocialFeedManager {
         headers: {
           'Client-ID': clientId,
           'Authorization': `Bearer ${token}`
-        }
+        },
+        timeout: 10000
       });
 
       if (streamRes.data.data.length === 0) return [];
@@ -178,8 +210,10 @@ export class SocialFeedManager {
 
   private async fetchReddit(subreddit: string): Promise<FeedItem[]> {
     try {
+      const sub = String(subreddit || '').trim().replace(/^r\//i, '');
+      if (!/^[A-Za-z0-9_]{2,32}$/.test(sub)) return [];
       const response = await axios.get(
-        `https://www.reddit.com/r/${subreddit}/new.json?limit=10`,
+        `https://www.reddit.com/r/${encodeURIComponent(sub)}/new.json?limit=10`,
         {
           headers: { 'User-Agent': 'VorqulDSBot/1.0' },
           timeout: 10000
@@ -217,9 +251,16 @@ export class SocialFeedManager {
     const channel = this.client.channels.cache.get(feed.channelId) as TextChannel;
     if (!channel) return;
 
-    for (const item of items) {
-      if (feed.lastItems.includes(item.id)) continue;
+    let fresh = items.filter((item) => !feed.lastItems.includes(item.id));
 
+    if (feed.type !== 'twitch' && feed.lastItems.length === 0 && fresh.length) {
+      feed.lastItems = fresh.map((item) => item.id);
+      await feed.save();
+      return;
+    }
+    fresh = fresh.slice(0, 5).reverse();
+
+    for (const item of fresh) {
       const embed = this.createEmbed(item, feed);
 
       try {
@@ -239,10 +280,10 @@ export class SocialFeedManager {
     }
   }
 
-  private async fetchByPlatform(platform: string, account: string): Promise<FeedItem[]> {
+  private async fetchByPlatform(platform: string, account: string, cfg?: any): Promise<FeedItem[]> {
     switch (platform) {
       case 'youtube': return this.fetchYouTube(account);
-      case 'twitch': return this.fetchTwitch(account);
+      case 'twitch': return this.fetchTwitch(account, { clientId: cfg?.clientId, clientSecret: cfg?.clientSecret });
       case 'reddit': return this.fetchReddit(account);
       case 'rss': return this.fetchRSS(account);
       default: return [];
@@ -259,6 +300,7 @@ export class SocialFeedManager {
         if (!socials || typeof socials !== 'object') continue;
         const guildId = (row as any).guild_id || (row as any).guildId;
         let changed = false;
+        const posted: Record<string, Record<string, string>> = {};
 
         for (const platform of platforms) {
           const cfg = socials[platform];
@@ -268,24 +310,26 @@ export class SocialFeedManager {
           if (!Array.isArray(accounts) || accounts.length === 0) continue;
 
           const channel = this.client.channels.cache.get(cfg.channel) as TextChannel | undefined;
-          if (!channel || !channel.isTextBased?.()) continue;
+          if (!channel || channel.guildId !== guildId || !channel.isTextBased?.()) continue;
 
           cfg.lastPosted = cfg.lastPosted || {};
+          const mentions = { parse: [] as never[], roles: cfg.mention ? [String(cfg.mention)] : [] };
           const content = [cfg.mention ? `<@&${cfg.mention}>` : '', cfg.message || ''].filter(Boolean).join(' ').trim() || undefined;
 
           for (const account of accounts) {
             const acc = String(account).trim();
             if (!acc) continue;
             try {
-              const items = await this.fetchByPlatform(platform, acc);
+              const items = await this.fetchByPlatform(platform, acc, cfg);
               if (!items.length) continue;
               const lastId = cfg.lastPosted[acc];
 
               if (platform === 'twitch') {
                 const it = items[0];
                 if (it.id !== lastId) {
-                  await channel.send({ content, embeds: [this.createEmbed(it, {})] });
+                  await channel.send({ content, embeds: [this.createEmbed(it, {})], allowedMentions: mentions });
                   cfg.lastPosted[acc] = it.id;
+                  (posted[platform] ||= {})[acc] = it.id;
                   changed = true;
                 }
                 continue;
@@ -293,6 +337,7 @@ export class SocialFeedManager {
 
               if (!lastId) {
                 cfg.lastPosted[acc] = items[0].id;
+                (posted[platform] ||= {})[acc] = items[0].id;
                 changed = true;
                 continue;
               }
@@ -302,10 +347,11 @@ export class SocialFeedManager {
                 fresh.push(it);
               }
               if (!fresh.length) continue;
-              for (const it of fresh.reverse()) {
-                await channel.send({ content, embeds: [this.createEmbed(it, {})] });
+              for (const it of fresh.slice(0, 5).reverse()) {
+                await channel.send({ content, embeds: [this.createEmbed(it, {})], allowedMentions: mentions });
               }
               cfg.lastPosted[acc] = items[0].id;
+              (posted[platform] ||= {})[acc] = items[0].id;
               changed = true;
             } catch (err) {
               logger.error(`Social feed ${platform}/${acc}:`, err as Error);
@@ -315,67 +361,65 @@ export class SocialFeedManager {
 
         if (changed && guildId) {
           try {
-            await GuildSettings.findOneAndUpdate({ guildId }, { $set: { socials } });
+            // The loop above takes a while. Merge only lastPosted into fresh settings so a dashboard save made meanwhile is not overwritten.
+            const latest: any = await GuildSettings.findOne({ guildId });
+            const fresh = latest?.socials && typeof latest.socials === 'object' ? latest.socials : {};
+            for (const [platform, ids] of Object.entries(posted)) {
+              if (!fresh[platform] || typeof fresh[platform] !== 'object') continue;
+              fresh[platform].lastPosted = { ...(fresh[platform].lastPosted || {}), ...ids };
+            }
+            await GuildSettings.findOneAndUpdate({ guildId }, { $set: { socials: fresh } });
           } catch (err) {
             logger.error('Failed to persist social lastPosted:', err as Error);
           }
         }
-
-        await this.checkPlainRssFeeds(row, guildId);
       }
     } catch (error) {
       logger.error('Error in settings social check:', error as Error);
     }
   }
 
-  private async checkPlainRssFeeds(row: any, guildId: string): Promise<void> {
-    const feeds = row?.feeds;
-    if (!Array.isArray(feeds) || feeds.length === 0 || !guildId) return;
-
-    let changed = false;
-
-    for (const feed of feeds) {
-      if (!feed || !feed.url || !feed.channel) continue;
-
-      const channel = this.client.channels.cache.get(feed.channel) as TextChannel | undefined;
-      if (!channel || !channel.isTextBased?.()) continue;
-
-      try {
-        const items = await this.fetchRSS(String(feed.url));
-        if (!items.length) continue;
-
-        const lastId = feed.lastPosted;
-
-        if (!lastId) {
-          feed.lastPosted = items[0].id;
-          changed = true;
-          continue;
+  private async checkRssTimers(): Promise<void> {
+    try {
+      for (const row of (await GuildSettings.find({})) as any[]) {
+        const feeds: FeedConfig[] = Array.isArray(row.feeds) ? row.feeds : [];
+        for (const feed of feeds) {
+          if (!feed?.url || !feed.channel || feed.enabled === false) continue;
+          try {
+            await this.runRssFeed(row.guild_id, feed, row.timezone || 'Europe/Bratislava', new Date());
+          } catch (err) {
+            logger.error(`RSS feed ${feed.url}:`, err as Error);
+          }
         }
-
-        const fresh: FeedItem[] = [];
-        for (const item of items) {
-          if (item.id === lastId) break;
-          fresh.push(item);
-        }
-        if (!fresh.length) continue;
-
-        for (const item of fresh.reverse()) {
-          await channel.send({ embeds: [this.createEmbed(item, {})] });
-        }
-
-        feed.lastPosted = items[0].id;
-        changed = true;
-      } catch (err) {
-        logger.error(`RSS feed ${feed.url}:`, err as Error);
       }
+    } catch (error) {
+      logger.error('Error in RSS timers:', error as Error);
     }
+  }
 
-    if (changed) {
-      try {
-        await GuildSettings.findOneAndUpdate({ guildId }, { $set: { feeds } });
-      } catch (err) {
-        logger.error('Failed to persist RSS lastPosted:', err as Error);
+  private async runRssFeed(guildId: string, feed: FeedConfig, timeZone: string, now: Date): Promise<void> {
+    const key = feedKey(guildId, feed);
+    const state = readFeedState(key);
+    if (!isDue(feed, state, now, timeZone)) return;
+
+    const channel = this.client.channels.cache.get(feed.channel) as TextChannel | undefined;
+    if (!channel || channel.guildId !== guildId || !channel.isTextBased?.()) return;
+
+    const items = await this.fetchRSS(String(feed.url));
+    const plan = planFeed(feed, state, items, now, timeZone);
+    const { content, roles } = feedMessage(feed);
+    let sent = 0;
+    try {
+      for (const item of plan.post) {
+        const embed = this.createEmbed({ ...item, author: 'RSS Feed', type: 'rss' }, {});
+        await channel.send({ content, embeds: [embed], allowedMentions: { parse: [], roles } });
+        sent++;
       }
+    } finally {
+      const unsent = new Set(plan.post.slice(sent).map((item) => item.id));
+      writeFeedState(key, unsent.size
+        ? { ...plan.state, seen: (plan.state.seen || []).filter((id) => !unsent.has(id)), lastDay: state?.lastDay }
+        : plan.state);
     }
   }
 
@@ -397,7 +441,7 @@ export class SocialFeedManager {
     };
 
     const embed = new EmbedBuilder()
-      .setTitle(`${icons[item.type]} ${item.title}`)
+      .setTitle(`${icons[item.type]} ${item.title}`.slice(0, 256))
       .setURL(item.url)
       .setColor(colors[item.type] as `#${string}`)
       .setTimestamp(item.publishedAt);

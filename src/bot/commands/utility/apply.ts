@@ -1,15 +1,23 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
-import { SlashCommandBuilder, ChatInputCommandInteraction, EmbedBuilder, ActionRowBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, PermissionFlagsBits, MessageFlags } from 'discord.js';
+
+import { SlashCommandBuilder, ChatInputCommandInteraction, EmbedBuilder, PermissionFlagsBits, MessageFlags } from 'discord.js';
 import { getDatabase } from '../../../utils/database.js';
+import { showApplyModal } from '../../modules/applyFlow.js';
 import { GuildSettings } from '../../../utils/models.js';
 import { reportError } from '../../../utils/errorReporter.js';
 import { logger } from '../../../utils/logger.js';
+import { addSafeRole } from '../../../utils/helpers.js';
 
 export default {
   data: new SlashCommandBuilder()
@@ -28,8 +36,9 @@ export default {
             .setRequired(true)
         )
         .addStringOption(opt =>
-          opt.setName('poznamka')
+          opt.setName('note')
             .setDescription('Note for the applicant')
+            .setMaxLength(500)
         )
     )
     .addSubcommand(sub =>
@@ -41,8 +50,9 @@ export default {
             .setRequired(true)
         )
         .addStringOption(opt =>
-          opt.setName('dovod')
+          opt.setName('reason')
             .setDescription('Reason for rejection')
+            .setMaxLength(500)
         )
     )
     .addSubcommand(sub =>
@@ -59,6 +69,9 @@ export default {
         )
     ),
 
+  category: 'utility',
+  guildOnly: true,
+
   async execute(interaction: ChatInputCommandInteraction) {
     const subcommand = interaction.options.getSubcommand();
     const db = getDatabase();
@@ -74,36 +87,7 @@ export default {
     }
 
     if (subcommand === 'start') {
-      const userApps = await db.find('applications', {
-        guild_id: interaction.guildId,
-        user_id: interaction.user.id,
-        status: 'pending'
-      });
-
-      const maxApps = appConfig.maxPerUser || 1;
-      if (userApps.length >= maxApps) {
-        return interaction.reply({
-          content: `❌ You already have ${maxApps} pending application. Wait for it to be processed.`,
-          flags: MessageFlags.Ephemeral
-        });
-      }
-
-      const questions: string[] = Array.isArray(appConfig.questions) && appConfig.questions.length > 0
-        ? appConfig.questions.slice(0, 5)
-        : ['Why do you want to join the team?'];
-
-      const modal = new ModalBuilder().setCustomId('apply_submit').setTitle('New application');
-      for (let i = 0; i < questions.length; i++) {
-        const input = new TextInputBuilder()
-          .setCustomId(`answer_${i}`)
-          .setLabel(String(questions[i]).slice(0, 45) || `Question ${i + 1}`)
-          .setStyle(TextInputStyle.Paragraph)
-          .setRequired(true)
-          .setMaxLength(1000);
-        modal.addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(input));
-      }
-
-      await interaction.showModal(modal);
+      await showApplyModal(interaction);
     }
 
     if (['accept', 'deny', 'list'].includes(subcommand)) {
@@ -158,9 +142,16 @@ export default {
         });
       }
 
+      if (app.status && app.status !== 'pending') {
+        return interaction.reply({
+          content: `❌ Application #${id} was already ${app.status}.`,
+          flags: MessageFlags.Ephemeral
+        });
+      }
+
       const newStatus = subcommand === 'accept' ? 'accepted' : 'denied';
-      const note = interaction.options.getString('poznamka') ||
-                   interaction.options.getString('dovod');
+      const note = interaction.options.getString('note') ||
+                   interaction.options.getString('reason');
 
       await db.update('applications', {
         status: newStatus,
@@ -187,7 +178,7 @@ export default {
       if (newStatus === 'accepted' && appConfig.approvedRole) {
         try {
           const member = await interaction.guild?.members.fetch(app.user_id);
-          await member?.roles.add(appConfig.approvedRole);
+          if (member) await addSafeRole(member, appConfig.approvedRole);
         } catch (error) {
           reportError('apply:addRole', error, { userId: app.user_id, roleId: appConfig.approvedRole });
         }

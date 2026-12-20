@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -40,23 +46,23 @@ const command: Command = {
     .setDescription('Rewrite the wording of the bot messages')
     .addSubcommand(sub =>
       sub.setName('set').setDescription('Set your own wording')
-        .addStringOption(opt => opt.setName('kluc')
-          .setDescription('Which text').setRequired(true).setAutocomplete(true))
+        .addStringOption(opt => opt.setName('key')
+          .setDescription('Which text').setMaxLength(100).setRequired(true).setAutocomplete(true))
         .addStringOption(opt => opt.setName('text')
-          .setDescription('New wording, variables in {curly} braces').setRequired(true)))
+          .setDescription('New wording, variables in {curly} braces').setMaxLength(1900).setRequired(true)))
     .addSubcommand(sub =>
       sub.setName('reset').setDescription('Restore the original wording')
-        .addStringOption(opt => opt.setName('kluc')
-          .setDescription('Which text').setRequired(true).setAutocomplete(true)))
+        .addStringOption(opt => opt.setName('key')
+          .setDescription('Which text').setMaxLength(100).setRequired(true).setAutocomplete(true)))
     .addSubcommand(sub =>
       sub.setName('show').setDescription('Show the current wording')
-        .addStringOption(opt => opt.setName('kluc')
-          .setDescription('Which text').setRequired(true).setAutocomplete(true)))
+        .addStringOption(opt => opt.setName('key')
+          .setDescription('Which text').setMaxLength(100).setRequired(true).setAutocomplete(true)))
     .addSubcommand(sub =>
       sub.setName('list').setDescription('List every overridden text'))
     .addSubcommand(sub =>
       sub.setName('language').setDescription('Jazyk bota na tomto serveri')
-        .addStringOption(opt => opt.setName('jazyk').setDescription('Language code').setRequired(true)
+        .addStringOption(opt => opt.setName('language').setDescription('Language code').setRequired(true)
           .addChoices(...languageChoices())))
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
 
@@ -90,7 +96,7 @@ const command: Command = {
     const sub = interaction.options.getSubcommand();
 
     if (sub === 'language') {
-      const language = interaction.options.getString('jazyk', true);
+      const language = interaction.options.getString('language', true);
       const available = i18n.availableLanguages();
 
       if (!available.includes(language)) {
@@ -136,7 +142,7 @@ const command: Command = {
       return;
     }
 
-    const key = interaction.options.getString('kluc', true).trim();
+    const key = interaction.options.getString('key', true).trim();
 
     if (sub === 'show') {
       const custom = texts[key];

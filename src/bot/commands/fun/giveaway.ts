@@ -1,18 +1,26 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
-import { SlashCommandBuilder, ChatInputCommandInteraction, PermissionFlagsBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, TextChannel, MessageFlags } from 'discord.js';
+
+import { SlashCommandBuilder, ChatInputCommandInteraction, PermissionFlagsBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, TextChannel, MessageFlags, ChannelType } from 'discord.js';
 import { EmbedHelper } from '../../../utils/embedHelper.js';
+import { respond } from '../../../utils/respond.js';
 import { GuildSettings, Giveaway } from '../../../utils/models.js';
 import { resolveGiveaways } from '../../../shared/featureConfig.js';
 import { parseTime, discordTimestamp } from '../../../utils/helpers.js';
 import { i18n } from '../../../utils/i18n.js';
 import type { Command } from '../../types.js';
 import { logger } from '../../../utils/logger.js';
+import { withRecordLock } from '../../../utils/recordLock.js';
 
 const command: Command = {
   data: new SlashCommandBuilder()
@@ -23,7 +31,7 @@ const command: Command = {
         .setName('start')
         .setDescription('Start a new giveaway')
         .addStringOption(opt =>
-          opt.setName('prize').setDescription('What you\'re giving away').setRequired(true)
+          opt.setName('prize').setDescription('What you\'re giving away').setMaxLength(200).setRequired(true)
         )
         .addStringOption(opt =>
           opt.setName('duration').setDescription('Duration (e.g., 1h, 1d, 7d)').setRequired(true)
@@ -35,7 +43,7 @@ const command: Command = {
           opt.setName('required_role').setDescription('Role required to enter').setRequired(false)
         )
         .addChannelOption(opt =>
-          opt.setName('channel').setDescription('Channel to host giveaway').setRequired(false)
+          opt.setName('channel').setDescription('Channel to host giveaway').addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement).setRequired(false)
         )
     )
     .addSubcommand(sub =>
@@ -79,7 +87,7 @@ const command: Command = {
         || member?.permissions?.has(PermissionFlagsBits.ManageGuild);
 
       if (!isManager) {
-        await interaction.reply({
+        await respond(interaction, {
           embeds: [EmbedHelper.error('Error', 'You do not have permission to manage giveaways.')],
           flags: MessageFlags.Ephemeral
         });
@@ -105,7 +113,7 @@ const command: Command = {
 
         const duration = parseTime(durationStr);
         if (!duration) {
-          await interaction.reply({
+          await respond(interaction, {
             embeds: [EmbedHelper.error('Error', 'Invalid duration format.')],
             flags: MessageFlags.Ephemeral
           });
@@ -154,7 +162,7 @@ const command: Command = {
           ended: false
         });
 
-        await interaction.reply({
+        await respond(interaction, {
           embeds: [
             EmbedHelper.success(
               'Giveaway Started!',
@@ -171,16 +179,17 @@ const command: Command = {
         const giveaway = await Giveaway.findOne({ guildId, messageId, ended: false });
 
         if (!giveaway) {
-          await interaction.reply({
+          await respond(interaction, {
             embeds: [EmbedHelper.error('Error', 'Giveaway not found or already ended.')],
             flags: MessageFlags.Ephemeral
           });
           return;
         }
 
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
         await endGiveaway(interaction.client, giveaway);
 
-        await interaction.reply({
+        await respond(interaction, {
           embeds: [EmbedHelper.success('Ended', 'Giveaway has been ended.')],
           flags: MessageFlags.Ephemeral
         });
@@ -194,7 +203,7 @@ const command: Command = {
         const giveaway = await Giveaway.findOne({ guildId, messageId, ended: true });
 
         if (!giveaway) {
-          await interaction.reply({
+          await respond(interaction, {
             embeds: [EmbedHelper.error('Error', 'Ended giveaway not found.')],
             flags: MessageFlags.Ephemeral
           });
@@ -204,24 +213,27 @@ const command: Command = {
         const winners = selectWinners(giveaway.participants, count, giveaway.winners);
 
         if (winners.length === 0) {
-          await interaction.reply({
+          await respond(interaction, {
             embeds: [EmbedHelper.error('Error', 'No valid participants to reroll.')],
             flags: MessageFlags.Ephemeral
           });
           return;
         }
 
+        // Remember the rerolled winners, or the next reroll could pick the same people again.
+        await Giveaway.findOneAndUpdate({ messageId }, { $set: { winners: [...(giveaway.winners || []), ...winners] } });
         const channel = interaction.guild!.channels.cache.get(giveaway.channelId) as TextChannel;
         if (channel) {
           await channel.send({
             content: i18n.t('giveaway.rerolled', guildId, {
               winners: winners.map(w => `<@${w}>`).join(', '),
               prize: giveaway.prize
-            })
+            }),
+            allowedMentions: { users: winners }
           });
         }
 
-        await interaction.reply({
+        await respond(interaction, {
           embeds: [EmbedHelper.success('Rerolled', `New winners: ${winners.map(w => `<@${w}>`).join(', ')}`)]
         });
         break;
@@ -231,7 +243,7 @@ const command: Command = {
         const giveaways = await Giveaway.find({ guildId, ended: false });
 
         if (giveaways.length === 0) {
-          await interaction.reply({
+          await respond(interaction, {
             embeds: [EmbedHelper.info('Giveaways', 'No active giveaways.')],
             flags: MessageFlags.Ephemeral
           });
@@ -251,14 +263,24 @@ const command: Command = {
           )
           .setTimestamp();
 
-        await interaction.reply({ embeds: [embed] });
+        await respond(interaction, { embeds: [embed] });
         break;
       }
     }
   }
 };
 
+// Same lock key as the entry button, so an entry and the ending can not interleave, and a second ending is a no-op.
 async function endGiveaway(client: any, giveaway: any): Promise<void> {
+  const messageId = giveaway.messageId || giveaway.message_id;
+  await withRecordLock(`giveaway:${messageId}`, async () => {
+    const fresh: any = await Giveaway.findOne({ messageId, ended: false });
+    if (!fresh) return;
+    await finishGiveaway(client, { ...giveaway, participants: fresh.participants || giveaway.participants });
+  });
+}
+
+async function finishGiveaway(client: any, giveaway: any): Promise<void> {
   const winners = selectWinners(giveaway.participants || [], giveaway.winnersCount || giveaway.winners_count || 1);
   const endGuildId = giveaway.guildId || giveaway.guild_id;
   const endConfig = resolveGiveaways(endGuildId ? await GuildSettings.findOne({ guildId: endGuildId }) : null);
@@ -303,7 +325,8 @@ async function endGiveaway(client: any, giveaway: any): Promise<void> {
         content: i18n.t('giveaway.won', guildId, {
           winners: winners.map((w: string) => `<@${w}>`).join(', '),
           prize: giveaway.prize
-        })
+        }),
+        allowedMentions: { users: winners }
       });
 
       if (endConfig.dmWinners) {
@@ -311,7 +334,7 @@ async function endGiveaway(client: any, giveaway: any): Promise<void> {
           try {
             const user = await client.users.fetch(winnerId);
             await user.send(
-              `🎉 Vyhral si v súťaži o **${giveaway.prize}** na serveri ${channel.guild?.name || ''}!`
+              `🎉 You won **${giveaway.prize}** in a giveaway on ${channel.guild?.name || 'a server'}!`
             );
           } catch (error) {
               logger.debug('giveaway: suppressed error', error);

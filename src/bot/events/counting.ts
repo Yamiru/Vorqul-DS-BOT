@@ -1,15 +1,22 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { Client, Message, EmbedBuilder } from 'discord.js';
 import { GuildSettings } from '../../utils/models.js';
 import { featureAllowed } from '../modules/channelGuard.js';
 import { logger } from '../../utils/logger.js';
 import { suppress } from '../../utils/suppress.js';
+import { addSafeRole } from '../../utils/helpers.js';
 
 const guildLocks = new Map<string, Promise<void>>();
 
@@ -130,7 +137,7 @@ async function processCountingMessage(message: Message, guildId: string): Promis
           }
           if (counting.goalRole) {
             const member = await message.guild!.members.fetch(message.author.id).catch(() => null);
-            if (member && !member.roles.cache.has(counting.goalRole)) await member.roles.add(counting.goalRole).catch(suppress('counting'));
+            if (member && !member.roles.cache.has(counting.goalRole)) await addSafeRole(member, counting.goalRole).catch(suppress('counting'));
           }
         } catch (error) {
             logger.debug('counting: suppressed error', error);

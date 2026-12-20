@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -31,7 +37,7 @@ const command: Command = {
           opt.setName('time').setDescription('When to remind (e.g., 10m, 1h, 1d)').setRequired(true)
         )
         .addStringOption(opt =>
-          opt.setName('message').setDescription('What to remind you about').setRequired(true)
+          opt.setName('message').setDescription('What to remind you about').setMaxLength(500).setRequired(true)
         )
     )
     .addSubcommand(sub =>

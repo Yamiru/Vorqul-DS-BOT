@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -25,20 +31,20 @@ import { suppress } from '../../../utils/suppress.js';
 const command: Command = {
   data: new SlashCommandBuilder()
     .setName('timedrole')
-    .setDescription('Rola, ktorá po čase sama zmizne')
+    .setDescription('A role that removes itself after a while')
     .addSubcommand(sub =>
-      sub.setName('add').setDescription('Prideľ rolu na určitý čas')
+      sub.setName('add').setDescription('Give a role for a set time')
         .addUserOption(opt => opt.setName('user').setDescription('Komu').setRequired(true))
-        .addRoleOption(opt => opt.setName('rola').setDescription('Ktorú rolu').setRequired(true))
-        .addStringOption(opt => opt.setName('trvanie')
-          .setDescription('Napríklad 1h, 3d, 2w').setRequired(true))
-        .addStringOption(opt => opt.setName('dovod').setDescription('Dôvod')))
+        .addRoleOption(opt => opt.setName('role').setDescription('Which role').setRequired(true))
+        .addStringOption(opt => opt.setName('duration')
+          .setDescription('For example 1h, 3d or 2w').setRequired(true))
+        .addStringOption(opt => opt.setName('reason').setDescription('Reason').setMaxLength(300)))
     .addSubcommand(sub =>
-      sub.setName('remove').setDescription('Odober rolu a zruš naplánované vypršanie')
+      sub.setName('remove').setDescription('Remove the role and cancel its expiry')
         .addUserOption(opt => opt.setName('user').setDescription('Komu').setRequired(true))
-        .addRoleOption(opt => opt.setName('rola').setDescription('Ktorú rolu').setRequired(true)))
+        .addRoleOption(opt => opt.setName('role').setDescription('Which role').setRequired(true)))
     .addSubcommand(sub =>
-      sub.setName('list').setDescription('Zoznam prebiehajúcich dočasných opatrení'))
+      sub.setName('list').setDescription('List the running timed actions'))
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles),
 
   category: 'moderation',
@@ -55,7 +61,7 @@ const command: Command = {
 
       if (actions.length === 0) {
         await interaction.reply({
-          embeds: [EmbedHelper.info('Dočasné opatrenia', 'Momentálne nič nebeží.')],
+          embeds: [EmbedHelper.info('Timed actions', 'Nothing is running right now.')],
           flags: MessageFlags.Ephemeral
         });
         return;
@@ -63,7 +69,7 @@ const command: Command = {
 
       const labels: Record<string, string> = {
         ban: '🔨 Ban',
-        role: '🎭 Rola',
+        role: '🎭 Role',
         voicemute: '🔇 Voice mute'
       };
 
@@ -72,24 +78,32 @@ const command: Command = {
         .slice(0, 20)
         .map(a => {
           const what = a.type === 'role' && a.roleId ? `${labels.role} <@&${a.roleId}>` : labels[a.type] || a.type;
-          return `${what} - <@${a.userId}> · vyprší <t:${Math.floor(a.expiresAt / 1000)}:R>`;
+          return `${what} - <@${a.userId}> · ends <t:${Math.floor(a.expiresAt / 1000)}:R>`;
         });
 
       await interaction.reply({
-        embeds: [EmbedHelper.info('Dočasné opatrenia',
-          lines.join('\n') + (actions.length > 20 ? `\n\n…a ďalších ${actions.length - 20}` : ''))],
+        embeds: [EmbedHelper.info('Timed actions',
+          lines.join('\n') + (actions.length > 20 ? `\n\n… and ${actions.length - 20} more` : ''))],
         flags: MessageFlags.Ephemeral
       });
       return;
     }
 
     const target = interaction.options.getUser('user', true);
-    const role = interaction.options.getRole('rola', true);
+    const role = interaction.options.getRole('role', true);
 
     const member = await interaction.guild!.members.fetch(target.id).catch(() => null);
     if (!member) {
       await interaction.reply({
-        embeds: [EmbedHelper.error('Nenájdený', 'Tento používateľ nie je na serveri.')],
+        embeds: [EmbedHelper.error('Not found', 'This user is not on the server.')],
+        flags: MessageFlags.Ephemeral
+      });
+      return;
+    }
+
+    if (role.id === guildId || (role as any).managed) {
+      await interaction.reply({
+        embeds: [EmbedHelper.error('Not possible', 'This role is managed by Discord or an integration and cannot be assigned manually.')],
         flags: MessageFlags.Ephemeral
       });
       return;
@@ -98,8 +112,8 @@ const command: Command = {
     const me = interaction.guild!.members.me;
     if (me && role.position >= me.roles.highest.position) {
       await interaction.reply({
-        embeds: [EmbedHelper.error('Nedá sa',
-          `Rola <@&${role.id}> je vyššie než moja najvyššia rola - nemôžem s ňou pracovať.`)],
+        embeds: [EmbedHelper.error('Not possible',
+          `The role <@&${role.id}> is above my highest role, so I cannot manage it.`)],
         flags: MessageFlags.Ephemeral
       });
       return;
@@ -108,43 +122,43 @@ const command: Command = {
     const moderator = interaction.member as GuildMember;
     if (interaction.guild!.ownerId !== moderator.id && role.position >= moderator.roles.highest.position) {
       await interaction.reply({
-        embeds: [EmbedHelper.error('Nedá sa',
-          `Rola <@&${role.id}> je rovnaká alebo vyššia než tvoja najvyššia rola - nemôžeš s ňou pracovať.`)],
+        embeds: [EmbedHelper.error('Not possible',
+          `The role <@&${role.id}> is equal to or above your highest role, so you cannot manage it.`)],
         flags: MessageFlags.Ephemeral
       });
       return;
     }
 
     if (sub === 'remove') {
-      await member.roles.remove(role.id, `Ručne odobrané ${interaction.user.tag}`).catch(suppress('timedrole'));
+      await member.roles.remove(role.id, `Removed by ${interaction.user.tag}`).catch(suppress('timedrole'));
       const had = await cancelTempAction(guildId, target.id, 'role', role.id);
 
       await interaction.reply({
-        embeds: [EmbedHelper.success('Odobraté',
-          `<@&${role.id}> odobraná používateľovi **${target.tag}**.` +
-          (had ? '\nNaplánované vypršanie som zrušil.' : ''))]
+        embeds: [EmbedHelper.success('Removed',
+          `<@&${role.id}> removed from **${target.tag}**.` +
+          (had ? '\nThe planned expiry was cancelled.' : ''))]
       });
       return;
     }
 
-    const durationRaw = interaction.options.getString('trvanie', true);
-    const reason = interaction.options.getString('dovod') || 'Neuvedený';
+    const durationRaw = interaction.options.getString('duration', true);
+    const reason = interaction.options.getString('reason') || 'No reason given';
     const durationMs = parseTime(durationRaw);
 
-    if (!durationMs || durationMs < 60_000) {
+    if (!durationMs || durationMs < 60_000 || durationMs > 365 * 86_400_000) {
       await interaction.reply({
-        embeds: [EmbedHelper.error('Neplatné trvanie',
-          'Použi zápis ako `1h`, `3d`, `2w`. Minimum je 1 minúta.')],
+        embeds: [EmbedHelper.error('Invalid duration',
+          'Use a duration like `1h`, `3d` or `2w`. The minimum is 1 minute, the maximum 365 days.')],
         flags: MessageFlags.Ephemeral
       });
       return;
     }
 
     try {
-      await member.roles.add(role.id, `[Dočasná rola ${formatDuration(durationMs)}] ${reason} - ${interaction.user.tag}`);
+      await member.roles.add(role.id, `[Timed role ${formatDuration(durationMs)}] ${reason} - ${interaction.user.tag}`);
     } catch {
       await interaction.reply({
-        embeds: [EmbedHelper.error('Zlyhalo', 'Rolu sa nepodarilo prideliť.')],
+        embeds: [EmbedHelper.error('Failed', 'The role could not be given.')],
         flags: MessageFlags.Ephemeral
       });
       return;
@@ -162,9 +176,9 @@ const command: Command = {
     });
 
     await interaction.reply({
-      embeds: [EmbedHelper.success('Dočasná rola',
-        `**${target.tag}** dostal <@&${role.id}> na **${formatDuration(durationMs)}**.\n` +
-        `**Dôvod:** ${reason}\nOdoberiem ju <t:${Math.floor(expiresAt / 1000)}:R>.`)]
+      embeds: [EmbedHelper.success('Timed role',
+        `**${target.tag}** got <@&${role.id}> for **${formatDuration(durationMs)}**.\n` +
+        `**Reason:** ${reason}\nIt is removed <t:${Math.floor(expiresAt / 1000)}:R>.`)]
     });
   }
 };

@@ -1,17 +1,27 @@
 'use client';
+/*!
+ * Vorqul DS BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
+ *
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
+ */
 
-import { useSession, signIn } from 'next-auth/react';
+import { useSession, signIn, signOut } from 'next-auth/react';
 import Link from 'next/link';
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState } from 'react';
 import Logo from './components/Logo';
 import Icon from './components/Icon';
+import { useTheme } from './components/ThemeProvider';
 import { LanguageSwitcher, useT } from './components/LanguageProvider';
 import { LANGUAGES } from '@/lib/languages';
+import { MODULES } from '@shared/moduleRegistry';
 import { brand } from '@/lib/brand';
-
-type FeatureIcon =
-  | 'moderation' | 'automod' | 'logging' | 'welcome' | 'leveling'
-  | 'economy' | 'ticket' | 'gift' | 'feed' | 'crypto' | 'link' | 'globe';
 
 const DISCORD_ICON = (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -19,80 +29,64 @@ const DISCORD_ICON = (
   </svg>
 );
 
-const STATS: { value: string; key: string; color?: string }[] = [
-  { value: '85+', key: 'lp.stat.commands' },
-  { value: '30+', key: 'lp.stat.modules' },
-  { value: String(LANGUAGES.length), key: 'lp.stat.languages' },
-  { value: '24/7', key: 'lp.stat.uptime', color: '#7FA05B' },
+const COMMAND_COUNT = 86;
+
+const MOD_COMMANDS = ['/ban', '/tempban', '/softban', '/kick', '/timeout', '/warn', '/case', '/jail', '/lockdown'];
+const TERM_LINES = [
+  '/ban  /tempban  /softban  /kick  /timeout',
+  '/warn  /case  /jail  /lockdown  /rank',
+  '/ticket  /giveaway  /poll  /verify  /feed',
 ];
 
-const FEATURES: { icon: FeatureIcon; color: string }[] = [
-  { icon: 'moderation', color: '#D06450' },
-  { icon: 'automod', color: '#B0567E' },
-  { icon: 'logging', color: '#3ba55d' },
-  { icon: 'welcome', color: '#D9A441' },
-  { icon: 'leveling', color: '#E3C766' },
-  { icon: 'economy', color: '#7FA05B' },
-  { icon: 'ticket', color: '#9333ea' },
-  { icon: 'gift', color: '#C08BD0' },
-  { icon: 'feed', color: '#ff4500' },
-  { icon: 'crypto', color: '#14707A' },
-  { icon: 'link', color: '#00b0f4' },
-  { icon: 'globe', color: '#ec4899' },
-];
+const ROWS = ['welcome', 'leveling', 'economy', 'orders', 'ticket', 'gift', 'feed', 'crypto', 'link', 'globe'];
 
 export default function Home() {
   const { data: session, status } = useSession();
   const t = useT();
-  const clientId = process.env.NEXT_PUBLIC_DISCORD_CLIENT_ID || '';
-  const inviteUrl = `https://discord.com/api/oauth2/authorize?client_id=${clientId}&permissions=8&scope=bot%20applications.commands`;
+  const { theme, toggleTheme } = useTheme();
 
-  const [restricted, setRestricted] = useState(false);
   const [version, setVersion] = useState('');
   useEffect(() => {
     fetch('/api/gate').then((r) => r.json()).then((d) => {
-      setRestricted(!!d?.restricted);
       setVersion(String(d?.version || ''));
     }).catch(() => {});
+    console.log(`%cvorqul%c  you are reading the console, so the source is here: ${brand.repo}`, 'color:#1A8C99;font-weight:600', '');
   }, []);
-  // When the owner restricted the dashboard (ALLOWED_EMAILS/ALLOWED_IDS), only
-  // an owner-tier account may add the bot to a new server - anyone else, even
-  // signed in, must not be able to expand it beyond the servers it already runs.
-  const canInvite = !restricted || (session as any)?.isOwnerTier === true;
 
   if (status === 'loading') {
     return (
       <div style={{ minHeight: '100vh', backgroundColor: '#14120F', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
-          <div className="animate-spin" style={{ width: '48px', height: '48px', border: '4px solid #14707A', borderTopColor: 'transparent', borderRadius: '50%' }} />
-          <p style={{ color: '#948C7C' }}>{t('lp.loading')}</p>
-        </div>
+        <p style={{ color: '#948C7C', fontFamily: 'var(--mono)', fontSize: '13px' }}>{t('lp.loading')}</p>
       </div>
     );
   }
 
   return (
     <div className="lp">
-      <nav className="lp-nav">
-        <div className="lp-container">
-          <div className="lp-nav-inner">
-            <div className="lp-brand">
-              <Logo size={38} />
-              <span className="lp-brand-text">{brand.name}</span>
+      <nav className="lp-nav vorqul-lp-nav">
+        <div className="lp-container vorqul-lp-container">
+          <div className="lp-nav-inner vorqul-lp-nav-inner">
+            <div className="lp-brand vorqul-lp-brand">
+              <Logo size={32} />
+              <span className="lp-brand-text vorqul-lp-brand-text">{brand.name}</span>
             </div>
 
-            <div className="lp-nav-actions">
+            <div className="lp-nav-actions vorqul-lp-nav-actions">
               <LanguageSwitcher compact />
+              <button type="button" className="ds-theme" onClick={toggleTheme} aria-label={t('dash2.nav.theme')} title={t('dash2.nav.theme')}>
+                <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
+              </button>
               {session ? (
                 <>
-                  <Link href="/dashboard" className="btn btn-primary">{t('lp.dashboard')}</Link>
-                  <div className="lp-user">
+                  <Link href="/dashboard" className="btn btn-primary vorqul-btn-primary">{t('lp.dashboard')}</Link>
+                  <div className="lp-user vorqul-lp-user">
                     {session.user?.image && <img src={session.user.image} alt={t('app.common.avatar')} />}
-                    <span className="lp-user-name">{session.user?.name}</span>
+                    <span className="lp-user-name vorqul-lp-user-name">{session.user?.name}</span>
                   </div>
+                  <button type="button" onClick={() => signOut()} className="btn btn-secondary vorqul-btn-secondary">{t('home.signOut')}</button>
                 </>
               ) : (
-                <button onClick={() => signIn('discord')} className="btn btn-primary">
+                <button onClick={() => signIn('discord')} className="btn btn-primary vorqul-btn-primary">
                   {DISCORD_ICON}
                   {t('lp.signIn')}
                 </button>
@@ -102,82 +96,103 @@ export default function Home() {
         </div>
       </nav>
 
-      <main className="lp-hero">
-        <div className="lp-mesh" />
-        <div className="aurora"><span></span><span></span><span></span></div>
+      <main>
+        <div className="lp-container vorqul-lp-container">
+          <section className="lp-hero-grid vorqul-lp-hero-grid">
+            <div className="animate-fadeInUp">
+              {version && <p className="lp-version vorqul-lp-version">{t('lp.version', { version })}</p>}
+              <h1 className="lp-title vorqul-lp-title">{t('lp.title')}</h1>
+              <p className="lp-lead vorqul-lp-lead">{t('lp.lead')}</p>
 
-        <div className="lp-container">
-          <div className="lp-hero-inner">
-            <div className="lp-logo-wrap">
-              <div className="float"><Logo size={108} glow /></div>
-              <div className="lp-logo-check">
-                <svg width="16" height="16" fill="#0b3d1f" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" /></svg>
+              <div className="lp-cta vorqul-lp-cta">
+                {!session && (
+                  <button onClick={() => signIn('discord')} className="btn btn-primary vorqul-btn-primary lp-btn-lg vorqul-lp-btn-lg">
+                    {DISCORD_ICON}
+                    {t('lp.getStarted')}
+                  </button>
+                )}
+                <Link href="/dashboard" className="btn btn-secondary vorqul-btn-secondary lp-btn-lg vorqul-lp-btn-lg">
+                  {t('lp.dashboard')}
+                </Link>
+                <a href="https://vorqul.com/docs/install/vorqulbot" target="_blank" rel="noopener noreferrer" className={`btn ${session ? 'btn-primary vorqul-btn-primary' : 'btn-secondary vorqul-btn-secondary'} lp-btn-lg vorqul-lp-btn-lg`}>
+                  <Icon name="terminal" size={18} />
+                  {t('lp.install')}
+                </a>
+                <a href="https://vorqul.com/features/vorqulbot" target="_blank" rel="noopener noreferrer" className="btn btn-secondary vorqul-btn-secondary lp-btn-lg vorqul-lp-btn-lg">
+                  <Icon name="modules" size={18} />
+                  {t('lp.features')}
+                </a>
+              </div>
+
+              <div className="lp-facts vorqul-lp-facts">
+                <span><b>{COMMAND_COUNT}</b>{t('lp.factCommands')}</span>
+                <span><b>{MODULES.length}</b>{t('lp.factModules')}</span>
+                <span><b>{LANGUAGES.length}</b>{t('lp.factLanguages')}</span>
               </div>
             </div>
 
-            <div className="lp-eyebrow animate-fadeInUp">
-              <span className="dot" /> {t('lp.eyebrow')}
+            <div className="lp-term vorqul-lp-term animate-fadeInUp" style={{ animationDelay: '80ms' }} aria-hidden="true">
+              <div className="lp-term-bar vorqul-lp-term-bar">{t('lp.termTitle')}</div>
+              <pre>
+                <span className="ok">[INFO]</span> <span className="cmd">Registered {COMMAND_COUNT} of {COMMAND_COUNT} slash commands</span>
+                {'\n\n'}
+                {TERM_LINES.map((line, i) => (
+                  <span key={i} className="dim">{line}{'\n'}</span>
+                ))}
+              </pre>
+            </div>
+          </section>
+
+          <section className="lp-section vorqul-lp-section">
+            <h2 className="lp-section-title vorqul-lp-section-title">{t('lp.modTitle')}</h2>
+
+            <div className="lp-mod-grid vorqul-lp-mod-grid">
+              <div className="lp-block vorqul-lp-block">
+                <h3>{t('lp.f.moderation.t')}</h3>
+                <p>{t('lp.f.moderation.d')}</p>
+                <div className="lp-cmds vorqul-lp-cmds">
+                  {MOD_COMMANDS.map((c) => <span key={c}>{c}</span>)}
+                </div>
+              </div>
+
+              <div className="lp-mod-side vorqul-lp-mod-side">
+                {(['automod', 'logging'] as const).map((k) => (
+                  <div key={k} className="lp-block vorqul-lp-block is-small">
+                    <h3>{t(`lp.f.${k}.t`)}</h3>
+                    <p>{t(`lp.f.${k}.d`)}</p>
+                  </div>
+                ))}
+              </div>
             </div>
 
-            {version && (
-              <p style={{ color: '#948C7C', fontSize: '13px', marginBottom: '12px' }}>{t('lp.version', { version })}</p>
-            )}
-
-            <h1 className="lp-title animate-fadeInUp" style={{ animationDelay: '60ms' }}>
-              <span className="gradient-animate">Vorqul</span>
-              <span style={{ color: 'white' }}> DS BOT</span>
-            </h1>
-
-            <p className="lp-subtitle animate-fadeInUp" style={{ animationDelay: '120ms' }}>
-              {t('lp.subtitle', { author: 'Yamiru' })}
-            </p>
-
-            <div className="lp-cta animate-fadeInUp" style={{ animationDelay: '180ms' }}>
-              {session ? (
-                <Link href="/dashboard" className="btn btn-primary lp-btn-lg">{t('lp.openDashboard')}</Link>
-              ) : (
-                <button onClick={() => signIn('discord')} className="btn btn-primary lp-btn-lg">
-                  {DISCORD_ICON}
-                  {t('lp.getStarted')}
-                </button>
-              )}
-              {canInvite && (
-                <a href={inviteUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary lp-btn-lg">
-                  {t('lp.addToServer')}
-                </a>
-              )}
-            </div>
-
-            <div className="lp-stats">
-              {STATS.map((stat, i) => (
-                <div key={i} className="lp-stat animate-fadeInUp" style={{ animationDelay: `${220 + i * 70}ms` }}>
-                  <div className="lp-stat-value" style={{ color: stat.color || 'white' }}>{stat.value}</div>
-                  <div className="lp-stat-label">{t(stat.key)}</div>
+            <div className="lp-rows vorqul-lp-rows">
+              <h3 className="lp-rows-title vorqul-lp-rows-title">{t('lp.modMore')}</h3>
+              <div className="lp-row vorqul-lp-row">
+                <h3>{t('lp.texts.t')}</h3>
+                <p>{t('lp.texts.d')}</p>
+              </div>
+              {ROWS.map((k) => (
+                <div key={k} className="lp-row vorqul-lp-row">
+                  <h3>{t(`lp.f.${k}.t`)}</h3>
+                  <p>{t(`lp.f.${k}.d`)}</p>
                 </div>
               ))}
             </div>
-
-            <div className="lp-features">
-              {FEATURES.map((f, i) => (
-                <div key={i} className="lp-feature animate-fadeInUp" style={{ animationDelay: `${i * 55}ms`, ['--accent' as string]: f.color } as CSSProperties}>
-                  <div className="lp-feature-icon" style={{ color: f.color }}><Icon name={f.icon} size={24} /></div>
-                  <h3>{t(`lp.f.${f.icon}.t`)}</h3>
-                  <p>{t(`lp.f.${f.icon}.d`)}</p>
-                </div>
-              ))}
-            </div>
-          </div>
+          </section>
         </div>
       </main>
 
-      <footer className="lp-footer">
-        <div className="lp-container">
-          <div className="lp-footer-inner">
-            <div className="lp-footer-brand">
-              <Logo size={34} />
+      <footer className="lp-footer vorqul-lp-footer">
+        <div className="lp-container vorqul-lp-container">
+          <div className="lp-footer-inner vorqul-lp-footer-inner">
+            <div className="lp-footer-brand vorqul-lp-footer-brand">
+              <Logo size={24} />
               <span>{brand.name}</span>
             </div>
-            <p>© 2024-2026 <a href={brand.site} target="_blank" rel="noreferrer">{brand.product}</a> {t('app.lp.by')} <a href="https://yamiru.com" target="_blank" rel="noreferrer">{brand.author}</a> · <a href={brand.repo} target="_blank" rel="noreferrer">GitHub</a></p>
+            <p>{t('lp.foot', { author: brand.author })}</p>
+            <p className="lp-footer-meta vorqul-lp-footer-meta">
+              © 2024-2026 <a href={brand.site} target="_blank" rel="noreferrer">{brand.product}</a> {t('app.lp.by')} <a href="https://yamiru.com" target="_blank" rel="noreferrer">{brand.author}</a> · <a href={brand.repo} target="_blank" rel="noreferrer">{t('lp.footSource')}</a>
+            </p>
           </div>
         </div>
       </footer>

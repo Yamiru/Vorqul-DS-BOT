@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -13,8 +19,10 @@ import {
   MessageFlags
 } from 'discord.js';
 import { EmbedHelper } from '../../../utils/embedHelper.js';
+import { canActOn } from '../../../utils/moderation.js';
 import { ModLog, GuildSettings } from '../../../utils/models.js';
 import { resolveModeration } from '../../../shared/featureConfig.js';
+import { cancelTempAction } from '../../modules/tempActionScheduler.js';
 import type { Command } from '../../types.js';
 
 const command: Command = {
@@ -47,6 +55,14 @@ const command: Command = {
       return;
     }
 
+    if (!canActOn(interaction.member as GuildMember, target, interaction.guild!.ownerId)) {
+      await interaction.reply({
+        embeds: [EmbedHelper.error('Error', 'You cannot unmute yourself or a member with an equal or higher role.')],
+        flags: MessageFlags.Ephemeral
+      });
+      return;
+    }
+
     const settings: any = await GuildSettings.findOne({ guildId });
     const muteRoleId: string = resolveModeration(settings).muteRole;
     const role = muteRoleId ? interaction.guild!.roles.cache.get(muteRoleId) : null;
@@ -54,6 +70,7 @@ const command: Command = {
     const actions: string[] = [];
     if (role && target.roles.cache.has(role.id)) {
       await target.roles.remove(role, reason);
+      await cancelTempAction(guildId, target.id, 'role', role.id); // drop a pending timed expiry from /mute
       actions.push(`removed role ${role.name}`);
     }
     if (target.isCommunicationDisabled()) {

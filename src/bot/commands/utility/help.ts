@@ -1,3 +1,16 @@
+/*!
+ * Vorqul DS BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
+ *
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
+ */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -19,6 +32,8 @@ const categoryEmojis: Record<string, string> = {
   utility: '🔧',
   fun: '🎮',
   economy: '💰',
+  admin: '⚙️',
+  voice: '🔊',
   music: '🎵'
 };
 
@@ -125,7 +140,7 @@ const command: Command = {
         .setTitle(`${categoryEmojis[category] || '📁'} ${category.charAt(0).toUpperCase() + category.slice(1)} Commands`)
         .setColor(config.bot.embedColor as `#${string}`)
         .setDescription(
-          commands.map(cmd => `\`/${cmd.data.name}\` - ${cmd.data.description}`).join('\n')
+          commands.map(cmd => `\`/${cmd.data.name}\` - ${cmd.data.description}`).join('\n').slice(0, 4096)
         )
         .setTimestamp();
 

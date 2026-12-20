@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck the bot
+        run: npx tsc -p tsconfig.bot.json --noEmit
+
+      - name: Typecheck the dashboard
+        run: npx tsc -p src/dashboard/tsconfig.json --noEmit
+
+      - name: Lint
+        run: npx eslint .
+
+      - name: Translations match en.json
+        run: npm run i18n:check
+
+      - name: Branding seal
+        run: npm run seal:check
+
+      - name: Security & dependency audit
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Tests
+        run: npx vitest run --passWithNoTests
+
+      - name: Build the dashboard
+        run: npx next build src/dashboard
+        env:
+          NODE_OPTIONS: --max-old-space-size=3072

@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -13,6 +19,8 @@ import {
   MessageFlags
 } from 'discord.js';
 import { getDatabase } from '../../../utils/database.js';
+import { clampLines } from '../../../utils/clampLines.js';
+import { tallyInvites } from '../../../utils/inviteStats.js';
 
 export default {
   data: new SlashCommandBuilder()
@@ -48,6 +56,8 @@ export default {
           opt.setName('amount')
             .setDescription('Number of invites')
             .setRequired(true)
+            .setMinValue(1)
+            .setMaxValue(100000)
         )
     )
     .addSubcommand(sub =>
@@ -62,6 +72,8 @@ export default {
           opt.setName('amount')
             .setDescription('Number of invites')
             .setRequired(true)
+            .setMinValue(1)
+            .setMaxValue(100000)
         )
     )
     .addSubcommand(sub =>
@@ -74,6 +86,9 @@ export default {
         )
     ),
 
+  category: 'utility',
+  guildOnly: true,
+
   async execute(interaction: ChatInputCommandInteraction) {
     const subcommand = interaction.options.getSubcommand();
     const db = getDatabase();
@@ -81,15 +96,11 @@ export default {
     if (subcommand === 'check') {
       const user = interaction.options.getUser('user') || interaction.user;
 
-      const invitesQuery = `SELECT COUNT(*) as count FROM invites_tracking
-                            WHERE guild_id = ? AND inviter_id = ?`;
-      const invitesResult = await db.query(invitesQuery, [interaction.guildId, user.id]);
-      const realInvites = invitesResult[0]?.count || 0;
-
-      const bonusQuery = `SELECT SUM(bonus_invites) as bonus FROM invites_tracking
-                          WHERE guild_id = ? AND inviter_id = ?`;
-      const bonusResult = await db.query(bonusQuery, [interaction.guildId, user.id]);
-      const bonusInvites = bonusResult[0]?.bonus || 0;
+      // db.find works on every backend; raw SQL returns nothing in JSON mode.
+      const rows = await db.find<any>('invites_tracking', { guild_id: interaction.guildId, inviter_id: user.id });
+      const tally = tallyInvites(rows).get(user.id) ?? { real: 0, bonus: 0 };
+      const realInvites = tally.real;
+      const bonusInvites = tally.bonus;
 
       const totalInvites = realInvites + bonusInvites;
 
@@ -109,15 +120,11 @@ export default {
     else if (subcommand === 'top') {
       const limit = interaction.options.getInteger('limit') || 10;
 
-      const query = `SELECT inviter_id, COUNT(*) as count,
-                     COALESCE(SUM(bonus_invites), 0) as bonus
-                     FROM invites_tracking
-                     WHERE guild_id = ?
-                     GROUP BY inviter_id
-                     ORDER BY (COUNT(*) + COALESCE(SUM(bonus_invites), 0)) DESC
-                     LIMIT ?`;
-
-      const stats = await db.query(query, [interaction.guildId, limit]);
+      const rows = await db.find<any>('invites_tracking', { guild_id: interaction.guildId });
+      const stats = [...tallyInvites(rows).entries()]
+        .map(([inviter_id, t]) => ({ inviter_id, count: t.real, bonus: t.bonus }))
+        .sort((a, b) => (b.count + b.bonus) - (a.count + a.bonus))
+        .slice(0, limit);
 
       if (stats.length === 0) {
         return interaction.reply({
@@ -138,7 +145,7 @@ export default {
 
       const embed = new EmbedBuilder()
         .setTitle('📨 Top Inviters')
-        .setDescription(lines.join('\n'))
+        .setDescription(clampLines(lines))
         .setColor(0x9B59B6)
         .setTimestamp();
 

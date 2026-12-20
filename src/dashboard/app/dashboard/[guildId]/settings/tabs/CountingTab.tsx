@@ -1,11 +1,17 @@
 'use client';
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { useT } from '../../../../components/LanguageProvider';
 import type { SettingsTabProps } from './types';
 
@@ -17,10 +23,10 @@ export default function CountingTab({ ctx }: SettingsTabProps) {
     <>
             <div>
               <div style={cardStyle}>
-                <h3 style={{ color: 'white', marginBottom: '12px', fontWeight: '600' }}>{t('tabsA.counting.title')}</h3>
+                <h3 style={{ color: 'var(--text)', marginBottom: '12px', fontWeight: '600' }}>{t('tabsA.counting.title')}</h3>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px', cursor: 'pointer' }}>
-                  <input type="checkbox" checked={settings.modules?.counting?.enabled || false} onChange={() => updateSettings('modules.counting.enabled', !settings.modules?.counting?.enabled)} style={{ accentColor: '#14707A' }} />
-                  <span style={{ color: '#EDE6D8' }}>{t('tabsA.counting.enable')}</span>
+                  <input type="checkbox" checked={settings.modules?.counting?.enabled || false} onChange={() => updateSettings('modules.counting.enabled', !settings.modules?.counting?.enabled)} style={{ accentColor: 'var(--accent)' }} />
+                  <span style={{ color: 'var(--text)' }}>{t('tabsA.counting.enable')}</span>
                 </label>
                 <div style={{ display: 'grid', gap: '12px' }}>
                   <div><label style={labelStyle}>{t('tabsA.counting.channel')}</label>
@@ -30,12 +36,12 @@ export default function CountingTab({ ctx }: SettingsTabProps) {
                     </select>
                   </div>
                   <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
-                    <input type="checkbox" checked={settings.modules?.counting?.allowSameUser || false} onChange={() => updateSettings('modules.counting.allowSameUser', !settings.modules?.counting?.allowSameUser)} style={{ accentColor: '#14707A' }} />
-                    <span style={{ color: '#EDE6D8' }}>{t('tabsA.counting.allowSameUser')}</span>
+                    <input type="checkbox" checked={settings.modules?.counting?.allowSameUser || false} onChange={() => updateSettings('modules.counting.allowSameUser', !settings.modules?.counting?.allowSameUser)} style={{ accentColor: 'var(--accent)' }} />
+                    <span style={{ color: 'var(--text)' }}>{t('tabsA.counting.allowSameUser')}</span>
                   </label>
                   <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
-                    <input type="checkbox" checked={settings.modules?.counting?.deleteWrong || false} onChange={() => updateSettings('modules.counting.deleteWrong', !settings.modules?.counting?.deleteWrong)} style={{ accentColor: '#14707A' }} />
-                    <span style={{ color: '#EDE6D8' }}>{t('tabsA.counting.deleteWrong')}</span>
+                    <input type="checkbox" checked={settings.modules?.counting?.deleteWrong || false} onChange={() => updateSettings('modules.counting.deleteWrong', !settings.modules?.counting?.deleteWrong)} style={{ accentColor: 'var(--accent)' }} />
+                    <span style={{ color: 'var(--text)' }}>{t('tabsA.counting.deleteWrong')}</span>
                   </label>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '12px' }}>
                     <div><label style={labelStyle}>{t('tabsA.counting.goal')}</label>
@@ -48,9 +54,9 @@ export default function CountingTab({ ctx }: SettingsTabProps) {
                       </select>
                     </div>
                   </div>
-                  <div style={{ ...inputStyle, backgroundColor: '#1B1815', display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: '#948C7C', fontSize: '12px' }}>{t('tabsA.counting.currentCount')}</span>
-                    <span style={{ color: '#EDE6D8', fontSize: '13px' }}>{t('tabsA.counting.countAndBest', { count: settings.modules?.counting?.currentCount || 0, best: settings.modules?.counting?.highScore || 0 })}</span>
+                  <div style={{ ...inputStyle, backgroundColor: 'var(--bg)', display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ color: 'var(--muted)', fontSize: '12px' }}>{t('tabsA.counting.currentCount')}</span>
+                    <span style={{ color: 'var(--text)', fontSize: '13px' }}>{t('tabsA.counting.countAndBest', { count: settings.modules?.counting?.currentCount || 0, best: settings.modules?.counting?.highScore || 0 })}</span>
                   </div>
                 </div>
               </div>

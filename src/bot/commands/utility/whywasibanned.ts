@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -83,7 +89,7 @@ const command: Command = {
 
       const recentActions = logs.slice(0, 5).map((log: any) => {
         const date = `<t:${Math.floor(log.createdAt.getTime() / 1000)}:R>`;
-        return `${getActionEmoji(log.action)} **${log.action}** - ${date}\n└ ${log.reason.substring(0, 100)}`;
+        return `${getActionEmoji(log.action)} **${log.action}** - ${date}\n└ ${String(log.reason || 'No reason').substring(0, 100)}`;
       });
 
       embed.addFields({
@@ -110,7 +116,7 @@ const command: Command = {
 
       embed.addFields({
         name: '🔄 Appeals',
-        value: appealText,
+        value: appealText.slice(0, 1024),
         inline: false
       });
     } else {
@@ -123,7 +129,7 @@ const command: Command = {
 
     await interaction.reply({
       embeds: [embed],
-      flags: checkUser.id === interaction.user.id ? MessageFlags.Ephemeral : undefined
+      flags: MessageFlags.Ephemeral
     });
   }
 };

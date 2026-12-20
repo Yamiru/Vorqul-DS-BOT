@@ -1,42 +1,138 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
-import { Client, Events, Interaction, ButtonInteraction, ChannelType, PermissionFlagsBits, TextChannel, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } from 'discord.js';
+
+import { botText } from '../../utils/customTexts.js';
+import {
+  Client,
+  Events,
+  Interaction,
+  ButtonInteraction,
+  ModalBuilder,
+  ModalSubmitInteraction,
+  TextInputBuilder,
+  TextInputStyle,
+  ChannelType,
+  PermissionFlagsBits,
+  TextChannel,
+  EmbedBuilder,
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
+  MessageFlags
+} from 'discord.js';
 import { Giveaway, GuildSettings, Ticket } from '../../utils/models.js';
 import { EmbedHelper } from '../../utils/embedHelper.js';
 import type { Event } from '../types.js';
 import { reportError } from '../../utils/errorReporter.js';
 import { logger } from '../../utils/logger.js';
-import { getDangerousRolePermissions } from '../../utils/helpers.js';
+import { addSafeRole, getDangerousRolePermissions } from '../../utils/helpers.js';
 import { getDatabase } from '../../utils/database.js';
+import {
+  buildTicketTranscript,
+  canUseTicket,
+  dmTicketTranscript,
+  isTicketStaff,
+  postTicketTranscript
+} from '../modules/ticketTranscript.js';
+import { handleMarryButton } from '../commands/fun/marry.js';
+import { handleWordleInteraction } from '../commands/fun/wordle.js';
+import { handleChatDropClaim } from '../modules/chatDrops.js';
+import { handleTempChannelInteraction } from '../modules/tempChannelPanel.js';
+import { handleControlInteraction } from '../modules/tempChannelControl.js';
+import { handleThreadSolveButton } from '../commands/utility/solve.js';
+import { handleThisOrThatButton } from '../commands/fun/thisorthat.js';
+import { handleJoinGuardButton } from '../modules/securityGuards.js';
+import { handleReportButton } from '../commands/utility/report.js';
+import { handleAdventureButton } from '../commands/fun/adventure.js';
 
-const recordLocks = new Map<string, Promise<void>>();
-
-function withRecordLock<T>(key: string, task: () => Promise<T>): Promise<T> {
-  const previous = recordLocks.get(key) || Promise.resolve();
-  const result = previous.then(task, task);
-  const cleanup = result.then(() => {}, () => {});
-  recordLocks.set(key, cleanup);
-  cleanup.finally(() => {
-    if (recordLocks.get(key) === cleanup) recordLocks.delete(key);
-  });
-  return result;
-}
+import { withRecordLock } from '../../utils/recordLock.js';
 
 const event: Event<typeof Events.InteractionCreate> = {
   name: Events.InteractionCreate,
 
   execute: async (client: Client, interaction: Interaction) => {
+    if (interaction.isModalSubmit() && interaction.customId.startsWith(TICKET_REASON)) {
+      await handleTicketCreate(
+        interaction,
+        interaction.customId.slice(TICKET_REASON.length),
+        interaction.fields.getTextInputValue('reason')
+      );
+      return;
+    }
+    if (interaction.isModalSubmit() && interaction.customId.startsWith('wordle_modal_')) {
+      await handleWordleInteraction(interaction);
+      return;
+    }
+    if (interaction.isModalSubmit() && interaction.customId.startsWith('tcc_')) {
+      await handleControlInteraction(interaction);
+      return;
+    }
+    if (
+      interaction.isModalSubmit() &&
+      (interaction.customId === 'tc_rename_modal' || interaction.customId === 'tc_limit_modal' || interaction.customId === 'tc_password_modal')
+    ) {
+      await handleTempChannelInteraction(interaction);
+      return;
+    }
     if (!interaction.isButton()) return;
 
     const button = interaction as ButtonInteraction;
 
+    if (button.customId.startsWith('marry_accept_') || button.customId.startsWith('marry_decline_')) {
+      await handleMarryButton(button);
+      return;
+    }
+    if (button.customId.startsWith('wordle_guess_')) {
+      await handleWordleInteraction(button);
+      return;
+    }
+    if (button.customId.startsWith('chatdrop_claim_')) {
+      await handleChatDropClaim(button);
+      return;
+    }
+    if (button.customId.startsWith('tcc_')) {
+      await handleControlInteraction(button);
+      return;
+    }
+    if (button.customId.startsWith('tc_')) {
+      await handleTempChannelInteraction(button);
+      return;
+    }
+    if (button.customId.startsWith('thread_solve_')) {
+      await handleThreadSolveButton(button);
+      return;
+    }
+    if (button.customId === 'tot_a' || button.customId === 'tot_b') {
+      await handleThisOrThatButton(button);
+      return;
+    }
+    if (button.customId.startsWith('jg_kick_') || button.customId.startsWith('jg_ban_')) {
+      await handleJoinGuardButton(button);
+      return;
+    }
+    if (button.customId.startsWith('report_')) {
+      await handleReportButton(button);
+      return;
+    }
+    if (button.customId.startsWith('adv_')) {
+      await handleAdventureButton(button);
+      return;
+    }
+
     if (button.customId === 'ticket_create' || button.customId.startsWith('ticket_create_')) {
-      await handleTicketCreate(button);
+      const settings: any = await GuildSettings.findOne({ guildId: button.guildId });
+      if (settings?.tickets?.enabled && settings.tickets.askReason === true) await showTicketForm(button);
+      else await handleTicketCreate(button, button.customId);
       return;
     }
 
@@ -61,6 +157,11 @@ const event: Event<typeof Events.InteractionCreate> = {
 
     if (button.customId.startsWith('ticket_claim_')) {
       await handleTicketClaim(button);
+      return;
+    }
+
+    if (button.customId.startsWith('ticket_priority_')) {
+      await handleTicketPriority(button);
       return;
     }
 
@@ -95,119 +196,117 @@ const event: Event<typeof Events.InteractionCreate> = {
     }
 
     if (button.customId === 'giveaway_enter') {
+      // Slow DB/member fetch must not blow the 3s window: ack first, answer with editReply.
+      await button.deferReply({ flags: MessageFlags.Ephemeral });
       await withRecordLock(`giveaway:${button.message.id}`, async () => {
-      const giveaway = await Giveaway.findOne({
-        messageId: button.message.id,
-        ended: false
-      });
-
-      if (!giveaway) {
-        await button.reply({
-          embeds: [EmbedHelper.error('Error', 'This giveaway has ended or no longer exists.')],
-          flags: MessageFlags.Ephemeral
+        const giveaway = await Giveaway.findOne({
+          messageId: button.message.id,
+          ended: false
         });
-        return;
-      }
 
-      if (giveaway.participants.includes(button.user.id)) {
-        await button.reply({
-          embeds: [EmbedHelper.info('Already Entered', 'You are already in this giveaway!')],
-          flags: MessageFlags.Ephemeral
-        });
-        return;
-      }
-
-      if (giveaway.requiredRole) {
-        const member = await button.guild!.members.fetch(button.user.id);
-        if (!member.roles.cache.has(giveaway.requiredRole)) {
-          await button.reply({
-            embeds: [
-              EmbedHelper.error(
-                'Role Required',
-                `You need the <@&${giveaway.requiredRole}> role to enter this giveaway.`
-              )
-            ],
-            flags: MessageFlags.Ephemeral
+        if (!giveaway) {
+          await button.editReply({
+            embeds: [EmbedHelper.error('Error', 'This giveaway has ended or no longer exists.')]
           });
           return;
         }
-      }
 
-      giveaway.participants.push(button.user.id);
-      await giveaway.save();
+        if (giveaway.participants.includes(button.user.id)) {
+          await button.editReply({
+            embeds: [EmbedHelper.info('Already Entered', 'You are already in this giveaway!')]
+          });
+          return;
+        }
 
-      await button.reply({
-        embeds: [
-          EmbedHelper.success(
-            '🎉 Entered!',
-            `You have entered the giveaway for **${giveaway.prize}**!\n\n` +
-            `Total entries: ${giveaway.participants.length}`
-          )
-        ],
-        flags: MessageFlags.Ephemeral
-      });
+        if (giveaway.requiredRole) {
+          const member = await button.guild!.members.fetch(button.user.id);
+          if (!member.roles.cache.has(giveaway.requiredRole)) {
+            await button.editReply({
+              embeds: [
+                EmbedHelper.error(
+                  'Role Required',
+                  `You need the <@&${giveaway.requiredRole}> role to enter this giveaway.`
+                )
+              ]
+            });
+            return;
+          }
+        }
+
+        giveaway.participants.push(button.user.id);
+        await giveaway.save();
+
+        await button.editReply({
+          embeds: [
+            EmbedHelper.success(
+              '🎉 Entered!',
+              `You have entered the giveaway for **${giveaway.prize}**!\n\n` +
+                `Total entries: ${giveaway.participants.length}`
+            )
+          ]
+        });
       });
     }
 
     if (button.customId === 'mm_join' || button.customId === 'mm_leave') {
-      await withRecordLock(`matchmaking:${button.channelId}`, async () => {
-      const { MatchmakingQueue } = await import('../../utils/models.js');
-      const queue = await MatchmakingQueue.findOne({
-        channelId: button.channelId,
-        status: 'open'
-      });
-
-      if (!queue) {
-        await button.reply({
-          content: 'This queue is no longer active.',
-          flags: MessageFlags.Ephemeral
+      await withRecordLock(`matchmaking:${button.guildId}`, async () => {
+        const { MatchmakingQueue } = await import('../../utils/models.js');
+        const queue = await MatchmakingQueue.findOne({
+          channelId: button.channelId,
+          status: 'open'
         });
-        return;
-      }
 
-      if (button.customId === 'mm_join') {
-        if (queue.players.some((p: any) => p.odId === button.user.id)) {
+        if (!queue) {
           await button.reply({
-            content: 'You are already in the queue.',
+            content: 'This queue is no longer active.',
             flags: MessageFlags.Ephemeral
           });
           return;
         }
 
-        const totalNeeded = queue.teamSize * (queue.teams || 2);
-        if (queue.players.length >= totalNeeded) {
+        if (button.customId === 'mm_join') {
+          if (queue.players.some((p: any) => p.odId === button.user.id)) {
+            await button.reply({
+              content: 'You are already in the queue.',
+              flags: MessageFlags.Ephemeral
+            });
+            return;
+          }
+
+          const totalNeeded = queue.teamSize * (queue.teams || 2);
+          if (queue.players.length >= totalNeeded) {
+            await button.reply({
+              content: 'Queue is full!',
+              flags: MessageFlags.Ephemeral
+            });
+            return;
+          }
+
+          queue.players.push({ odId: button.user.id, joinedAt: new Date(), rank: 'unranked' });
+          await queue.save();
+
           await button.reply({
-            content: 'Queue is full!',
+            content: `✅ You joined the queue! (${queue.players.length}/${totalNeeded})`,
             flags: MessageFlags.Ephemeral
           });
-          return;
-        }
+        } else {
+          const idx = queue.players.findIndex((p: any) => p.odId === button.user.id);
+          if (idx === -1) {
+            await button.reply({
+              content: 'You are not in the queue.',
+              flags: MessageFlags.Ephemeral
+            });
+            return;
+          }
 
-        queue.players.push({ odId: button.user.id, joinedAt: new Date(), rank: 'unranked' });
-        await queue.save();
+          queue.players.splice(idx, 1);
+          await queue.save();
 
-        await button.reply({
-          content: `✅ You joined the queue! (${queue.players.length}/${totalNeeded})`,
-          flags: MessageFlags.Ephemeral
-        });
-      } else {
-        const idx = queue.players.findIndex((p: any) => p.odId === button.user.id);
-        if (idx === -1) {
           await button.reply({
-            content: 'You are not in the queue.',
+            content: '❌ You left the queue.',
             flags: MessageFlags.Ephemeral
           });
-          return;
         }
-
-        queue.players.splice(idx, 1);
-        await queue.save();
-
-        await button.reply({
-          content: '❌ You left the queue.',
-          flags: MessageFlags.Ephemeral
-        });
-      }
       });
     }
   }
@@ -223,9 +322,9 @@ async function handleSuggestionVote(button: ButtonInteraction) {
   const db = getDatabase();
   const outcome = await withRecordLock(`suggestion:${id}`, async () => {
     const suggestion: any = await db.findOne('suggestions', { id, guild_id: guildId });
-    if (!suggestion) return { error: 'This suggestion no longer exists.' };
+    if (!suggestion) return { error: botText(guildId, 'suggestions.gone') };
     if (suggestion.status && suggestion.status !== 'pending') {
-      return { error: 'Voting on this suggestion is closed.' };
+      return { error: botText(guildId, 'suggestions.closed') };
     }
 
     const where = { suggestion_id: id, user_id: button.user.id };
@@ -239,8 +338,8 @@ async function handleSuggestionVote(button: ButtonInteraction) {
     }
 
     const votes: any[] = await db.find('suggestion_votes', { suggestion_id: id });
-    const upvotes = votes.filter(v => v.vote === 'up').length;
-    const downvotes = votes.filter(v => v.vote === 'down').length;
+    const upvotes = votes.filter((v) => v.vote === 'up').length;
+    const downvotes = votes.filter((v) => v.vote === 'down').length;
     await db.update('suggestions', { upvotes, downvotes }, { id });
     return { upvotes, downvotes };
   });
@@ -256,44 +355,85 @@ async function handleSuggestionVote(button: ButtonInteraction) {
     return;
   }
   const embed = EmbedBuilder.from(base);
-  const fields = (base.fields || []).map(f =>
-    f.name.startsWith('👍') ? { ...f, value: `${outcome.upvotes} za | ${outcome.downvotes} proti` } : f
+  const fields = (base.fields || []).map((f, index) =>
+    index === 2
+      ? { ...f, value: botText(guildId, 'suggestions.votes', { up: outcome.upvotes, down: outcome.downvotes }) }
+      : f
   );
   embed.setFields(fields);
   await button.update({ embeds: [embed] });
 }
 
-async function handleTicketCreate(button: ButtonInteraction) {
+const TICKET_REASON = 'ticket_reason:';
+const openingTickets = new Set<string>();
+
+async function showTicketForm(button: ButtonInteraction) {
+  const input = new TextInputBuilder()
+    .setCustomId('reason')
+    .setLabel(botText(button.guildId, 'tickets.modalLabel'))
+    .setStyle(TextInputStyle.Paragraph)
+    .setRequired(true)
+    .setMaxLength(1000);
+  await button.showModal(
+    new ModalBuilder()
+      .setCustomId(TICKET_REASON + button.customId)
+      .setTitle(botText(button.guildId, 'tickets.modalTitle'))
+      .addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(input))
+  );
+}
+
+async function handleTicketCreate(
+  button: ButtonInteraction | ModalSubmitInteraction,
+  createId: string,
+  reason?: string
+) {
   await button.deferReply({ flags: MessageFlags.Ephemeral });
+
+  // A double click would pass the "already open" check twice and create two channels.
+  const opening = `${button.guildId}:${button.user.id}`;
+  if (openingTickets.has(opening)) {
+    await button.deleteReply();
+    return;
+  }
+  openingTickets.add(opening);
 
   try {
     const settings = await GuildSettings.findOne({ guildId: button.guildId });
     if (!settings?.tickets?.enabled) {
-      await button.editReply({ content: '❌ The ticket system is not enabled.' });
+      await button.editReply({ content: botText(button.guildId, 'tickets.off') });
       return;
     }
 
-    const catMatch = button.customId.match(/_cat(\d+)$/);
+    const catMatch = createId.match(/_cat(\d+)$/);
     const cats: any[] = Array.isArray(settings.tickets.categories) ? settings.tickets.categories : [];
     const cat: any = catMatch ? cats[parseInt(catMatch[1], 10)] : null;
     const ticketParent: string | undefined = (cat && cat.categoryId) || settings.tickets.categoryId || undefined;
-    const ticketSupportRoles: string[] = (cat && Array.isArray(cat.supportRoles) && cat.supportRoles.length)
-      ? cat.supportRoles
-      : (settings.tickets.supportRoles || []);
-    const ticketWelcome: string = (cat && cat.welcomeMessage) || settings.tickets.welcomeMessage
-      || 'Welcome to your ticket! Describe your problem and we will get back to you soon.';
-    const ticketCatLabel: string | null = (cat && cat.label) ? cat.label : null;
+    const ticketSupportRoles: string[] =
+      cat && Array.isArray(cat.supportRoles) && cat.supportRoles.length
+        ? cat.supportRoles
+        : settings.tickets.supportRoles || [];
+    const ticketWelcome: string =
+      (cat && cat.welcomeMessage) ||
+      settings.tickets.welcomeMessage ||
+      botText(button.guildId, 'tickets.defaultWelcome');
+    const ticketCatLabel: string | null = cat && cat.label ? cat.label : null;
 
-    const existingTicket = await Ticket.findOne({
-      guildId: button.guildId,
-      odId: button.user.id,
-      status: { $in: ['open', 'claimed'] }
-    });
+    const openTickets = await Ticket.findOpenByUser(button.guildId!, button.user.id);
 
-    if (existingTicket) {
-      await button.editReply({
-        content: `❌ You already have an open ticket: <#${existingTicket.channelId}>`
-      });
+    const limitEnabled = settings.tickets?.limitEnabled !== false;
+    const maxTickets = Math.max(0, Number(settings.tickets?.maxTicketsPerUser ?? 1));
+
+    if (limitEnabled && maxTickets > 0 && openTickets.length >= maxTickets) {
+      if (maxTickets === 1 && openTickets[0]?.channelId) {
+        await button.editReply({
+          content: botText(button.guildId, 'tickets.alreadyOpen', { channel: `<#${openTickets[0].channelId}>` })
+        });
+      } else {
+        const list = openTickets.map((t: any) => `<#${t.channelId}>`).join(', ');
+        await button.editReply({
+          content: `❌ You have reached the maximum limit of **${maxTickets}** open ticket(s) (${list}).`
+        });
+      }
       return;
     }
 
@@ -322,6 +462,9 @@ async function handleTicketCreate(button: ButtonInteraction) {
           allow: [
             PermissionFlagsBits.ViewChannel,
             PermissionFlagsBits.SendMessages,
+            PermissionFlagsBits.ReadMessageHistory,
+            PermissionFlagsBits.EmbedLinks,
+            PermissionFlagsBits.AttachFiles,
             PermissionFlagsBits.ManageChannels,
             PermissionFlagsBits.ManageMessages
           ]
@@ -331,46 +474,72 @@ async function handleTicketCreate(button: ButtonInteraction) {
           allow: [
             PermissionFlagsBits.ViewChannel,
             PermissionFlagsBits.SendMessages,
-            PermissionFlagsBits.ReadMessageHistory
+            PermissionFlagsBits.ReadMessageHistory,
+            PermissionFlagsBits.AttachFiles,
+            PermissionFlagsBits.EmbedLinks
           ]
         }))
       ]
     });
 
-    await Ticket.create({
-      guildId: button.guildId!,
-      odId: button.user.id,
-      channelId: channel.id,
-      ticketNumber: ticketCount,
-      status: 'open',
-      createdAt: new Date()
-    });
+    const priorityEnabled = settings.tickets?.priorityEnabled === true;
+
+    try {
+      await Ticket.create({
+        guildId: button.guildId!,
+        odId: button.user.id,
+        channelId: channel.id,
+        ticketNumber: ticketCount,
+        status: 'open',
+        ...(priorityEnabled ? { priority: 'medium' } : {}),
+        createdAt: new Date()
+      });
+    } catch (error) {
+      // An untracked ticket channel could never be closed or found again: do not leave it behind.
+      await channel.delete('Ticket record could not be saved').catch(() => {});
+      throw error;
+    }
 
     const welcomeEmbed = new EmbedBuilder()
-      .setTitle(ticketCatLabel ? `🎫 Ticket: ${ticketCatLabel}` : '🎫 Ticket created')
-      .setDescription(
-        ticketWelcome
-      )
-      .setColor(0x5865F2)
+      .setTitle(ticketCatLabel ? `🎫 Ticket: ${ticketCatLabel}` : botText(button.guildId, 'tickets.embed.title'))
+      .setDescription(ticketWelcome)
+      .setColor(0x5865f2)
       .addFields(
-        { name: 'Ticket', value: `#${ticketCount}`, inline: true },
-        { name: 'Vytvoril', value: `<@${button.user.id}>`, inline: true },
-        { name: 'Status', value: '🟢 Open', inline: true }
+        { name: botText(button.guildId, 'tickets.field.number'), value: `#${ticketCount}`, inline: true },
+        { name: botText(button.guildId, 'tickets.field.openedBy'), value: `<@${button.user.id}>`, inline: true },
+        {
+          name: botText(button.guildId, 'tickets.field.status'),
+          value: botText(button.guildId, 'tickets.field.open'),
+          inline: true
+        },
+        ...(priorityEnabled ? [{ name: 'Priority', value: '🟡 Medium', inline: true }] : [])
       )
       .setFooter({ text: 'Vorqul DS BOT • Ticket System' })
       .setTimestamp();
+    if (reason?.trim())
+      welcomeEmbed.addFields({
+        name: botText(button.guildId, 'tickets.field.reason'),
+        value: reason.trim().slice(0, 1024)
+      });
 
-    const ticketButtons = new ActionRowBuilder<ButtonBuilder>()
-      .addComponents(
-        new ButtonBuilder()
-          .setCustomId(`ticket_claim_${channel.id}`)
-          .setLabel('📋 Claim')
-          .setStyle(ButtonStyle.Primary),
-        new ButtonBuilder()
-          .setCustomId(`ticket_close_${channel.id}`)
-          .setLabel('🔒 Close')
-          .setStyle(ButtonStyle.Danger)
-      );
+    const ticketButtons = new ActionRowBuilder<ButtonBuilder>().addComponents(
+      new ButtonBuilder()
+        .setCustomId(`ticket_claim_${channel.id}`)
+        .setLabel(botText(button.guildId, 'tickets.claim.button'))
+        .setStyle(ButtonStyle.Primary),
+      ...(priorityEnabled
+        ? [
+            new ButtonBuilder()
+              .setCustomId(`ticket_priority_${channel.id}`)
+              .setLabel('Priority: Medium')
+              .setStyle(ButtonStyle.Secondary)
+          ]
+        : []),
+      new ButtonBuilder()
+        .setCustomId(`ticket_close_${channel.id}`)
+        .setLabel(botText(button.guildId, 'tickets.close.button'))
+        .setStyle(ButtonStyle.Danger)
+    );
 
     await channel.send({
       content: `<@${button.user.id}> ${ticketSupportRoles.map((r: string) => `<@&${r}>`).join(' ')}`,
@@ -379,11 +548,84 @@ async function handleTicketCreate(button: ButtonInteraction) {
     });
 
     await button.editReply({
-      content: `✅ Ticket created! <#${channel.id}>`
+      content: botText(button.guildId, 'tickets.created', { channel: `<#${channel.id}>` })
     });
   } catch (error) {
     logger.error('Error creating ticket:', error);
-    await button.editReply({ content: '❌ An error occurred while creating the ticket.' });
+    await button.editReply({ content: botText(button.guildId, 'tickets.createFailed') });
+  } finally {
+    openingTickets.delete(opening);
+  }
+}
+
+const PRIORITY_CYCLE = ['low', 'medium', 'high', 'urgent'] as const;
+const PRIORITY_META: Record<string, { label: string; badge: string }> = {
+  low: { label: 'Low', badge: '🟢 Low' },
+  medium: { label: 'Medium', badge: '🟡 Medium' },
+  high: { label: 'High', badge: '🟠 High' },
+  urgent: { label: 'Urgent', badge: '🔴 Urgent' }
+};
+
+async function handleTicketPriority(button: ButtonInteraction) {
+  try {
+    const channelId = button.customId.split('_')[2] || button.channelId;
+    const settings: any = await GuildSettings.findOne({ guildId: button.guildId });
+    if (settings?.tickets?.priorityEnabled !== true) {
+      await button.reply({
+        content: 'ℹ️ Ticket priority is disabled in dashboard settings.',
+        flags: MessageFlags.Ephemeral
+      });
+      return;
+    }
+
+    const staffMember = await button.guild!.members.fetch(button.user.id).catch(() => null);
+    if (!isTicketStaff(staffMember, settings)) {
+      await button.reply({
+        content: '❌ Only support staff can change ticket priority.',
+        flags: MessageFlags.Ephemeral
+      });
+      return;
+    }
+
+    const ticket: any = await Ticket.findOne({ channelId });
+    if (!ticket) {
+      await button.reply({ content: '❌ Ticket not found.', flags: MessageFlags.Ephemeral });
+      return;
+    }
+
+    const current = PRIORITY_CYCLE.includes(ticket.priority) ? ticket.priority : 'medium';
+    const next = PRIORITY_CYCLE[(PRIORITY_CYCLE.indexOf(current) + 1) % PRIORITY_CYCLE.length];
+    const meta = PRIORITY_META[next];
+
+    ticket.priority = next;
+    await ticket.save();
+
+    const oldEmbed = button.message.embeds[0];
+    const updatedEmbed = oldEmbed ? EmbedBuilder.from(oldEmbed) : new EmbedBuilder().setTitle('🎫 Ticket');
+    const fields = [...(updatedEmbed.data.fields || [])];
+    const pIdx = fields.findIndex((f) => f.name === 'Priority');
+    if (pIdx >= 0) fields[pIdx] = { ...fields[pIdx], value: meta.badge };
+    else fields.push({ name: 'Priority', value: meta.badge, inline: true });
+    updatedEmbed.setFields(fields);
+
+    const rows = button.message.components.map((row: any) => {
+      const rebuilt = new ActionRowBuilder<ButtonBuilder>();
+      for (const comp of row.components || []) {
+        const b = ButtonBuilder.from(comp);
+        if (comp.customId === button.customId) {
+          b.setLabel(`Priority: ${meta.label}`);
+        }
+        rebuilt.addComponents(b);
+      }
+      return rebuilt;
+    });
+
+    await button.update({ embeds: [updatedEmbed], components: rows });
+  } catch (error) {
+    logger.error('Error updating ticket priority:', error);
+    if (!button.replied && !button.deferred) {
+      await button.reply({ content: '❌ Failed to update priority.', flags: MessageFlags.Ephemeral }).catch(() => null);
+    }
   }
 }
 
@@ -401,18 +643,21 @@ async function handleTicketClose(button: ButtonInteraction) {
       if (channel.name.startsWith('ticket-')) {
         const settings = await GuildSettings.findOne({ guildId: button.guildId });
 
+        const staffMember = await button.guild!.members.fetch(button.user.id).catch(() => null);
+        if (!isTicketStaff(staffMember, settings)) {
+          await button.editReply({ content: '❌ Only support staff can close this ticket.' });
+          return;
+        }
+
         if (settings?.tickets?.closeConfirmation) {
           const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
             new ButtonBuilder()
               .setCustomId('ticket_close_confirm')
               .setLabel('Confirm close')
               .setStyle(ButtonStyle.Danger),
-            new ButtonBuilder()
-              .setCustomId('ticket_close_cancel')
-              .setLabel('Cancel')
-              .setStyle(ButtonStyle.Secondary)
+            new ButtonBuilder().setCustomId('ticket_close_cancel').setLabel('Cancel').setStyle(ButtonStyle.Secondary)
           );
-          await button.editReply({ content: 'Are you sure you want to close this ticket?', components: [row] });
+          await button.editReply({ content: botText(button.guildId, 'tickets.closeQuestion'), components: [row] });
           return;
         }
 
@@ -430,41 +675,60 @@ async function handleTicketClose(button: ButtonInteraction) {
       return;
     }
 
-    if (ticket.status === 'closed') {
+    const closeSettings = await GuildSettings.findOne({ guildId: button.guildId });
+    const closer = await button.guild!.members.fetch(button.user.id).catch(() => null);
+    if (!canUseTicket(closer, closeSettings, ticket.odId)) {
+      await button.editReply({ content: botText(button.guildId, 'tickets.closeStaffOnly') });
+      return;
+    }
+
+    const closedNow = await withRecordLock(`ticket-close:${channelId}`, async () => {
+      const fresh = await Ticket.findOne({ channelId });
+      if (!fresh || fresh.status === 'closed') return false;
+      fresh.status = 'closed';
+      fresh.closedAt = new Date();
+      fresh.closedBy = button.user.id;
+      await fresh.save();
+      return true;
+    });
+
+    if (!closedNow) {
       await button.editReply({ content: '❌ The ticket is already closed.' });
       return;
     }
 
-    ticket.status = 'closed';
-    ticket.closedAt = new Date();
-    ticket.closedBy = button.user.id;
-    await ticket.save();
-
     const channel = button.channel as TextChannel;
+    // The owner may have left the server: the overwrite then fails, but the ticket must still finish closing.
     await channel.permissionOverwrites.edit(ticket.odId, {
       SendMessages: false
-    });
+    }).catch((error) => logger.debug('ticket close: owner overwrite failed', error));
+
+    const saved = closeSettings?.tickets?.transcriptChannel
+      ? await postTicketTranscript(button.guild!, channel, closeSettings, button.user.tag, button.user.id)
+      : null;
+    await dmTicketTranscript(button.guild!, channel, closeSettings, ticket.odId, button.user.tag);
 
     const closeEmbed = new EmbedBuilder()
-      .setTitle('🔒 Ticket closed')
-      .setDescription(`Ticket closed by <@${button.user.id}>`)
-      .setColor(0xED4245)
+      .setTitle(botText(button.guildId, 'tickets.closedTitle'))
+      .setDescription(botText(button.guildId, 'tickets.closedBy', { user: `<@${button.user.id}>` }))
+      .setColor(0xed4245)
       .setTimestamp();
 
-    const closeButtons = new ActionRowBuilder<ButtonBuilder>()
-      .addComponents(
-        new ButtonBuilder()
-          .setCustomId(`ticket_reopen_${channel.id}`)
-          .setLabel('🔓 Reopen')
-          .setStyle(ButtonStyle.Success),
-        new ButtonBuilder()
-          .setCustomId(`ticket_delete_${channel.id}`)
-          .setLabel('🗑️ Delete')
-          .setStyle(ButtonStyle.Danger)
-      );
+    const closeButtons = new ActionRowBuilder<ButtonBuilder>().addComponents(
+      new ButtonBuilder()
+        .setCustomId(`ticket_reopen_${channel.id}`)
+        .setLabel(botText(button.guildId, 'tickets.reopen.button'))
+        .setStyle(ButtonStyle.Success),
+      new ButtonBuilder()
+        .setCustomId(`ticket_delete_${channel.id}`)
+        .setLabel(botText(button.guildId, 'tickets.delete.button'))
+        .setStyle(ButtonStyle.Danger)
+    );
 
     await channel.send({ embeds: [closeEmbed], components: [closeButtons] });
-    await button.editReply({ content: '✅ The ticket has been closed.' });
+    await button.editReply({
+      content: `${botText(button.guildId, 'tickets.closed')}${saved && !saved.ok ? `\n⚠️ Transcript not saved: ${saved.reason}` : ''}`
+    });
   } catch (error) {
     logger.error('Error closing ticket:', error);
     await button.editReply({ content: '❌ An error occurred.' });
@@ -485,10 +749,8 @@ async function handleTicketClaim(button: ButtonInteraction) {
 
     const member = await button.guild!.members.fetch(button.user.id);
     const settings = await GuildSettings.findOne({ guildId: button.guildId });
-    const isSupport = (settings?.tickets?.supportRoles || []).some((r: string) => member.roles.cache.has(r));
-
-    if (!isSupport && !member.permissions.has(PermissionFlagsBits.ManageChannels)) {
-      await button.editReply({ content: '❌ Only support staff can claim tickets.' });
+    if (!isTicketStaff(member, settings)) {
+      await button.editReply({ content: botText(button.guildId, 'tickets.claimStaffOnly') });
       return;
     }
 
@@ -507,13 +769,13 @@ async function handleTicketClaim(button: ButtonInteraction) {
     }
 
     const claimEmbed = new EmbedBuilder()
-      .setTitle('📋 Ticket claimed')
-      .setDescription(`Ticket claimed by <@${button.user.id}>`)
-      .setColor(0x57F287)
+      .setTitle(botText(button.guildId, 'tickets.claimedTitle'))
+      .setDescription(botText(button.guildId, 'tickets.claimedBy', { user: `<@${button.user.id}>` }))
+      .setColor(0x57f287)
       .setTimestamp();
 
     await (button.channel as TextChannel).send({ embeds: [claimEmbed] });
-    await button.editReply({ content: '✅ You have claimed the ticket.' });
+    await button.editReply({ content: botText(button.guildId, 'tickets.claimed') });
   } catch (error) {
     logger.error('Error claiming ticket:', error);
     await button.editReply({ content: '❌ An error occurred.' });
@@ -534,14 +796,28 @@ async function handleTicketDelete(button: ButtonInteraction) {
 
     const member = await button.guild!.members.fetch(button.user.id);
     const settings = await GuildSettings.findOne({ guildId: button.guildId });
-    const isSupport = (settings?.tickets?.supportRoles || []).some((r: string) => member.roles.cache.has(r));
-
-    if (!isSupport && !member.permissions.has(PermissionFlagsBits.ManageChannels)) {
+    if (!isTicketStaff(member, settings)) {
       await button.editReply({ content: '❌ You do not have permission to delete the ticket.' });
       return;
     }
 
-    await button.editReply({ content: '🗑️ The ticket will be deleted in 5 seconds...' });
+    const saved =
+      ticket.status !== 'closed' && settings?.tickets?.transcriptChannel
+        ? await postTicketTranscript(
+            button.guild!,
+            button.channel as TextChannel,
+            settings,
+            button.user.tag,
+            button.user.id
+          )
+        : null;
+
+    if (ticket.status !== 'closed')
+      await dmTicketTranscript(button.guild!, button.channel as TextChannel, settings, ticket.odId, button.user.tag);
+
+    await button.editReply({
+      content: `🗑️ The ticket will be deleted in 5 seconds...${saved && !saved.ok ? `\n⚠️ Transcript not saved: ${saved.reason}` : ''}`
+    });
 
     setTimeout(async () => {
       try {
@@ -571,9 +847,7 @@ async function handleTicketReopen(button: ButtonInteraction) {
 
     const member = await button.guild!.members.fetch(button.user.id);
     const settings = await GuildSettings.findOne({ guildId: button.guildId });
-    const isSupport = (settings?.tickets?.supportRoles || []).some((r: string) => member.roles.cache.has(r));
-
-    if (!isSupport && !member.permissions.has(PermissionFlagsBits.ManageChannels)) {
+    if (!isTicketStaff(member, settings)) {
       await button.editReply({ content: '❌ Only support staff can reopen tickets.' });
       return;
     }
@@ -586,12 +860,12 @@ async function handleTicketReopen(button: ButtonInteraction) {
     const channel = button.channel as TextChannel;
     await channel.permissionOverwrites.edit(ticket.odId, {
       SendMessages: true
-    });
+    }).catch((error) => logger.debug('ticket reopen: owner overwrite failed', error));
 
     const reopenEmbed = new EmbedBuilder()
       .setTitle('🔓 Ticket reopened')
       .setDescription(`Ticket reopened by <@${button.user.id}>`)
-      .setColor(0x57F287)
+      .setColor(0x57f287)
       .setTimestamp();
 
     await channel.send({ embeds: [reopenEmbed] });
@@ -613,29 +887,18 @@ async function handleTicketTranscript(button: ButtonInteraction) {
       return;
     }
 
-    const messages = await channel.messages.fetch({ limit: 100 });
-    const sortedMessages = [...messages.values()].reverse();
-
-    let transcript = `# Ticket Transcript: ${channel.name}\n`;
-    transcript += `Generated: ${new Date().toISOString()}\n`;
-    transcript += `Generated by: ${button.user.tag}\n\n`;
-    transcript += `---\n\n`;
-
-    for (const msg of sortedMessages) {
-      const time = msg.createdAt.toISOString();
-      transcript += `[${time}] ${msg.author.tag}:\n`;
-      transcript += `${msg.content || '[No text content]'}\n`;
-      if (msg.attachments.size > 0) {
-        transcript += `Attachments: ${msg.attachments.map(a => a.url).join(', ')}\n`;
-      }
-      transcript += `\n`;
+    const settings = await GuildSettings.findOne({ guildId: button.guildId });
+    const record = await Ticket.findOne({ channelId: channel.id });
+    const member = await button.guild!.members.fetch(button.user.id).catch(() => null);
+    if (!canUseTicket(member, settings, record?.odId)) {
+      await button.editReply({ content: '❌ Only the ticket owner or support staff can create a transcript.' });
+      return;
     }
 
-    const buffer = Buffer.from(transcript, 'utf-8');
-
+    const transcript = await buildTicketTranscript(channel, button.user.tag, false);
     await button.editReply({
-      content: '📝 Ticket transcript:',
-      files: [{ attachment: buffer, name: `transcript-${channel.name}.txt` }]
+      content: `📝 Ticket transcript (${transcript.count} messages):`,
+      files: [{ attachment: Buffer.from(transcript.text, 'utf-8'), name: transcript.name }]
     });
   } catch (error) {
     logger.error('Error creating transcript:', error);
@@ -655,31 +918,23 @@ async function handleTicketCloseConfirm(button: ButtonInteraction) {
     const ticket = await Ticket.findOne({ channelId: channel.id });
     const settings = await GuildSettings.findOne({ guildId: button.guildId });
 
-    if (settings?.tickets?.transcriptChannel) {
-      const transcriptChannel = button.guild!.channels.cache.get(settings.tickets.transcriptChannel) as TextChannel;
-
-      if (transcriptChannel) {
-        const messages = await channel.messages.fetch({ limit: 100 });
-        const sortedMessages = [...messages.values()].reverse();
-
-        let transcript = `# Ticket Transcript: ${channel.name}\n`;
-        transcript += `Closed by: ${button.user.tag}\n`;
-        transcript += `Generated: ${new Date().toISOString()}\n\n---\n\n`;
-
-        for (const msg of sortedMessages) {
-          transcript += `[${msg.createdAt.toISOString()}] ${msg.author.tag}: ${msg.content || '[No text]'}\n`;
-        }
-
-        const buffer = Buffer.from(transcript, 'utf-8');
-
-        await transcriptChannel.send({
-          content: `📝 Transcript for **${channel.name}** (closed by ${button.user})`,
-          files: [{ attachment: buffer, name: `transcript-${channel.name}.txt` }]
-        });
-      }
+    const member = await button.guild!.members.fetch(button.user.id).catch(() => null);
+    if (!canUseTicket(member, settings, ticket?.odId)) {
+      await button.reply({ content: botText(button.guildId, 'tickets.closeStaffOnly'), flags: MessageFlags.Ephemeral });
+      return;
     }
 
-    await button.update({ content: '🔒 The ticket will close in 5 seconds...', components: [] });
+    const saved = settings?.tickets?.transcriptChannel
+      ? await postTicketTranscript(button.guild!, channel, settings, button.user.tag, button.user.id)
+      : null;
+
+    await button.update({
+      content: `🔒 The ticket will close in 5 seconds...${saved && !saved.ok ? `\n⚠️ Transcript not saved: ${saved.reason}` : ''}`,
+      components: []
+    });
+
+    if (ticket && ticket.status !== 'closed')
+      await dmTicketTranscript(button.guild!, channel, settings, ticket.odId, button.user.tag);
 
     if (ticket) {
       ticket.status = 'closed';
@@ -721,7 +976,7 @@ async function handleVerification(button: ButtonInteraction) {
       return;
     }
 
-    await member.roles.add(settings.verification.roleId);
+    await addSafeRole(member, settings.verification.roleId);
     await button.editReply({ content: '✅ You have been successfully verified!' });
   } catch (error) {
     logger.error('Error verifying:', error);
@@ -753,7 +1008,9 @@ async function handleRoleMenuButton(button: ButtonInteraction) {
       return;
     }
     if (role.position >= me.roles.highest.position) {
-      await button.editReply({ content: `❌ I cannot assign **${role.name}** - my own role must be placed **above** it in Server Settings → Roles.` });
+      await button.editReply({
+        content: `❌ I cannot assign **${role.name}** - my own role must be placed **above** it in Server Settings → Roles.`
+      });
       return;
     }
 
@@ -763,8 +1020,12 @@ async function handleRoleMenuButton(button: ButtonInteraction) {
     } else {
       const dangerous = getDangerousRolePermissions(role.permissions);
       if (dangerous.length > 0) {
-        logger.warn(`[handleRoleMenuButton] Refusing to grant ${role.name} (${role.id}) - role has sensitive permissions.`);
-        await button.editReply({ content: `❌ **${role.name}** has sensitive permissions and can no longer be self-assigned. Ask an admin to update this role menu.` });
+        logger.warn(
+          `[handleRoleMenuButton] Refusing to grant ${role.name} (${role.id}) - role has sensitive permissions.`
+        );
+        await button.editReply({
+          content: `❌ **${role.name}** has sensitive permissions and can no longer be self-assigned. Ask an admin to update this role menu.`
+        });
         return;
       }
       await member.roles.add(roleId);
@@ -773,7 +1034,10 @@ async function handleRoleMenuButton(button: ButtonInteraction) {
   } catch (error: any) {
     logger.error('Error handling role menu button:', error);
     if (error?.code === 50013) {
-      await button.editReply({ content: '❌ I could not change the role - make sure my role is **above** it in the role list and I have **Manage Roles**.' });
+      await button.editReply({
+        content:
+          '❌ I could not change the role - make sure my role is **above** it in the role list and I have **Manage Roles**.'
+      });
     } else {
       await button.editReply({ content: '❌ An error occurred while changing the role.' });
     }
@@ -806,7 +1070,9 @@ async function handleReactionRole(button: ButtonInteraction) {
       return;
     }
     if (role.position >= me.roles.highest.position) {
-      await button.editReply({ content: `❌ I cannot assign **${role.name}** - my own role must be placed **above** it in Server Settings → Roles.` });
+      await button.editReply({
+        content: `❌ I cannot assign **${role.name}** - my own role must be placed **above** it in Server Settings → Roles.`
+      });
       return;
     }
 
@@ -816,12 +1082,19 @@ async function handleReactionRole(button: ButtonInteraction) {
     } else {
       const dangerous = getDangerousRolePermissions(role.permissions);
       if (dangerous.length > 0) {
-        logger.warn(`[handleReactionRole] Refusing to grant ${role.name} (${role.id}) - role has sensitive permissions.`);
-        await button.editReply({ content: `❌ **${role.name}** has sensitive permissions and can no longer be self-assigned. Ask an admin to update this reaction role.` });
+        logger.warn(
+          `[handleReactionRole] Refusing to grant ${role.name} (${role.id}) - role has sensitive permissions.`
+        );
+        await button.editReply({
+          content: `❌ **${role.name}** has sensitive permissions and can no longer be self-assigned. Ask an admin to update this reaction role.`
+        });
         return;
       }
 
       const removedNames: string[] = [];
+
+      // Add the new role first: if it fails, the member keeps the role they already had.
+      await member.roles.add(roleId);
 
       if (singleChoice) {
         const panelRoleIds = new Set<string>();
@@ -848,10 +1121,10 @@ async function handleReactionRole(button: ButtonInteraction) {
         }
       }
 
-      await member.roles.add(roleId);
-
       if (removedNames.length > 0) {
-        await button.editReply({ content: `✅ Role **${role.name}** added! (removed: ${removedNames.map(n => `**${n}**`).join(', ')})` });
+        await button.editReply({
+          content: `✅ Role **${role.name}** added! (removed: ${removedNames.map((n) => `**${n}**`).join(', ')})`
+        });
       } else {
         await button.editReply({ content: `✅ Role **${role.name}** added!` });
       }
@@ -859,7 +1132,10 @@ async function handleReactionRole(button: ButtonInteraction) {
   } catch (error: any) {
     logger.error('Error handling reaction role:', error);
     if (error?.code === 50013) {
-      await button.editReply({ content: '❌ I could not change the role - make sure my role is **above** it in the role list and I have **Manage Roles**.' });
+      await button.editReply({
+        content:
+          '❌ I could not change the role - make sure my role is **above** it in the role list and I have **Manage Roles**.'
+      });
     } else {
       await button.editReply({ content: '❌ An error occurred while changing the role.' });
     }

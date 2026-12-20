@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import fs from 'fs';
 import path from 'path';
 
@@ -59,7 +65,10 @@ export function resolveImage(value: string | undefined, files: Attachment[], pre
   const upMatch = v.match(/\/uploads\/([^/?#]+)$/);
   if (upMatch) {
     const filename = upMatch[1];
+    // "..\\..\\.env" has no "/" yet walks out of the folder on Windows: allow plain file names only, then re-check the resolved path.
+    if (!/^[\w][\w.-]*$/.test(filename) || !(filename.split('.').pop()! in { png: 1, jpg: 1, jpeg: 1, gif: 1, webp: 1 })) return null;
     const filepath = path.join(UPLOAD_DIR, filename);
+    if (path.dirname(path.resolve(filepath)) !== path.resolve(UPLOAD_DIR)) return null;
     try {
       if (fs.existsSync(filepath)) {
         const buffer = fs.readFileSync(filepath);
@@ -109,7 +118,7 @@ const WEBHOOK_NAME = 'Vorqul Panels';
 
 async function findOrCreateWebhook(channelId: string, botToken: string): Promise<{ id: string; token: string } | null> {
   const authHeaders = { Authorization: `Bot ${botToken}`, 'Content-Type': 'application/json' };
-  const listRes = await fetch(`https://discord.com/api/v10/channels/${channelId}/webhooks`, { headers: authHeaders });
+  const listRes = await fetch(`https://discord.com/api/v10/channels/${channelId}/webhooks`, { headers: authHeaders, signal: AbortSignal.timeout(8000) });
   if (listRes.ok) {
     const hooks = await listRes.json();
     const found = hooks.find((w: any) => w.name === WEBHOOK_NAME && w.token);
@@ -118,7 +127,8 @@ async function findOrCreateWebhook(channelId: string, botToken: string): Promise
   const createRes = await fetch(`https://discord.com/api/v10/channels/${channelId}/webhooks`, {
     method: 'POST',
     headers: authHeaders,
-    body: JSON.stringify({ name: WEBHOOK_NAME })
+    body: JSON.stringify({ name: WEBHOOK_NAME }),
+    signal: AbortSignal.timeout(8000)
   });
   if (!createRes.ok) return null;
   return createRes.json();
@@ -168,12 +178,14 @@ export async function postMessage(
       method: 'POST',
       headers: authHeader,
       body: form,
+      signal: AbortSignal.timeout(20000),
     });
   } else {
     res = await fetch(url, {
       method: 'POST',
       headers: { ...authHeader, 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10000),
     });
   }
 

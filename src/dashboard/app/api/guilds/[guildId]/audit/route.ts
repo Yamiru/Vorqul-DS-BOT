@@ -1,28 +1,20 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { NextRequest, NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
 import { requireGuildManager } from '@/lib/guildAuth';
 import { listAudit } from '@/lib/audit';
-
-const DATA_DIR = process.env.DATA_PATH || './data';
-const JSON_DIR = path.join(DATA_DIR, 'json');
-
-function loadTable(name: string): any[] {
-  try {
-    const f = path.join(JSON_DIR, `${name}.json`);
-    if (fs.existsSync(f)) return JSON.parse(fs.readFileSync(f, 'utf-8'));
-  } catch (error) {
-      console.debug('route: suppressed error', error);
-    }
-  return [];
-}
+import { loadRows } from '@/lib/tables';
 
 export async function GET(_request: NextRequest, props: { params: Promise<{ guildId: string }> }) {
   const params = await props.params;
@@ -30,8 +22,7 @@ export async function GET(_request: NextRequest, props: { params: Promise<{ guil
   if (!auth.ok) return auth.response!;
   const gid = params.guildId;
 
-  const modItems = loadTable('mod_logs')
-    .filter(r => r.guild_id === gid)
+  const modItems = (await loadRows('mod_logs', gid))
     .map(r => ({
       kind: 'moderation',
       type: r.action || 'action',

@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -40,7 +46,7 @@ const command: Command = {
         .setDescription('Set your birthday')
         .addIntegerOption(opt => opt.setName('day').setDescription('Day (1-31)').setRequired(true).setMinValue(1).setMaxValue(31))
         .addIntegerOption(opt => opt.setName('month').setDescription('Month (1-12)').setRequired(true).setMinValue(1).setMaxValue(12))
-        .addIntegerOption(opt => opt.setName('year').setDescription('Year (optional, shows your age)').setMinValue(1900).setMaxValue(2025))
+        .addIntegerOption(opt => opt.setName('year').setDescription('Year (optional, shows your age)').setMinValue(1900).setMaxValue(new Date().getFullYear()))
     )
     .addSubcommand(sub => sub.setName('remove').setDescription('Remove your saved birthday'))
     .addSubcommand(sub =>

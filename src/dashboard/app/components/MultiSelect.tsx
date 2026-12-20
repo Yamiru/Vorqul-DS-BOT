@@ -1,13 +1,21 @@
 'use client';
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
+
 import { useMemo, useState } from 'react';
 import { useT } from './LanguageProvider';
+import Icon from './Icon';
 
 export interface MultiSelectItem {
   id: string;
@@ -71,7 +79,7 @@ export default function MultiSelect({
         }}
       >
         {selectedItems.length === 0 && (
-          <span style={{ color: '#948C7C', fontSize: '12px' }}>{noneLabel}</span>
+          <span style={{ color: 'var(--muted)', fontSize: '12px' }}>{noneLabel}</span>
         )}
         {selectedItems.map((item) => (
           <span
@@ -80,12 +88,12 @@ export default function MultiSelect({
               display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
-              backgroundColor: '#1B1815',
-              border: '1px solid #3A332A',
+              backgroundColor: 'var(--bg)',
+              border: '1px solid var(--border)',
               borderRadius: '999px',
               padding: '4px 10px',
               fontSize: '12px',
-              color: roleColor((item as MultiSelectItem).color) || '#EDE6D8',
+              color: roleColor((item as MultiSelectItem).color) || 'var(--text)',
             }}
           >
             {prefix}
@@ -97,14 +105,14 @@ export default function MultiSelect({
               style={{
                 background: 'none',
                 border: 'none',
-                color: '#948C7C',
+                color: 'var(--muted)',
                 cursor: 'pointer',
-                fontSize: '14px',
-                lineHeight: 1,
+                display: 'inline-flex',
+                alignItems: 'center',
                 padding: 0,
               }}
             >
-              ×
+              <Icon name="close" size={13} />
             </button>
           </span>
         ))}
@@ -115,11 +123,11 @@ export default function MultiSelect({
         onChange={(e) => setQuery(e.target.value)}
         placeholder={searchLabel}
         style={{
-          backgroundColor: '#1B1815',
-          border: '1px solid #3A332A',
+          backgroundColor: 'var(--bg)',
+          border: '1px solid var(--border)',
           borderRadius: '6px',
           padding: '8px 10px',
-          color: '#EDE6D8',
+          color: 'var(--text)',
           fontSize: '13px',
           width: '100%',
           marginBottom: '6px',
@@ -130,13 +138,13 @@ export default function MultiSelect({
         style={{
           maxHeight: `${maxHeight}px`,
           overflowY: 'auto',
-          border: '1px solid #3A332A',
+          border: '1px solid var(--border)',
           borderRadius: '6px',
-          backgroundColor: '#1B1815',
+          backgroundColor: 'var(--bg)',
         }}
       >
         {available.length === 0 && (
-          <div style={{ padding: '10px', color: '#948C7C', fontSize: '12px' }}>
+          <div style={{ padding: '10px', color: 'var(--muted)', fontSize: '12px' }}>
             {t('app.multi.nothingMore')}
           </div>
         )}
@@ -151,9 +159,9 @@ export default function MultiSelect({
               textAlign: 'left',
               background: 'none',
               border: 'none',
-              borderBottom: '1px solid #2A251F',
+              borderBottom: '1px solid var(--border)',
               padding: '8px 10px',
-              color: roleColor(item.color) || '#EDE6D8',
+              color: roleColor(item.color) || 'var(--text)',
               fontSize: '13px',
               cursor: 'pointer',
             }}

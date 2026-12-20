@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -16,7 +22,7 @@ import type { Command } from '../../../types.js';
 export function buildStatusEmbed(status: McStatus, color?: number): EmbedBuilder {
   if (!status.online) {
     return new EmbedBuilder()
-      .setTitle('🔴 Server je offline')
+      .setTitle('🔴 Server is offline')
       .setDescription(`Server \`${status.host}${status.port ? ':' + status.port : ''}\` is currently unavailable.`)
       .setColor(0xed4245)
       .setTimestamp();
@@ -26,7 +32,7 @@ export function buildStatusEmbed(status: McStatus, color?: number): EmbedBuilder
   if (players.length > 1024) players = players.substring(0, 1020) + '…';
 
   const embed = new EmbedBuilder()
-    .setTitle('🟢 Server je online')
+    .setTitle('🟢 Server is online')
     .setColor(color ?? 0x23a55a)
     .addFields(
       { name: '🌍 Adresa', value: `\`${status.host}${status.port ? ':' + status.port : ''}\``, inline: true },

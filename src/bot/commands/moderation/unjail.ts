@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -49,14 +55,22 @@ const command: Command = {
         return r && !r.managed && r.position < me.roles.highest.position;
       });
       try {
-        await member.roles.set(restore, 'Unjailed');
+        const managed = member.roles.cache.filter(r => r.managed).map(r => r.id);
+        await member.roles.set([...restore, ...managed], 'Unjailed');
       } catch {
+        let freed = false;
         if (jailRole) {
           try {
             await member.roles.remove(jailRole.id);
+            freed = true;
           } catch (error) {
             logger.debug('unjail: suppressed error', error);
           }
+        }
+        if (!freed) {
+          // Keep the record: deleting it now would lose the saved roles for good while the member stays jailed.
+          await interaction.editReply({ embeds: [EmbedHelper.error('Error', 'I could not restore the roles or remove the jail role. The member is still jailed, try again after fixing my role position.')] });
+          return;
         }
       }
     }

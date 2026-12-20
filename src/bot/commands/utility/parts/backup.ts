@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { SlashCommandBuilder, ChatInputCommandInteraction, PermissionFlagsBits, TextChannel, VoiceChannel, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } from 'discord.js';
 import { EmbedHelper } from '../../../../utils/embedHelper.js';
 import { ChannelBackup } from '../../../../utils/models.js';
@@ -193,13 +199,22 @@ const command: Command = {
             });
 
             let restored = 0;
-            for (const channelData of backup.channels) {
+            let skipped = 0;
+            // Categories first, so their children can be placed under the re-created category.
+            const ordered = [...backup.channels].sort((x: any, y: any) => Number(y.type === 4) - Number(x.type === 4));
+            const created = new Map<string, string>();
+            for (const channelData of ordered) {
+              // A channel that still exists is not created a second time.
+              if (guild.channels.cache.has(channelData.id)) { skipped++; continue; }
               try {
+                const parentId = channelData.parentId
+                  ? (created.get(channelData.parentId) ?? (guild.channels.cache.has(channelData.parentId) ? channelData.parentId : undefined))
+                  : undefined;
                 const options: any = {
                   name: channelData.name,
                   type: channelData.type,
                   position: channelData.position,
-                  parent: channelData.parentId
+                  parent: parentId
                 };
 
                 if (channelData.topic) options.topic = channelData.topic;
@@ -208,7 +223,8 @@ const command: Command = {
                 if (channelData.bitrate) options.bitrate = channelData.bitrate;
                 if (channelData.userLimit) options.userLimit = channelData.userLimit;
 
-                await guild.channels.create(options);
+                const made = await guild.channels.create(options);
+                created.set(channelData.id, made.id);
                 restored++;
               } catch (error) {
                   logger.debug('backup: suppressed error', error);
@@ -217,7 +233,7 @@ const command: Command = {
 
             await interaction.editReply({
               embeds: [
-                EmbedHelper.success('✅ Restore Complete', `Restored ${restored}/${backup.channels.length} channels.`)
+                EmbedHelper.success('✅ Restore Complete', `Restored ${restored}/${backup.channels.length} channels${skipped ? ` (${skipped} already existed)` : ''}.`)
               ]
             });
           } else {

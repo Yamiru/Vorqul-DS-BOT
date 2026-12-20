@@ -1,11 +1,17 @@
 'use client';
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLanguage, useT } from '../../../components/LanguageProvider';
 import { TabToolbar } from '../../../components/TabToolbar';
@@ -44,22 +50,22 @@ interface PluginData {
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null;
 
-const card: React.CSSProperties = { backgroundColor: '#221E19', borderRadius: '12px', padding: '18px', border: '1px solid #3A332A', marginBottom: '16px', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.25)' };
-const h3: React.CSSProperties = { color: 'white', marginBottom: '10px', fontWeight: 600, fontSize: '15px' };
-const muted: React.CSSProperties = { color: '#948C7C', fontSize: '12px' };
-const input: React.CSSProperties = { backgroundColor: '#1B1815', border: '1px solid #3A332A', borderRadius: '6px', color: 'white', padding: '8px 10px', width: '100%' };
-const primary: React.CSSProperties = { backgroundColor: '#14707A', color: 'white', border: 'none', borderRadius: '6px', padding: '8px 14px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' };
-const ghost: React.CSSProperties = { background: 'none', border: '1px solid #3A332A', color: '#EDE6D8', borderRadius: '6px', padding: '7px 12px', fontSize: '12px', cursor: 'pointer' };
-const danger: React.CSSProperties = { background: 'none', border: '1px solid #D06450', color: '#D06450', borderRadius: '6px', padding: '7px 12px', fontSize: '12px', cursor: 'pointer' };
+const card: React.CSSProperties = { backgroundColor: 'var(--raised)', borderRadius: '6px', padding: '18px', border: '1px solid var(--border)', marginBottom: '16px' };
+const h3: React.CSSProperties = { color: 'var(--text)', marginBottom: '10px', fontWeight: 600, fontSize: '15px' };
+const muted: React.CSSProperties = { color: 'var(--muted)', fontSize: '12px' };
+const input: React.CSSProperties = { backgroundColor: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '6px', color: 'var(--text)', padding: '8px 10px', width: '100%' };
+const primary: React.CSSProperties = { backgroundColor: 'var(--accent)', color: 'white', border: 'none', borderRadius: '6px', padding: '8px 14px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' };
+const ghost: React.CSSProperties = { background: 'none', border: '1px solid var(--border)', color: 'var(--text)', borderRadius: '6px', padding: '7px 12px', fontSize: '12px', cursor: 'pointer' };
+const danger: React.CSSProperties = { background: 'none', border: '1px solid var(--danger)', color: 'var(--danger)', borderRadius: '6px', padding: '7px 12px', fontSize: '12px', cursor: 'pointer' };
 
 const STATE_COLORS: Record<PluginState, string> = {
-  running: '#4CAF7A',
-  disabled: '#948C7C',
-  restart_enable: '#D9A441',
-  restart_disable: '#D9A441',
-  error: '#D06450',
-  invalid: '#D06450',
-  unknown: '#14707A'
+  running: 'var(--ok)',
+  disabled: 'var(--muted)',
+  restart_enable: 'var(--warn)',
+  restart_disable: 'var(--warn)',
+  error: 'var(--danger)',
+  invalid: 'var(--danger)',
+  unknown: 'var(--link)'
 };
 
 export default function PluginsTab({ guildId }: { guildId: string }) {
@@ -165,7 +171,7 @@ export default function PluginsTab({ guildId }: { guildId: string }) {
     const values: Record<string, SettingValue> = {};
     for (const field of plugin.settings.fields) {
       const raw = form[field.key];
-      values[field.key] = field.type === 'boolean' ? raw === true : field.type === 'number' ? Number(raw) : String(raw ?? '');
+      values[field.key] = field.type === 'boolean' ? raw === true : field.type === 'number' ? (raw === '' || raw === undefined ? Number.NaN : Number(raw)) : String(raw ?? '');
     }
     await send(
       plugin.name,
@@ -206,7 +212,7 @@ export default function PluginsTab({ guildId }: { guildId: string }) {
     }
   };
 
-  if (loadError) return <div style={card}><p style={{ color: '#D06450' }}>{t('plg.loadFailed')}</p></div>;
+  if (loadError) return <div style={card}><p style={{ color: 'var(--danger)' }}>{t('plg.loadFailed')}</p></div>;
   if (!data) return <div style={card}><p style={muted}>{t('plg.loading')}</p></div>;
 
   const needsRestart = data.plugins.some((p) => p.state === 'restart_enable' || p.state === 'restart_disable');
@@ -220,22 +226,22 @@ export default function PluginsTab({ guildId }: { guildId: string }) {
         </div>
         <p style={{ ...muted, marginBottom: '10px' }}>{t('plg.intro')}</p>
         {!data.canManage && (
-          <p style={{ ...muted, color: '#D9A441' }}>
+          <p style={{ ...muted, color: 'var(--warn)' }}>
             {data.ownerConfigured ? t('plg.ownerOnly') : t('plg.ownerMissing')}
           </p>
         )}
-        {data.canManage && <p style={{ ...muted, color: '#D9A441' }}>{t('plg.warning')}</p>}
+        {data.canManage && <p style={{ ...muted, color: 'var(--warn)' }}>{t('plg.warning')}</p>}
         {!data.botStatusKnown && <p style={{ ...muted, marginTop: '8px' }}>{t('plg.statusUnknown')}</p>}
       </div>
 
       {notice && (
-        <div style={{ ...card, borderColor: notice.kind === 'ok' ? '#4CAF7A' : '#D06450', color: notice.kind === 'ok' ? '#4CAF7A' : '#D06450', fontSize: '13px' }}>
+        <div style={{ ...card, borderColor: notice.kind === 'ok' ? 'var(--ok)' : 'var(--danger)', color: notice.kind === 'ok' ? 'var(--ok)' : 'var(--danger)', fontSize: '13px' }}>
           {notice.text}
         </div>
       )}
 
       {needsRestart && (
-        <div style={{ ...card, borderColor: '#D9A441', color: '#D9A441', fontSize: '13px' }}>{t('plg.restartNeeded')}</div>
+        <div style={{ ...card, borderColor: 'var(--warn)', color: 'var(--warn)', fontSize: '13px' }}>{t('plg.restartNeeded')}</div>
       )}
 
       {data.canManage && (
@@ -269,31 +275,31 @@ export default function PluginsTab({ guildId }: { guildId: string }) {
         const color = STATE_COLORS[plugin.state];
         const working = busy === plugin.name;
         return (
-          <div key={plugin.folder} style={{ ...card, borderColor: plugin.state.startsWith('restart') ? '#D9A441' : '#3A332A' }}>
+          <div key={plugin.folder} style={{ ...card, borderColor: plugin.state.startsWith('restart') ? 'var(--warn)' : 'var(--border)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
               <div style={{ flex: '1 1 260px', minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                  <span style={{ color: 'white', fontWeight: 600, fontSize: '15px' }}>{plugin.name}</span>
+                  <span style={{ color: 'var(--text)', fontWeight: 600, fontSize: '15px' }}>{plugin.name}</span>
                   {plugin.valid && <span style={{ ...muted, fontFamily: 'monospace' }}>{t('plg.version', { version: plugin.version })}</span>}
                   <span style={{ border: `1px solid ${color}`, color, borderRadius: '999px', padding: '1px 9px', fontSize: '11px' }}>
                     {t(`plg.state.${plugin.state}`)}
                   </span>
                 </div>
                 {plugin.valid && plugin.author && <div style={muted}>{t('plg.by', { author: plugin.author })}{plugin.license ? ` · ${plugin.license}` : ''}</div>}
-                {plugin.description && <p style={{ color: '#EDE6D8', fontSize: '13px', margin: '8px 0' }}>{plugin.description}</p>}
-                {!plugin.valid && <p style={{ color: '#D06450', fontSize: '12px', margin: '8px 0' }}>{plugin.error}</p>}
+                {plugin.description && <p style={{ color: 'var(--text)', fontSize: '13px', margin: '8px 0' }}>{plugin.description}</p>}
+                {!plugin.valid && <p style={{ color: 'var(--danger)', fontSize: '12px', margin: '8px 0' }}>{plugin.error}</p>}
                 {plugin.state === 'error' && plugin.runtimeError && (
-                  <p style={{ color: '#D06450', fontSize: '12px', margin: '8px 0' }}>{plugin.runtimeError}</p>
+                  <p style={{ color: 'var(--danger)', fontSize: '12px', margin: '8px 0' }}>{plugin.runtimeError}</p>
                 )}
                 {plugin.commands.length > 0 && (
                   <div style={{ ...muted, marginTop: '6px' }}>
-                    {t('plg.commands')}: {plugin.commands.map((c) => <code key={c} style={{ marginRight: '6px', color: '#EDE6D8' }}>/{c}</code>)}
+                    {t('plg.commands')}: {plugin.commands.map((c) => <code key={c} style={{ marginRight: '6px', color: 'var(--text)' }}>/{c}</code>)}
                     {plugin.events > 0 && <span> · {t('plg.events', { n: plugin.events })}</span>}
                   </div>
                 )}
                 <div style={{ ...muted, marginTop: '6px', display: 'flex', gap: '12px' }}>
-                  {plugin.homepage && <a href={plugin.homepage} target="_blank" rel="noopener noreferrer" style={{ color: '#14707A' }}>{t('plg.homepage')}</a>}
-                  {plugin.github && <a href={plugin.github} target="_blank" rel="noopener noreferrer" style={{ color: '#14707A' }}>{t('plg.source')}</a>}
+                  {plugin.homepage && <a href={plugin.homepage} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--link)' }}>{t('plg.homepage')}</a>}
+                  {plugin.github && <a href={plugin.github} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--link)' }}>{t('plg.source')}</a>}
                 </div>
               </div>
 
@@ -327,17 +333,17 @@ export default function PluginsTab({ guildId }: { guildId: string }) {
             )}
 
             {data.canManage && openSettings === plugin.name && (
-              <div style={{ marginTop: '14px', paddingTop: '14px', borderTop: '1px solid #3A332A', display: 'grid', gap: '14px' }}>
+              <div style={{ marginTop: '14px', paddingTop: '14px', borderTop: '1px solid var(--border)', display: 'grid', gap: '14px' }}>
                 <p style={muted}>{t('plg.settingsHint')}</p>
                 {plugin.settings.fields.map((field) => (
                   <div key={field.key}>
                     {field.type === 'boolean' ? (
-                      <label style={{ color: '#EDE6D8', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <label style={{ color: 'var(--text)', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <input type="checkbox" checked={form[field.key] === true} onChange={(e) => setForm({ ...form, [field.key]: e.target.checked })} />
                         {localize(field.label, language)}
                       </label>
                     ) : (
-                      <label style={{ color: '#EDE6D8', fontSize: '13px', display: 'block' }}>
+                      <label style={{ color: 'var(--text)', fontSize: '13px', display: 'block' }}>
                         <span style={{ display: 'block', marginBottom: '5px' }}>{localize(field.label, language)}</span>
                         {field.type === 'select' ? (
                           <select style={input} value={String(form[field.key] ?? '')} onChange={(e) => setForm({ ...form, [field.key]: e.target.value })}>

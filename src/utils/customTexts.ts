@@ -1,11 +1,18 @@
 /*!
- * Vorqul DS BOT - Custom Texts
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Vorqul DS BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { getGuildRecord, invalidateGuildCache } from './guildCache.js';
+import { BOT_TEXTS, textLimit, type BotTextKey } from '../shared/botTexts.js';
 
 function readTexts(guildId: string): Record<string, string> {
   const record = getGuildRecord(guildId);
@@ -29,6 +36,12 @@ export function getCustomTexts(guildId: string): Record<string, string> {
 
 export function invalidateCustomTexts(): void {
   invalidateGuildCache();
+}
+
+export function botText(guildId: string | null | undefined, key: BotTextKey, vars: Record<string, string | number> = {}): string {
+  const template = (guildId ? getCustomText(guildId, key) : undefined) ?? BOT_TEXTS[key];
+  const values = Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, String(v)]));
+  return applyVariables(template, values).slice(0, textLimit(key));
 }
 
 export const COMMON_TEXT_KEYS: { key: string; group: string; hint: string }[] = [

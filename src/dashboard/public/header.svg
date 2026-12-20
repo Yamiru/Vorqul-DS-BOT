@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2100 280" width="2100" height="280">
+  <!-- Header image 2100x280. Safe area (always visible): x 700-1400. Everything important sits inside it; the rest is decoration. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1a1d5c"/>
+      <stop offset="0.5" stop-color="#3b45c4"/>
+      <stop offset="1" stop-color="#1a1d5c"/>
+    </linearGradient>
+    <linearGradient id="icon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5865F2"/>
+      <stop offset="1" stop-color="#3b45c4"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#8d96ff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#5865F2" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="1"/>
+      <stop offset="0.28" stop-color="#fff" stop-opacity="0.9"/>
+      <stop offset="0.38" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="0.62" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="0.72" stop-color="#fff" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="1"/>
+    </linearGradient>
+    <mask id="edges"><rect width="2100" height="280" fill="url(#fade)"/></mask>
+    <path id="v" d="M0 0 L40 70 L80 0" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"/>
+  </defs>
+
+  <rect width="2100" height="280" fill="url(#bg)"/>
+  <ellipse cx="1050" cy="140" rx="620" ry="170" fill="url(#glow)"/>
+
+  <!-- Decoration: the favicon's V repeated, only outside the safe area (fades toward the centre). -->
+  <g mask="url(#edges)" opacity="0.5">
+    <use href="#v" transform="translate(60 120) scale(1.4)" stroke-width="6" opacity="0.18"/>
+    <use href="#v" transform="translate(210 40) scale(2.4)" stroke-width="5" opacity="0.14"/>
+    <use href="#v" transform="translate(430 130) scale(1)" stroke-width="7" opacity="0.22"/>
+    <use href="#v" transform="translate(560 30) scale(1.6)" stroke-width="6" opacity="0.12"/>
+    <use href="#v" transform="translate(1960 120) scale(-1.4 1.4)" stroke-width="6" opacity="0.18"/>
+    <use href="#v" transform="translate(1890 40) scale(-2.4 2.4)" stroke-width="5" opacity="0.14"/>
+    <use href="#v" transform="translate(1670 130) scale(-1 1)" stroke-width="7" opacity="0.22"/>
+    <use href="#v" transform="translate(1540 30) scale(-1.6 1.6)" stroke-width="6" opacity="0.12"/>
+    <g fill="#fff" opacity="0.25">
+      <circle cx="150" cy="235" r="4"/><circle cx="340" cy="60" r="3"/><circle cx="640" cy="225" r="5"/>
+      <circle cx="1950" cy="235" r="4"/><circle cx="1760" cy="60" r="3"/><circle cx="1460" cy="225" r="5"/>
+    </g>
+  </g>
+
+  <!-- Safe area: logo + name + tagline -->
+  <g transform="translate(748 80) scale(1.875)">
+    <rect width="64" height="64" rx="14" fill="url(#icon)" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1"/>
+    <path d="M16 18 L32 46 L48 18" fill="none" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g font-family="'Segoe UI', Inter, Helvetica, Arial, sans-serif" fill="#ffffff">
+    <text x="898" y="137" font-size="62" font-weight="800" letter-spacing="1">Vorqul DS BOT</text>
+    <text x="900" y="176" font-size="22" font-weight="500" fill="#d6d9ff" letter-spacing="0.5">Moderation · Economy · Games · Dashboard</text>
+  </g>
+</svg>

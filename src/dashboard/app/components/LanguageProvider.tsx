@@ -1,15 +1,21 @@
 'use client';
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import LanguageSelect from './LanguageSelect';
 import {
   DEFAULT_LANGUAGE,
-  LANGUAGES,
   detectLanguage,
   isLanguageCode,
   translate,
@@ -81,20 +87,5 @@ export function useT() {
 
 export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
   const { language, setLanguage } = useLanguage();
-
-  return (
-    <select
-      value={language}
-      onChange={(e) => setLanguage(e.target.value as LanguageCode)}
-      aria-label="Language"
-      className="bg-[var(--kachi)] border border-[var(--susu)] rounded-lg text-sm text-[var(--gofun)] px-2 py-1.5"
-      style={{ width: compact ? 'auto' : undefined }}
-    >
-      {LANGUAGES.map((l) => (
-        <option key={l.code} value={l.code}>
-          {l.flag} {compact ? l.code.toUpperCase() : l.label}
-        </option>
-      ))}
-    </select>
-  );
+  return <LanguageSelect value={language} onChange={setLanguage} compact={compact} />;
 }

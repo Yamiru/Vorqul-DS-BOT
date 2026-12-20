@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -14,6 +20,7 @@ import {
   MessageFlags
 } from 'discord.js';
 import { GuildSettings } from '../../../utils/models.js';
+import { withLock } from '../../../utils/moderation.js';
 
 export default {
   data: new SlashCommandBuilder()
@@ -32,8 +39,8 @@ export default {
       sub.setName('channel')
         .setDescription('Set the channel for a log type')
         .addStringOption(opt =>
-          opt.setName('typ')
-            .setDescription('Typ logov')
+          opt.setName('type')
+            .setDescription('Log type')
             .setRequired(true)
             .addChoices(
               { name: 'Messages (edit/delete)', value: 'messages' },
@@ -45,7 +52,7 @@ export default {
             )
         )
         .addChannelOption(opt =>
-          opt.setName('kanal')
+          opt.setName('channel')
             .setDescription('Channel for logs')
             .setRequired(true)
             .addChannelTypes(ChannelType.GuildText)
@@ -56,7 +63,7 @@ export default {
         .setDescription('Toggle a specific log type')
         .addStringOption(opt =>
           opt.setName('event')
-            .setDescription('Typ eventu')
+            .setDescription('Event type')
             .setRequired(true)
             .addChoices(
               { name: 'Message edit', value: 'messageEdit' },
@@ -88,15 +95,24 @@ export default {
       sub.setName('ignore')
         .setDescription('Ignore a channel in the logs')
         .addChannelOption(opt =>
-          opt.setName('kanal')
+          opt.setName('channel')
             .setDescription('Channel to ignore')
             .setRequired(true)
         )
     ),
 
+  category: 'admin',
+  guildOnly: true,
   permissions: [PermissionFlagsBits.ManageGuild],
 
-  async execute(interaction: ChatInputCommandInteraction) {
+  // The whole logs object is read, changed and written back: serialize so two admins cannot overwrite each other.
+  execute(interaction: ChatInputCommandInteraction) {
+    return withLock(`logs-config:${interaction.guildId}`, () => run(interaction));
+  }
+};
+
+async function run(interaction: ChatInputCommandInteraction) {
+  {
     const subcommand = interaction.options.getSubcommand();
 
     const settings = await GuildSettings.findOne({ guildId: interaction.guildId }) || {};
@@ -164,8 +180,8 @@ export default {
     }
 
     else if (subcommand === 'channel') {
-      const type = interaction.options.getString('typ', true);
-      const channel = interaction.options.getChannel('kanal', true);
+      const type = interaction.options.getString('type', true);
+      const channel = interaction.options.getChannel('channel', true);
 
       if (!logs.channels) logs.channels = {};
 
@@ -200,7 +216,8 @@ export default {
       const event = interaction.options.getString('event', true);
 
       if (!logs.events) logs.events = {};
-      logs.events[event] = !logs.events[event];
+      // A key that was never saved counts as enabled (isEventEnabled), so the first toggle must switch it off.
+      logs.events[event] = logs.events[event] === false;
 
       await GuildSettings.updateOne(
         { guildId: interaction.guildId },
@@ -221,10 +238,10 @@ export default {
 
     else if (subcommand === 'status') {
       const embed = new EmbedBuilder()
-        .setTitle('📋 Nastavenia Logov')
+        .setTitle('📋 Log settings')
         .setColor(logs.enabled ? 0x00FF00 : 0xFF0000)
         .addFields(
-          { name: 'Stav', value: logs.enabled ? '✅ Enabled' : '❌ Disabled', inline: true }
+          { name: 'Status', value: logs.enabled ? '✅ Enabled' : '❌ Disabled', inline: true }
         );
 
       const channels = logs.channels || {};
@@ -252,7 +269,7 @@ export default {
     }
 
     else if (subcommand === 'ignore') {
-      const channel = interaction.options.getChannel('kanal', true);
+      const channel = interaction.options.getChannel('channel', true);
 
       if (!logs.blacklistChannels) logs.blacklistChannels = [];
 
@@ -284,4 +301,4 @@ export default {
       }
     }
   }
-};
+}

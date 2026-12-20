@@ -1,27 +1,19 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { NextRequest, NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
 import { requireGuildManager } from '@/lib/guildAuth';
-
-const DATA_DIR = process.env.DATA_PATH || './data';
-const JSON_DIR = path.join(DATA_DIR, 'json');
-
-function loadTable(name: string): any[] {
-  const file = path.join(JSON_DIR, `${name}.json`);
-  try {
-    if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf-8'));
-  } catch (error) {
-      console.debug('route: suppressed error', error);
-    }
-  return [];
-}
+import { loadRows } from '@/lib/tables';
 
 function ymd(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -34,11 +26,10 @@ export async function GET(request: NextRequest, props: { params: Promise<{ guild
   const gid = params.guildId;
 
   try {
-    const daily = loadTable('analytics_daily').filter(r => r.guild_id === gid);
-    const hourly = loadTable('analytics_hourly').filter(r => r.guild_id === gid);
-    const channels = loadTable('analytics_channels').filter(r => r.guild_id === gid);
-    const users = loadTable('analytics_users').filter(r => r.guild_id === gid);
-    const commands = loadTable('analytics_commands').filter(r => r.guild_id === gid);
+    const [daily, hourly, channels, users, commands, rolesSnap, modlogs, warnings, tickets] = await Promise.all(
+      ['analytics_daily', 'analytics_hourly', 'analytics_channels', 'analytics_users', 'analytics_commands',
+        'analytics_roles', 'mod_logs', 'warnings', 'tickets'].map(table => loadRows(table, gid))
+    );
 
     const byDate = new Map(daily.map(r => [r.date, r]));
     const days: { date: string; messages: number; joins: number; leaves: number; commands: number; voice: number }[] = [];
@@ -86,15 +77,12 @@ export async function GET(request: NextRequest, props: { params: Promise<{ guild
     const gTotal = totals.joins + totals.leaves;
     const growthHealth = Math.max(0, Math.min(100, Math.round(50 + 50 * (totals.net / Math.max(gTotal, 1)))));
 
-    const rolesSnap = loadTable('analytics_roles').filter(r => r.guild_id === gid);
     const memberTotal = rolesSnap.length ? Math.max(...rolesSnap.map(r => r.member_total || 0)) : 0;
     const roles = [...rolesSnap]
       .sort((a, b) => (b.count || 0) - (a.count || 0))
       .slice(0, 12)
       .map(r => ({ name: r.name || r.role_id, count: r.count || 0, color: r.color && r.color !== '#000000' ? r.color : '#14707A' }));
 
-    const modlogs = loadTable('mod_logs').filter(r => r.guild_id === gid);
-    const warnings = loadTable('warnings').filter(r => r.guild_id === gid);
     const punitive = new Set(['ban', 'softban', 'kick', 'timeout', 'mute', 'tempban']);
     const actionCounts: Record<string, number> = {};
     const reasonCounts: Record<string, number> = {};
@@ -120,7 +108,6 @@ export async function GET(request: NextRequest, props: { params: Promise<{ guild
       byDay: modByDay
     };
 
-    const tickets = loadTable('tickets').filter(r => r.guild_id === gid);
     const closed = tickets.filter(t => t.status === 'closed');
     const resolutions = closed
       .filter(t => t.closed_at && t.created_at)
@@ -153,6 +140,26 @@ export async function GET(request: NextRequest, props: { params: Promise<{ guild
       msgTrendPct
     };
 
+    const staffMap = new Map<string, { actions: number; tickets: number }>();
+    for (const m of modlogs) {
+      const id = String(m.moderator_id || '');
+      if (!id) continue;
+      const e = staffMap.get(id) || { actions: 0, tickets: 0 };
+      e.actions++;
+      staffMap.set(id, e);
+    }
+    for (const t of tickets) {
+      const id = String(t.first_responder || '');
+      if (!id) continue;
+      const e = staffMap.get(id) || { actions: 0, tickets: 0 };
+      e.tickets++;
+      staffMap.set(id, e);
+    }
+    const staffActivity = [...staffMap.entries()]
+      .map(([moderatorId, s]) => ({ moderatorId, actions: s.actions, tickets: s.tickets }))
+      .sort((a, b) => (b.actions + b.tickets) - (a.actions + a.tickets))
+      .slice(0, 10);
+
     return NextResponse.json({
       days,
       heat,
@@ -166,6 +173,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ guild
       moderation,
       tickets: ticketStats,
       predictions,
+      staffActivity,
       hasData: daily.length > 0 || hourly.length > 0
     });
   } catch {

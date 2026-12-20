@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { Client, Events, Message, TextChannel, EmbedBuilder } from 'discord.js';
 import { GuildSettings } from '../../utils/models.js';
 import { featureAllowed } from '../modules/channelGuard.js';
@@ -56,7 +62,7 @@ export async function postSticky(channel: TextChannel, cfg: StickyConfig): Promi
       embed.setColor(Number.isNaN(parsed) ? 0x5865f2 : parsed);
       sent = await channel.send({ embeds: [embed] });
     } else {
-      sent = await channel.send({ content: cfg.content });
+      sent = await channel.send({ content: cfg.content, allowedMentions: { parse: [] } });
     }
     lastStickyId.set(channel.id, sent.id);
   } finally {

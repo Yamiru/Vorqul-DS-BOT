@@ -1,10 +1,17 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
+import { withLock } from '../../../utils/moderation.js';
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -22,6 +29,14 @@ import { GuildSettings, Ticket } from '../../../utils/models.js';
 import config from '../../../config/config.json' with { type: 'json' };
 import type { Command } from '../../types.js';
 import { suppress } from '../../../utils/suppress.js';
+import { buildTicketTranscript, dmTicketTranscript, postTicketTranscript, supportRoleIds } from '../../modules/ticketTranscript.js';
+
+function isTicketStaff(interaction: ChatInputCommandInteraction, settings: any): boolean {
+  const roles: string[] = supportRoleIds(settings);
+  const memberRoles = (interaction.member as any)?.roles?.cache;
+  return !!interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels)
+    || roles.some((id) => memberRoles?.has?.(id));
+}
 
 const command: Command = {
   data: new SlashCommandBuilder()
@@ -54,7 +69,7 @@ const command: Command = {
         .setName('setup')
         .setDescription('Setup ticket panel (Admin)')
         .addChannelOption(opt =>
-          opt.setName('channel').setDescription('Channel for ticket panel').setRequired(true)
+          opt.setName('channel').setDescription('Channel for ticket panel').addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement).setRequired(true)
         )
     )
     .addSubcommand(sub =>
@@ -81,6 +96,10 @@ const command: Command = {
           return;
         }
 
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
+        // One create at a time per user: two quick clicks must not open two tickets.
+        const created = await withLock(`ticket-create:${guildId}:${interaction.user.id}`, async () => {
         const existingTicket = await Ticket.findOne({
           guildId,
           odId: interaction.user.id,
@@ -88,14 +107,11 @@ const command: Command = {
         });
 
         if (existingTicket) {
-          await interaction.reply({
-            embeds: [EmbedHelper.error('Exists', `You already have an open ticket: <#${existingTicket.channelId || existingTicket.channel_id}>`)],
-            flags: MessageFlags.Ephemeral
+          await interaction.editReply({
+            embeds: [EmbedHelper.error('Exists', `You already have an open ticket: <#${existingTicket.channelId || existingTicket.channel_id}>`)]
           });
-          return;
+          return false;
         }
-
-        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
         const ticketChannel = await guild.channels.create({
           name: `ticket-${interaction.user.username}`,
@@ -112,12 +128,12 @@ const command: Command = {
             },
             {
               id: interaction.client.user!.id,
-              allow: ['ViewChannel', 'SendMessages', 'ManageChannels', 'ManageMessages']
+              allow: ['ViewChannel', 'SendMessages', 'ReadMessageHistory', 'EmbedLinks', 'AttachFiles', 'ManageChannels', 'ManageMessages']
             },
 
             ...((settings.tickets.supportRoles || []).map((roleId: string) => ({
               id: roleId,
-              allow: ['ViewChannel', 'SendMessages', 'ReadMessageHistory', 'ManageMessages'] as any
+              allow: ['ViewChannel', 'SendMessages', 'ReadMessageHistory', 'AttachFiles', 'EmbedLinks', 'ManageMessages'] as any
             })))
           ]
         });
@@ -140,7 +156,7 @@ const command: Command = {
           )
           .setColor(config.bot.embedColor as `#${string}`)
           .addFields(
-            { name: 'Vytvoril', value: `${interaction.user}`, inline: true },
+            { name: 'Opened by', value: `${interaction.user}`, inline: true },
             { name: 'Created', value: `<t:${Math.floor(Date.now() / 1000)}:R>`, inline: true }
           )
           .setTimestamp();
@@ -167,6 +183,9 @@ const command: Command = {
         await interaction.editReply({
           embeds: [EmbedHelper.success('Ticket Created', `Your ticket has been created: ${ticketChannel}`)]
         });
+        return true;
+        });
+        void created;
         break;
       }
 
@@ -176,6 +195,23 @@ const command: Command = {
         if (!channel.name.startsWith('ticket-')) {
           await interaction.reply({
             embeds: [EmbedHelper.error('Error', 'This is not a ticket channel.')],
+            flags: MessageFlags.Ephemeral
+          });
+          return;
+        }
+
+        const record = await Ticket.findOne({ guildId: interaction.guildId!, channelId: channel.id });
+        // The name alone proves nothing: only a channel the bot tracked as a ticket may be closed (and deleted).
+        if (!record) {
+          await interaction.reply({
+            embeds: [EmbedHelper.error('Error', 'This is not a ticket channel.')],
+            flags: MessageFlags.Ephemeral
+          });
+          return;
+        }
+        if (interaction.user.id !== record.odId && !isTicketStaff(interaction, settings)) {
+          await interaction.reply({
+            embeds: [EmbedHelper.error('Error', 'Only the ticket owner or support staff can close this ticket.')],
             flags: MessageFlags.Ephemeral
           });
           return;
@@ -215,6 +251,22 @@ const command: Command = {
           return;
         }
 
+        if (!(await Ticket.findOne({ guildId, channelId: channel.id }))) {
+          await interaction.reply({
+            embeds: [EmbedHelper.error('Error', 'This is not a ticket channel.')],
+            flags: MessageFlags.Ephemeral
+          });
+          return;
+        }
+
+        if (!isTicketStaff(interaction, settings)) {
+          await interaction.reply({
+            embeds: [EmbedHelper.error('Error', 'Only support staff can add people to a ticket.')],
+            flags: MessageFlags.Ephemeral
+          });
+          return;
+        }
+
         await channel.permissionOverwrites.edit(user.id, {
           ViewChannel: true,
           SendMessages: true,
@@ -234,6 +286,22 @@ const command: Command = {
         if (!channel.name.startsWith('ticket-')) {
           await interaction.reply({
             embeds: [EmbedHelper.error('Error', 'This is not a ticket channel.')],
+            flags: MessageFlags.Ephemeral
+          });
+          return;
+        }
+
+        if (!(await Ticket.findOne({ guildId, channelId: channel.id }))) {
+          await interaction.reply({
+            embeds: [EmbedHelper.error('Error', 'This is not a ticket channel.')],
+            flags: MessageFlags.Ephemeral
+          });
+          return;
+        }
+
+        if (!isTicketStaff(interaction, settings)) {
+          await interaction.reply({
+            embeds: [EmbedHelper.error('Error', 'Only support staff can remove people from a ticket.')],
             flags: MessageFlags.Ephemeral
           });
           return;
@@ -298,30 +366,28 @@ const command: Command = {
           return;
         }
 
-        await interaction.deferReply();
-
-        const messages = await channel.messages.fetch({ limit: 100 });
-        const sortedMessages = [...messages.values()].reverse();
-
-        let transcript = `# Ticket Transcript: ${channel.name}\n`;
-        transcript += `Generated: ${new Date().toISOString()}\n\n`;
-        transcript += `---\n\n`;
-
-        for (const msg of sortedMessages) {
-          const time = msg.createdAt.toISOString();
-          transcript += `[${time}] ${msg.author.tag}:\n`;
-          transcript += `${msg.content || '[No text content]'}\n`;
-          if (msg.attachments.size > 0) {
-            transcript += `Attachments: ${msg.attachments.map(a => a.url).join(', ')}\n`;
-          }
-          transcript += `\n`;
+        const owner = await Ticket.findOne({ guildId: interaction.guildId!, channelId: channel.id });
+        if (!owner) {
+          await interaction.reply({
+            embeds: [EmbedHelper.error('Error', 'This is not a ticket channel.')],
+            flags: MessageFlags.Ephemeral
+          });
+          return;
+        }
+        if (interaction.user.id !== owner.odId && !isTicketStaff(interaction, settings)) {
+          await interaction.reply({
+            embeds: [EmbedHelper.error('Error', 'Only the ticket owner or support staff can create a transcript.')],
+            flags: MessageFlags.Ephemeral
+          });
+          return;
         }
 
-        const buffer = Buffer.from(transcript, 'utf-8');
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
+        const transcript = await buildTicketTranscript(channel, interaction.user.tag, false);
         await interaction.editReply({
-          content: '📝 Ticket transcript:',
-          files: [{ attachment: buffer, name: `transcript-${channel.name}.txt` }]
+          content: `📝 Ticket transcript (${transcript.count} messages):`,
+          files: [{ attachment: Buffer.from(transcript.text, 'utf-8'), name: transcript.name }]
         });
         break;
       }
@@ -335,6 +401,7 @@ async function closeTicket(interaction: ChatInputCommandInteraction, channel: Te
   });
 
   const record = await Ticket.findOne({ guildId: interaction.guildId!, channelId: channel.id });
+  const wasOpen = !!record && record.status !== 'closed';
   if (record) {
     record.status = 'closed';
     record.closedBy = interaction.user.id;
@@ -342,27 +409,12 @@ async function closeTicket(interaction: ChatInputCommandInteraction, channel: Te
     await record.save().catch(() => {});
   }
 
+  if (wasOpen) await dmTicketTranscript(interaction.guild!, channel, settings, record.odId, interaction.user.tag);
+
   if (settings?.tickets?.transcriptChannel) {
-    const transcriptChannel = interaction.guild!.channels.cache.get(settings.tickets.transcriptChannel) as TextChannel;
-
-    if (transcriptChannel) {
-      const messages = await channel.messages.fetch({ limit: 100 });
-      const sortedMessages = [...messages.values()].reverse();
-
-      let transcript = `# Ticket Transcript: ${channel.name}\n`;
-      transcript += `Closed by: ${interaction.user.tag}\n`;
-      transcript += `Generated: ${new Date().toISOString()}\n\n---\n\n`;
-
-      for (const msg of sortedMessages) {
-        transcript += `[${msg.createdAt.toISOString()}] ${msg.author.tag}: ${msg.content || '[No text]'}\n`;
-      }
-
-      const buffer = Buffer.from(transcript, 'utf-8');
-
-      await transcriptChannel.send({
-        content: `📝 Transcript for **${channel.name}** (closed by ${interaction.user})`,
-        files: [{ attachment: buffer, name: `transcript-${channel.name}.txt` }]
-      });
+    const saved = await postTicketTranscript(interaction.guild!, channel, settings, interaction.user.tag, interaction.user.id);
+    if (!saved.ok) {
+      await interaction.followUp({ content: `⚠️ Transcript not saved: ${saved.reason}`, flags: MessageFlags.Ephemeral }).catch(suppress('ticket'));
     }
   }
 

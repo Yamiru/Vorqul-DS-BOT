@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -16,6 +22,8 @@ import { UserData, ReputationLog, GuildSettings } from '../../../utils/models.js
 import config from '../../../config/config.json' with { type: 'json' };
 import type { Command } from '../../types.js';
 import { logger } from '../../../utils/logger.js';
+import { addSafeRole } from '../../../utils/helpers.js';
+import { withLock } from '../../../utils/moderation.js';
 
 const REP_COOLDOWN = 12 * 60 * 60 * 1000;
 
@@ -31,7 +39,7 @@ const command: Command = {
           opt.setName('user').setDescription('User to give rep').setRequired(true)
         )
         .addStringOption(opt =>
-          opt.setName('reason').setDescription('Reason for rep').setRequired(false)
+          opt.setName('reason').setDescription('Reason for rep').setMaxLength(200).setRequired(false)
         )
     )
     .addSubcommand(sub =>
@@ -42,7 +50,7 @@ const command: Command = {
           opt.setName('user').setDescription('User to remove rep from').setRequired(true)
         )
         .addStringOption(opt =>
-          opt.setName('reason').setDescription('Reason').setRequired(false)
+          opt.setName('reason').setDescription('Reason').setMaxLength(200).setRequired(false)
         )
     )
     .addSubcommand(sub =>
@@ -102,55 +110,54 @@ const command: Command = {
           return;
         }
 
-        const repLogs = await ReputationLog.find({
-          guildId,
-          fromId: odId,
-          toId: targetUser.id
-        });
-        const sortedLogs = repLogs.sort((a: any, b: any) =>
-          new Date(b.createdAt || b.created_at).getTime() - new Date(a.createdAt || a.created_at).getTime()
-        );
-        const lastRep = sortedLogs[0] || null;
+        // One lock per giver and target: two quick commands must not both pass the cooldown check.
+        const hoursLeft = await withLock(`rep:${guildId}:${odId}:${targetUser.id}`, async () => {
+          const repLogs = await ReputationLog.find({
+            guildId,
+            fromId: odId,
+            toId: targetUser.id
+          });
+          const sortedLogs = repLogs.sort((a: any, b: any) =>
+            new Date(b.createdAt || b.created_at).getTime() - new Date(a.createdAt || a.created_at).getTime()
+          );
+          const lastRep = sortedLogs[0] || null;
 
-        if (lastRep) {
-          const repTime = new Date(lastRep.createdAt || lastRep.created_at).getTime();
-          const timeSince = Date.now() - repTime;
-          if (timeSince < cooldownMs) {
-            const hoursLeft = Math.ceil((cooldownMs - timeSince) / 3600000);
-            await interaction.reply({
-              embeds: [
-                EmbedHelper.warning(
-                  'Cooldown',
-                  `You can give/remove rep to this user again in **${hoursLeft} hours**.`
-                )
-              ],
-              flags: MessageFlags.Ephemeral
-            });
-            return;
+          if (lastRep) {
+            const timeSince = Date.now() - new Date(lastRep.createdAt || lastRep.created_at).getTime();
+            if (timeSince < cooldownMs) return Math.ceil((cooldownMs - timeSince) / 3600000);
           }
-        }
 
-        const change = isPositive ? 1 : -1;
-        await UserData.findOneAndUpdate(
-          { odId: targetUser.id, guildId },
-          { $inc: { reputation: change } },
-          { upsert: true }
-        );
+          const change = isPositive ? 1 : -1;
+          await UserData.findOneAndUpdate(
+            { odId: targetUser.id, guildId },
+            { $inc: { reputation: change } },
+            { upsert: true }
+          );
 
-        await ReputationLog.create({
-          guildId,
-          fromId: odId,
-          toId: targetUser.id,
-          type: isPositive ? 'positive' : 'negative',
-          reason
+          await ReputationLog.create({
+            guildId,
+            fromId: odId,
+            toId: targetUser.id,
+            type: isPositive ? 'positive' : 'negative',
+            reason
+          });
+          return 0;
         });
+
+        if (hoursLeft > 0) {
+          await interaction.reply({
+            embeds: [EmbedHelper.warning('Cooldown', `You can give/remove rep to this user again in **${hoursLeft} hours**.`)],
+            flags: MessageFlags.Ephemeral
+          });
+          return;
+        }
 
         const userData = await UserData.findOne({ odId: targetUser.id, guildId });
 
         if (isPositive && repCfg.rewardRole && (repCfg.rewardThreshold || 0) > 0 && (userData?.reputation || 0) >= repCfg.rewardThreshold) {
           try {
             const member = await interaction.guild!.members.fetch(targetUser.id);
-            if (!member.roles.cache.has(repCfg.rewardRole)) await member.roles.add(repCfg.rewardRole);
+            if (!member.roles.cache.has(repCfg.rewardRole)) await addSafeRole(member, repCfg.rewardRole);
           } catch (error) {
               logger.debug('rep: suppressed error', error);
             }

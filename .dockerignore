@@ -1,0 +1,14 @@
+node_modules
+dist
+src/dashboard/.next
+src/dashboard/.next_bak
+data
+logs
+.env
+.env.*
+!.env.example
+.git
+coverage
+.tmp-plugin-tests-*
+plugins/*/data
+plugins/*/node_modules

@@ -1,10 +1,17 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
+
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
@@ -371,6 +378,7 @@ export function installPluginZip(buffer: Buffer, options: { replace?: boolean } 
 
   const tmp = path.join(root, `.installing-${crypto.randomBytes(6).toString('hex')}`);
   fs.mkdirSync(tmp);
+  let dataMoved = false;
   try {
     for (const file of payload) {
       const dest = path.join(tmp, file.rel);
@@ -392,7 +400,7 @@ export function installPluginZip(buffer: Buffer, options: { replace?: boolean } 
 
     if (exists) {
       const oldData = path.join(target, 'data');
-      if (fs.existsSync(oldData)) fs.renameSync(oldData, path.join(tmp, 'data'));
+      if (fs.existsSync(oldData)) { fs.renameSync(oldData, path.join(tmp, 'data')); dataMoved = true; }
       const old = path.join(root, `.old-${crypto.randomBytes(6).toString('hex')}`);
       fs.renameSync(target, old);
       try {
@@ -406,6 +414,10 @@ export function installPluginZip(buffer: Buffer, options: { replace?: boolean } 
       fs.renameSync(tmp, target);
     }
   } catch (error) {
+    // The old settings were moved into tmp: put them back before tmp is deleted, or a failed update would erase them.
+    if (dataMoved && fs.existsSync(path.join(tmp, 'data')) && fs.existsSync(target) && !fs.existsSync(path.join(target, 'data'))) {
+      try { fs.renameSync(path.join(tmp, 'data'), path.join(target, 'data')); } catch { /* shortcut: data stays in tmp copy only if the folder is locked, restore by hand */ }
+    }
     fs.rmSync(tmp, { recursive: true, force: true });
     throw error;
   }

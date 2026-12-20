@@ -1,22 +1,33 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
+import { randomBytes } from 'crypto';
 import { SlashCommandBuilder, ChatInputCommandInteraction, EmbedBuilder, MessageFlags } from 'discord.js';
 import { getDatabase } from '../../../utils/database.js';
 import { GuildSettings } from '../../../utils/models.js';
+import { addSafeRole } from '../../../utils/helpers.js';
 
 export default {
   data: new SlashCommandBuilder()
     .setName('verify')
     .setDescription('Verify yourself on the server')
     .addStringOption(opt =>
-      opt.setName('kod')
+      opt.setName('code')
         .setDescription('Verification code (if required)')
     ),
+
+  category: 'utility',
+  guildOnly: true,
 
   async execute(interaction: ChatInputCommandInteraction) {
     const db = getDatabase();
@@ -49,10 +60,10 @@ export default {
     const verifyType = verifyConfig.type || 'button';
 
     if (verifyType === 'code') {
-      const inputCode = interaction.options.getString('kod');
+      const inputCode = interaction.options.getString('code');
 
       if (!existing?.code) {
-        const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+        const code = randomBytes(4).toString('hex').slice(0, 6).toUpperCase();
 
         await db.upsert('verifications', {
           guild_id: interaction.guildId,
@@ -66,9 +77,9 @@ export default {
             embeds: [
               new EmbedBuilder()
                 .setTitle('🔐 Verification code')
-                .setDescription(`Your verification code for **${interaction.guild?.name}** je:\n\n\`\`\`${code}\`\`\``)
+                .setDescription(`Your verification code for **${interaction.guild?.name}** is:\n\n\`\`\`${code}\`\`\``)
                 .setColor(0x3498DB)
-                .setFooter({ text: 'Use /verify kod:<code> on the server' })
+                .setFooter({ text: 'Use /verify code:<code> on the server' })
             ]
           });
 
@@ -86,7 +97,7 @@ export default {
 
       if (!inputCode) {
         return interaction.reply({
-          content: '❌ Enter the verification code using `/verify kod:<code>`',
+          content: '❌ Enter the verification code using `/verify code:<code>`',
           flags: MessageFlags.Ephemeral
         });
       }
@@ -101,7 +112,7 @@ export default {
 
     try {
       if (verifiedRole) {
-        await member.roles.add(verifiedRole);
+        await addSafeRole(member, typeof verifiedRole === 'string' ? verifiedRole : (verifiedRole as { id: string }).id);
       }
 
       if (unverifiedRole) {
@@ -117,7 +128,7 @@ export default {
 
       const embed = new EmbedBuilder()
         .setTitle('✅ Verification successful!')
-        .setDescription(`Vitaj na serveri **${interaction.guild?.name}**!`)
+        .setDescription(`Welcome to **${interaction.guild?.name}**!`)
         .setColor(0x00FF00)
         .setTimestamp();
 

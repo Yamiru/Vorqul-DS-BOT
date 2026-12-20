@@ -1,15 +1,22 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
   EmbedBuilder,
-  GuildMember
+  GuildMember,
+  PermissionFlagsBits
 } from 'discord.js';
 import config from '../../../../config/config.json' with { type: 'json' };
 import { UserData } from '../../../../utils/models.js';
@@ -27,6 +34,7 @@ const command: Command = {
     ),
 
   category: 'utility',
+  guildOnly: true,
 
   execute: async (interaction: ChatInputCommandInteraction) => {
     const targetUser = interaction.options.getUser('user') || interaction.user;
@@ -46,7 +54,7 @@ const command: Command = {
 
     if (member) {
       embed.addFields(
-        { name: '📥 Joined', value: `<t:${Math.floor(member.joinedTimestamp! / 1000)}:R>`, inline: true },
+        { name: '📥 Joined', value: member.joinedTimestamp ? `<t:${Math.floor(member.joinedTimestamp / 1000)}:R>` : 'unknown', inline: true },
         { name: '🎨 Color', value: member.displayHexColor, inline: true }
       );
 
@@ -67,9 +75,12 @@ const command: Command = {
             { name: '📊 Level', value: `${userData.level}`, inline: true },
             { name: '✨ XP', value: `${userData.totalXp}`, inline: true },
             { name: '💬 Messages', value: `${userData.messages}`, inline: true },
-            { name: '💰 Balance', value: `${userData.balance}`, inline: true },
-            { name: '⚠️ Warnings', value: `${userData.warnings.length}`, inline: true }
+            { name: '💰 Balance', value: `${userData.balance}`, inline: true }
           );
+          // Warnings are moderation data: only the user themself or a moderator sees the count.
+          if (targetUser.id === interaction.user.id || interaction.memberPermissions?.has(PermissionFlagsBits.ModerateMembers)) {
+            embed.addFields({ name: '⚠️ Warnings', value: `${userData.warnings?.length ?? 0}`, inline: true });
+          }
         }
       }
     }

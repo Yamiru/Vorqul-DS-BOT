@@ -1,11 +1,18 @@
 'use client';
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
+
 import { useEffect, useState } from 'react';
 import { useLanguage, useT } from '../../../components/LanguageProvider';
 import {
@@ -36,13 +43,13 @@ export interface GuildPluginInfo {
   guildSettings: { fields: PluginSettingField[]; values: GuildValues };
 }
 
-const card: React.CSSProperties = { backgroundColor: '#1B1815', borderRadius: '10px', padding: '14px', border: '1px solid #3A332A', borderLeft: '3px solid #14707A', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.2)' };
-const muted: React.CSSProperties = { color: '#948C7C', fontSize: '12px' };
-const input: React.CSSProperties = { backgroundColor: '#14120F', border: '1px solid #3A332A', borderRadius: '6px', color: 'white', padding: '8px 10px', width: '100%' };
-const primary: React.CSSProperties = { backgroundColor: '#14707A', color: 'white', border: 'none', borderRadius: '6px', padding: '8px 14px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' };
-const ghost: React.CSSProperties = { background: 'none', border: '1px solid #3A332A', color: '#EDE6D8', borderRadius: '6px', padding: '6px 12px', fontSize: '12px', cursor: 'pointer' };
-const danger: React.CSSProperties = { background: 'none', border: '1px solid #D06450', color: '#D06450', borderRadius: '6px', padding: '6px 10px', fontSize: '12px', cursor: 'pointer' };
-const errorText: React.CSSProperties = { color: '#D06450', fontSize: '12px', marginTop: '4px' };
+const card: React.CSSProperties = { backgroundColor: 'var(--surface)', borderRadius: '10px', padding: '14px', border: '1px solid var(--border)' };
+const muted: React.CSSProperties = { color: 'var(--muted)', fontSize: '12px' };
+const input: React.CSSProperties = { backgroundColor: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '6px', color: 'var(--text)', padding: '8px 10px', width: '100%' };
+const primary: React.CSSProperties = { backgroundColor: 'var(--accent)', color: 'white', border: 'none', borderRadius: '6px', padding: '8px 14px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' };
+const ghost: React.CSSProperties = { background: 'none', border: '1px solid var(--border)', color: 'var(--text)', borderRadius: '6px', padding: '6px 12px', fontSize: '12px', cursor: 'pointer' };
+const danger: React.CSSProperties = { background: 'none', border: '1px solid var(--danger)', color: 'var(--danger)', borderRadius: '6px', padding: '6px 10px', fontSize: '12px', cursor: 'pointer' };
+const errorText: React.CSSProperties = { color: 'var(--danger)', fontSize: '12px', marginTop: '4px' };
 
 const TEXT_TYPES = new Set([0, 5]);
 const VOICE_TYPES = new Set([2, 13]);
@@ -114,7 +121,7 @@ function Control({ field, value, onChange, error, channels, globals }: ControlPr
   if (field.type === 'boolean') {
     return (
       <div>
-        <label style={{ color: '#EDE6D8', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <label style={{ color: 'var(--text)', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '8px' }}>
           <input type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} /> {label}
         </label>
         {description}
@@ -142,7 +149,7 @@ function Control({ field, value, onChange, error, channels, globals }: ControlPr
         <option value="">{field.required ? t('plg.guild.chooseChannel') : t('plg.guild.noChannel')}</option>
         {current && !known && <option value={current}>{current}</option>}
         {usable.map((c) => (
-          <option key={c.id} value={c.id}>{VOICE_TYPES.has(c.type) ? '🔊 ' : '# '}{c.name}</option>
+          <option key={c.id} value={c.id}>{VOICE_TYPES.has(c.type) ? '' : '# '}{c.name}</option>
         ))}
       </select>
     );
@@ -163,7 +170,7 @@ function Control({ field, value, onChange, error, channels, globals }: ControlPr
   }
 
   return (
-    <label style={{ color: '#EDE6D8', fontSize: '13px', display: 'block' }}>
+    <label style={{ color: 'var(--text)', fontSize: '13px', display: 'block' }}>
       <span style={{ display: 'block', marginBottom: '5px' }}>{label}</span>
       {control}
       {description}
@@ -249,12 +256,12 @@ export default function GuildPluginSettings({ guildId, plugin, onSaved }: { guil
   const channelList = channels ?? [];
 
   return (
-    <div style={{ marginTop: '14px', paddingTop: '14px', borderTop: '1px solid #3A332A', display: 'grid', gap: '14px' }}>
+    <div style={{ marginTop: '14px', paddingTop: '14px', borderTop: '1px solid var(--border)', display: 'grid', gap: '14px' }}>
       <div>
-        <div style={{ color: 'white', fontWeight: 600, fontSize: '14px' }}>{t('plg.guild.title')}</div>
+        <div style={{ color: 'var(--text)', fontWeight: 600, fontSize: '14px' }}>{t('plg.guild.title')}</div>
         <p style={muted}>{t('plg.guild.hint')}</p>
-        {plugin.state !== 'running' && <p style={{ ...muted, color: '#D9A441' }}>{t('plg.guild.notRunning')}</p>}
-        {channels !== null && channels.length === 0 && <p style={{ ...muted, color: '#D06450' }}>{t('plg.guild.noChannels')}</p>}
+        {plugin.state !== 'running' && <p style={{ ...muted, color: 'var(--warn)' }}>{t('plg.guild.notRunning')}</p>}
+        {channels !== null && channels.length === 0 && <p style={{ ...muted, color: 'var(--danger)' }}>{t('plg.guild.noChannels')}</p>}
       </div>
 
       {fields.map((field) => {
@@ -270,7 +277,7 @@ export default function GuildPluginSettings({ guildId, plugin, onSaved }: { guil
         return (
           <div key={field.key} style={{ display: 'grid', gap: '10px' }}>
             <div>
-              <div style={{ color: '#EDE6D8', fontSize: '13px', fontWeight: 600 }}>{localize(field.label, language)}</div>
+              <div style={{ color: 'var(--text)', fontSize: '13px', fontWeight: 600 }}>{localize(field.label, language)}</div>
               {field.description && <div style={muted}>{localize(field.description, language)}</div>}
             </div>
             {listError && <div style={errorText}>{t(`plg.fieldErr.${listError}`)}</div>}
@@ -281,7 +288,7 @@ export default function GuildPluginSettings({ guildId, plugin, onSaved }: { guil
               return (
                 <div key={String(item.id ?? `new-${index}`)} style={card}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '10px' }}>
-                    <span style={{ color: 'white', fontWeight: 600, fontSize: '14px' }}>{title}</span>
+                    <span style={{ color: 'var(--text)', fontWeight: 600, fontSize: '14px' }}>{title}</span>
                     <button style={danger} onClick={() => removeItem(field.key, index)}>{t('plg.guild.removeItem')}</button>
                   </div>
                   {itemError && <div style={errorText}>{t(`plg.fieldErr.${itemError}`)}</div>}
@@ -311,7 +318,7 @@ export default function GuildPluginSettings({ guildId, plugin, onSaved }: { guil
         );
       })}
 
-      {message && <div style={{ color: message.kind === 'ok' ? '#4CAF7A' : '#D06450', fontSize: '13px' }}>{message.text}</div>}
+      {message && <div style={{ color: message.kind === 'ok' ? 'var(--ok)' : 'var(--danger)', fontSize: '13px' }}>{message.text}</div>}
       <div>
         <button style={{ ...primary, opacity: saving ? 0.6 : 1 }} disabled={saving} onClick={save}>
           {saving ? t('plg.saving') : t('plg.guild.save')}

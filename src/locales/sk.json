@@ -1,5 +1,8 @@
 {
   "common": {
+    "user": "Používateľ",
+    "guildOnly": "Tento príkaz funguje iba na serveri.",
+    "ownerOnly": "Tento príkaz môže použiť iba vlastník bota.",
     "yes": "Áno",
     "no": "Nie",
     "enabled": "Povolené",
@@ -165,12 +168,6 @@
     "noReminders": "Nemáš žiadne aktívne pripomienky.",
     "deleted": "Pripomienka zmazaná."
   },
-  "polls": {
-    "created": "Hlasovanie vytvorené!",
-    "ended": "Hlasovanie ukončené.",
-    "results": "Výsledky hlasovania",
-    "votes": "hlasov"
-  },
   "suggestions": {
     "submitted": "Tvoj návrh bol odoslaný!",
     "approved": "✅ Návrh schválený",
@@ -180,32 +177,24 @@
   "starboard": {
     "starred": "⭐ Správa označená hviezdou!"
   },
-  "inviteTracker": {
-    "invite": "{user} sa pripojil pomocou pozvánky od {inviter}.",
-    "invites": "{user} má teraz {count} pozvánok.",
-    "unknown": "Nemožno sledovať zdroj pozvánky."
-  },
-  "music": {
-    "nowPlaying": "Práve hrá",
-    "queued": "Pridané do fronty",
-    "queue": "Fronta",
-    "skipped": "Preskočené.",
-    "stopped": "Prehrávanie zastavené.",
-    "paused": "Prehrávanie pozastavené.",
-    "resumed": "Prehrávanie obnovené.",
-    "volume": "Hlasitosť nastavená na {volume}%.",
-    "noResults": "Žiadne výsledky.",
-    "notInVoice": "Musíš byť v hlasovom kanáli.",
-    "alreadyPlaying": "Už hrám v inom kanáli."
-  },
   "events": {
-    "created": "Udalosť vytvorená!",
     "reminder": "📅 Udalosť **{name}** začína o {time}!",
     "rsvp": {
       "going": "Ideš na **{event}**!",
       "maybe": "Označil si možno pre **{event}**.",
       "notGoing": "Nejdeš na **{event}**."
-    }
+    },
+    "startsField": "Začiatok",
+    "button": {
+      "going": "Idem",
+      "maybe": "Možno",
+      "no": "Nejdem"
+    },
+    "none": "Žiadne udalosti nie sú naplánované.",
+    "notFound": "Udalosť s týmto číslom neexistuje.",
+    "cancelled": "Udalosť **{event}** bola zrušená.",
+    "badTime": "Tomuto času nerozumiem. Použi 90m, 3h, 2d alebo 2026-12-24 18:00 (UTC).",
+    "closed": "Prihlasovanie na túto udalosť je uzavreté."
   },
   "dashboard": {
     "title": "Vorqul DS BOT Dashboard",
@@ -237,6 +226,40 @@
     "howToEnter": "Zapoj sa tlačidlom nižšie."
   },
   "ui": {
+    "design": {
+      "import": "Importovať predvolené texty",
+      "replace": "Nahradiť tvoje texty predvolenými?",
+      "more": "Viac: text nad správou, obrázky, päta",
+      "mode": "Štýl správy",
+      "default": "Predvolený",
+      "text": "Obyčajný text",
+      "embed": "Embed",
+      "content": "Text nad správou",
+      "role": "Vložiť rolu",
+      "channel": "Vložiť kanál",
+      "userId": "ID používateľa",
+      "addUser": "Označiť používateľa",
+      "levelVars": "Premenné: {vars}",
+      "boosts": "Bonus XP pre roly",
+      "multiplier": "Násobok",
+      "addBoost": "Pridať bonus",
+      "remove": "Odstrániť",
+      "rankCard": "Zobraziť /rank ako obrázkovú kartu",
+      "subtitle": "Podnadpis",
+      "background": "URL obrázka na pozadí",
+      "backgroundColor": "Farba pozadia",
+      "textColor": "Farba textu",
+      "accentColor": "Farba zvýraznenia"
+    },
+    "polls": {
+      "channel": "Kanál",
+      "question": "Otázka",
+      "answers": "Odpovede, jedna na riadok (2 až 10)",
+      "hours": "Trvanie v hodinách",
+      "multiple": "Povoliť viac odpovedí",
+      "sent": "Anketa odoslaná.",
+      "failed": "Anketu sa nepodarilo odoslať."
+    },
     "nav": {
       "back": "Späť na servery",
       "overview": "Prehľad",
@@ -446,7 +469,10 @@
       "loadFailed": "Servery sa nenačítali",
       "signOut": "Odhlásiť sa",
       "relogin": "Prihlásiť sa znova",
-      "apiUnreachable": "Dashboard sa nevedel spojiť s vlastným API."
+      "apiUnreachable": "Dashboard sa nevedel spojiť s vlastným API.",
+      "updateHow": "Aktualizuješ tak, že v priečinku bota spustíš tento príkaz. Bot sa pri štarte sám zostaví.",
+      "updateDocker": "S Dockerom:",
+      "changelog": "Pozri, čo sa zmenilo"
     },
     "lp": {
       "signIn": "Prihlásiť sa",
@@ -455,9 +481,25 @@
       "getStarted": "Začať",
       "addToServer": "Pridať na server",
       "loading": "Načítava sa...",
+      "title": "Moderácia, levely a tickety pre tvoj Discord server",
+      "lead": "Vorqul DS bot je Discord bot, ktorý si hostuješ sám, s webovým dashboardom. Každý modul je na začiatku vypnutý, takže zapneš len to, čo používaš. Ak chceš, aby ti ho hostoval niekto iný, toto nie je správny bot.",
+      "factCommands": "slash príkazov",
+      "factModules": "modulov",
+      "factLanguages": "jazykov",
+      "install": "Inštalácia",
+      "features": "Funkcie",
+      "texts": {
+        "t": "Preddefinované texty",
+        "d": "Bot má hotové správy a panely. Každý z nich si môžeš upraviť v dashboarde."
+      },
+      "termTitle": "bot.log",
+      "modTitle": "Čo v ňom je",
+      "modMore": "Všetko ostatné",
+      "foot": "Vytvoril {author}. Beží na Node.js a dáta ukladá do MySQL alebo obyčajných JSON súborov. Zdrojový kód si môžeš prečítať, nahlásiť chybu alebo poslať opravu na GitHube.",
+      "footSource": "Zdrojový kód na GitHube",
       "eyebrow": "85+ príkazov · 30+ modulov",
       "version": "Verzia {version}",
-      "subtitle": "Výkonný modulárny bot na správu Discord komunity: pokročilá moderácia, levelovanie, ekonomika, tickety, giveaways, logovanie, sociálne kanály a plnohodnotný web dashboard. Vytvoril {author}.",
+      "subtitle": "Modulárny botna správu Discord komunity: pokročilá moderácia, levelovanie, ekonomika, tickety, giveaways, logovanie, sociálne kanály a plnohodnotný web dashboard. Vytvoril {author}.",
       "stat": {
         "commands": "Príkazy",
         "modules": "Moduly",
@@ -487,7 +529,7 @@
         },
         "economy": {
           "t": "Ekonomika",
-          "d": "Mena, denné odmeny, obchod, inventár, práce a hazardné hry."
+          "d": "Mena, denné odmeny, obchod, inventár a práce."
         },
         "ticket": {
           "t": "Tickety",
@@ -512,6 +554,10 @@
         "globe": {
           "t": "Dashboard",
           "d": "Webový dashboard pre viac serverov, kde nastavíš každý modul bez Discord príkazov."
+        },
+        "orders": {
+          "t": "Objednávky",
+          "d": "Tlačidlo otvorí krátky formulár a súkromný kanál. Tím objednávku prevezme, nastaví stav a uzavrie; zákazník ju ohodnotí hviezdami."
         }
       }
     },
@@ -529,70 +575,70 @@
         "durationHint": "Platí len pri akcii timeout."
       },
       "spam": {
-        "label": "💬 Spam a rýchlosť písania",
+        "label": "Spam a rýchlosť písania",
         "desc": "Koľko správ smie človek poslať za daný čas.",
         "maxMessages": "Max. správ",
         "interval": "Za čas (ms)",
         "intervalHint": "5000 = 5 sekúnd"
       },
       "links": {
-        "label": "🔗 Odkazy na weby",
+        "label": "Odkazy na weby",
         "desc": "Blokuje odkazy mimo povolených domén."
       },
       "invites": {
-        "label": "📨 Pozvánky na iné servery",
+        "label": "Pozvánky na iné servery",
         "desc": "Blokuje discord.gg a podobné odkazy."
       },
       "caps": {
-        "label": "🔠 CAPS LOCK",
+        "label": "CAPS LOCK",
         "desc": "Správy písané prevažne veľkými písmenami.",
         "percentage": "Podiel veľkých (%)",
         "minLength": "Od dĺžky správy"
       },
       "mentions": {
-        "label": "📢 Hromadné zmienky",
+        "label": "Hromadné zmienky",
         "desc": "Počet označení v jednej správe.",
         "maxMentions": "Max. zmienok"
       },
       "repeat": {
-        "label": "🔁 Opakovanie",
+        "label": "Opakovanie",
         "desc": "Tá istá správa alebo znak dokola.",
         "maxRepeats": "Max. opakovaní"
       },
       "emojis": {
-        "label": "😀 Priveľa emoji",
+        "label": "Priveľa emoji",
         "desc": "Unicode aj serverové emoji dokopy.",
         "maxEmojis": "Max. emoji"
       },
       "spoilers": {
-        "label": "⬛ Priveľa spoilerov",
+        "label": "Priveľa spoilerov",
         "desc": "Skryté bloky v jednej správe.",
         "maxSpoilers": "Max. spoilerov"
       },
       "zalgo": {
-        "label": "🌀 Zalgo text",
+        "label": "Zalgo text",
         "desc": "Nečitateľné znaky s nánosom diakritiky."
       },
       "phishing": {
-        "label": "🎣 Phishing",
+        "label": "Phishing",
         "desc": "Domény, ktoré sa vydávajú za Discord, Steam a podobne."
       },
       "fakeNitro": {
-        "label": "🎁 Falošné Nitro",
+        "label": "Falošné Nitro",
         "desc": "Ponuky nitra zadarmo s odkazom."
       },
       "cryptoScam": {
-        "label": "🪙 Krypto podvody",
+        "label": "Krypto podvody",
         "desc": "Airdropy a sľuby zaručeného zisku."
       },
       "massMention": {
-        "label": "👥 Presné hromadné označovanie",
+        "label": "Presné hromadné označovanie",
         "desc": "Počíta unikátnych ľudí a role, nie len znaky.",
         "maxMentions": "Max. cieľov",
         "countEveryone": "Rátať @everyone"
       },
       "ghostPing": {
-        "label": "👻 Ghost ping",
+        "label": "Ghost ping",
         "desc": "Označenie a hneď zmazanie správy.",
         "maxAgeSeconds": "Do (s) od odoslania"
       },
@@ -723,7 +769,7 @@
       },
       "economy": {
         "label": "Ekonomika",
-        "description": "Mince, banka, obchod, práca, lúpeže, kasíno."
+        "description": "Mince, banka, obchod, práca, lúpeže."
       },
       "games": {
         "label": "Hry",
@@ -804,6 +850,18 @@
       "prefixCommands": {
         "label": "Prefixové príkazy",
         "description": "Spúšťanie príkazov cez textový prefix."
+      },
+      "orders": {
+        "label": "Objednávky",
+        "description": "Zákazky a objednávky: súkromné kanály, prevzatie, stavy, prepisy, hodnotenia."
+      },
+      "modmail": {
+        "label": "Modmail",
+        "description": "Členovia píšu botovi v DM a tím odpovedá zo súkromného kanála."
+      },
+      "channelStats": {
+        "label": "Štatistiky kanálov",
+        "description": "Hlasové kanály s aktuálnymi číslami: členovia, online, zabanovaní a ďalšie."
       }
     },
     "scopeGroup": {
@@ -899,6 +957,7 @@
           "tickets": "Tikety",
           "appeals": "Odvolania",
           "applications": "Prihlášky",
+          "polls": "Ankety",
           "giveaways": "Súťaže",
           "reactionroles": "Reakčné roly",
           "tempchannels": "Dočasné kanály",
@@ -921,35 +980,40 @@
           "apikeys": "Prístup k API",
           "audit": "Záznam auditu",
           "help": "Príkazy",
-          "plugins": "Pluginy"
+          "plugins": "Pluginy",
+          "extras": "Nástroje komunity",
+          "channelstats": "Štatistiky kanálov",
+          "security": "Bezpečnosť",
+          "servertools": "Nástroje servera",
+          "tracking": "Sledovanie"
         },
-        "saveFailed": "❌ Uloženie zlyhalo: {error}",
-        "saved": "✅ Nastavenia uložené!",
-        "saveError": "❌ Chyba pri ukladaní - skontrolujte pripojenie a skúste to znova.",
-        "imageUploaded": "✅ Obrázok nahraný!",
-        "uploadError": "❌ Chyba pri nahrávaní",
+        "saveFailed": "Uloženie zlyhalo: {error}",
+        "saved": "Nastavenia uložené!",
+        "saveError": "Chyba pri ukladaní - skontrolujte pripojenie a skúste to znova.",
+        "imageUploaded": "Obrázok nahraný!",
+        "uploadError": "Chyba pri nahrávaní",
         "backupCreating": "Vytváram zálohu...",
-        "backupCreated": "✅ Záloha vytvorená: {filename}",
-        "error": "❌ Chyba",
-        "panelSent": "✅ {type} odoslané!",
+        "backupCreated": "Záloha vytvorená: {filename}",
+        "error": "Chyba",
+        "panelSent": "{type} odoslané!",
         "sendError": "Chyba pri odosielaní",
         "sentMessage": "Odoslaná správa",
         "untitledMessage": "Správa bez názvu",
         "selectChannel": "Vyberte kanál!",
         "embedName": "Embed",
         "nothingToSaveMessage": "Nie je čo uložiť - najprv napíšte správu.",
-        "draftSaved": "💾 Uložené!",
+        "draftSaved": "Uložené!",
         "messageNoChannel": "Táto správa nemá kanál - načítajte ju, vyberte kanál a potom odošlite.",
         "sentPanel": "Odoslaný panel",
         "untitledPanel": "Panel bez názvu",
         "addButton": "Pridajte aspoň jedno tlačidlo!",
-        "reactionRolesSent": "✅ Reakčné roly odoslané!",
+        "reactionRolesSent": "Reakčné roly odoslané!",
         "noPanelEditing": "Neupravuje sa žiadny panel - najprv načítajte odoslaný panel.",
-        "panelUpdated": "✅ Panel aktualizovaný!",
+        "panelUpdated": "Panel aktualizovaný!",
         "nothingToSavePanel": "Nie je čo uložiť - najprv nastavte panel.",
         "panelNoChannel": "Tento panel nemá kanál - načítajte ho, vyberte kanál a potom odošlite.",
-        "plainText": "💬 Obyčajný text",
-        "embedBtn": "📋 Embed",
+        "plainText": "Obyčajný text",
+        "embedBtn": "Embed",
         "embedTitle": "Názov",
         "embedColor": "Farba",
         "embedDescription": "Popis ({vars})",
@@ -957,15 +1021,15 @@
         "embedThumbnailUrl": "URL miniatúry ({avatar} pre avatar člena)",
         "embedFooter": "Pätička",
         "addTimestamp": "Pridať časovú pečiatku",
-        "savedToLibrary": "💾 Uložené do vašej knižnice správ!",
-        "loadSaved": "📥 Načítať z uloženej správy…",
+        "savedToLibrary": "Uložené do vašej knižnice správ!",
+        "loadSaved": "Načítať z uloženej správy…",
         "untitled": "Bez názvu",
-        "saveAsMessage": "💾 Uložiť ako správu",
+        "saveAsMessage": "Uložiť ako správu",
         "stickyIncomplete": "Najprv vyberte kanál a napíšte správu.",
-        "back": "← Späť",
+        "back": "Späť",
         "server": "Server",
-        "lockDashboard": "🔒 Zamknúť dashboard",
-        "refresh": "🔄 Obnoviť",
+        "lockDashboard": "Zamknúť dashboard",
+        "refresh": "Obnoviť",
         "save": "Uložiť"
       },
       "common": {
@@ -983,7 +1047,7 @@
       },
       "apikeys": {
         "createFailed": "Vytvorenie kľúča zlyhalo ({status})",
-        "networkError": "❌ Chyba siete - skontrolujte pripojenie a skúste to znova.",
+        "networkError": "Chyba siete - skontrolujte pripojenie a skúste to znova.",
         "revokeConfirm": "Zrušiť tento API kľúč? Všetko, čo ho používa, okamžite prestane fungovať.",
         "revokeFailed": "Zrušenie kľúča zlyhalo ({status})",
         "title": "Prístup k API",
@@ -1058,32 +1122,38 @@
         "select": "-- Vybrať --"
       },
       "appeals": {
-        "title": "🛡️ Odvolania",
+        "title": "Odvolania",
         "intro": "Kanál, kam prídu odvolania z príkazu {command} aj z verejnej stránky odvolaní. Sem píšu používatelia, ktorých si zabanoval alebo umlčal.",
         "channel": "Kanál odvolaní",
         "instructions": "Inštrukcie k odvolaniu (zobrazia sa používateľovi)",
         "instructionsPlaceholder": "Napíš, prečo si myslíš, že trest bol nespravodlivý. Buď konkrétny a slušný.",
-        "enablePublic": "Povoliť verejnú stránku odvolaní"
+        "enablePublic": "Povoliť verejnú stránku odvolaní",
+        "panelChannel": "Kanál pre panel"
       },
       "applications": {
-        "title": "📝 Prihlášky",
+        "title": "Prihlášky",
         "channel": "Kanál prihlášok",
         "reviewChannel": "Kanál na posúdenie (pre tím)",
         "approvedRole": "Rola po schválení",
         "questions": "Otázky (jedna na riadok)",
-        "questionsPlaceholder": "Koľko máš rokov?\nPrečo sa chceš pridať?\nMáš skúsenosti?"
+        "questionsPlaceholder": "Koľko máš rokov?\nPrečo sa chceš pridať?\nMáš skúsenosti?",
+        "panelTitle": "Nadpis panela",
+        "panelText": "Text panela",
+        "buttonLabel": "Text tlačidla",
+        "modalTitle": "Nadpis okna formulára",
+        "successText": "Správa po odoslaní ({id} = číslo žiadosti)"
       },
       "autoresponse": {
-        "title": "💬 Automatické odpovede",
+        "title": "Automatické odpovede",
         "intro": "Automatické odpovede na kľúčové slová.",
         "trigger": "Spúšťač",
         "answer": "Odpoveď",
         "add": "+ Pridať"
       },
       "backup": {
-        "title": "💾 Záloha servera",
+        "title": "Záloha servera",
         "intro": "Vytvor úplnú zálohu nastavení servera.",
-        "create": "💾 Vytvoriť zálohu",
+        "create": "Vytvoriť zálohu",
         "savedTitle": "Uložené zálohy",
         "pathHint": "Súbory záloh sú na serveri uložené v:",
         "empty": "Zatiaľ žiadne zálohy.",
@@ -1104,23 +1174,38 @@
         "restoreDoneBotSuffix": ", nastavenia bota obnovené",
         "restoreErrorsSuffix": ", {n} chýb",
         "restoreError": "Zálohu sa nepodarilo obnoviť.",
-        "refresh": "🔄 Obnoviť zoznam"
+        "refresh": "Obnoviť zoznam",
+        "dataIntro": "Záloha vyššie ukladá štruktúru servera a nastavenia. Levely, ekonomika, varovania a tickety sú uložené zvlášť. Pri MySQL ich zálohuj cez mysqldump.",
+        "dataDownload": "Stiahnuť dáta bota pre tento server (JSON)",
+        "dbTitle": "Kontrola databázy",
+        "dbIntro": "Skontroluje databázu bota ({backend}): pokazené súbory, zlé čísla, duplicitné riadky a chýbajúce stĺpce. Môže ju spustiť len vlastník bota. Pred opravou sa zmenené riadky uložia do data/auto-backups/pre-repair-*.",
+        "dbCheck": "Skontrolovať databázu",
+        "dbRepair": "Opraviť, čo sa dá",
+        "dbBusy": "Pracujem...",
+        "dbClean": "Žiadne problémy ({tables} tabuliek, {rows} riadkov).",
+        "dbFound": "{n} druhov problémov v {tables} tabuľkách.",
+        "dbFixable": "dá sa opraviť",
+        "dbManual": "treba ručný zásah",
+        "dbRepaired": "Opravených {fixed} druhov problémov, zostáva {left}. Kópia zmenených riadkov: {path}",
+        "dbError": "Kontrola databázy zlyhala.",
+        "dbNotOwner": "Databázu môže skontrolovať len vlastník bota.",
+        "dbRepairConfirm": "Opraviť databázu teraz? Zmenené riadky sa najprv uložia."
       },
       "birthday": {
-        "title": "🎂 Systém narodenín",
+        "title": "Systém narodenín",
         "enable": "Zapnúť denné oznamy narodenín (o 08:00 času servera)",
         "channel": "Kanál pre oznamy",
         "role": "Narodeninová rola (voliteľná, na jeden deň)",
         "message": "Správa ({user}, {username}, {age}, {server})",
         "messagePlaceholder": "🎉 Všetko najlepšie, {user}! 🎂",
         "messageType": "Typ správy",
-        "plainText": "💬 Obyčajný text",
-        "embed": "📋 Embed",
+        "plainText": "Obyčajný text",
+        "embed": "Embed",
         "embedColor": "Farba embedu",
         "help": "Členovia si nastavia narodeniny príkazom {set}, zobrazia ich cez {view} a nadchádzajúce uvidia cez {list}."
       },
       "confessions": {
-        "title": "🤫 Priznania",
+        "title": "Priznania",
         "enable": "Zapnúť anonymné priznania ({command})",
         "channel": "Kanál priznaní",
         "logChannel": "Log kanál pre tím (voliteľný - uchováva kópiu s odhalenými autormi pre moderáciu)",
@@ -1129,7 +1214,7 @@
         "help": "Priznania posiela bot s rastúcim číslom, takže autor zostáva v kanáli skrytý. Ak nastavíš log kanál pre tím, moderátori stále uvidia, kto čo napísal - užitočné proti zneužitiu. Číslovanie a záznamy o autoroch bot ukladá súkromne."
       },
       "counting": {
-        "title": "🔢 Počítanie",
+        "title": "Počítanie",
         "enable": "Zapnúť hru na počítanie",
         "channel": "Kanál na počítanie",
         "allowSameUser": "Povoliť tomu istému používateľovi počítať dvakrát za sebou",
@@ -1141,15 +1226,15 @@
       },
       "crypto": {
         "title": "₿ Krypto a NFT",
-        "trackedTitle": "💰 Sledované meny",
+        "trackedTitle": "Sledované meny",
         "coins": "Meny (BTC, ETH...)",
         "currency": "Mena",
-        "nftTitle": "🖼️ NFT kolekcie",
+        "nftTitle": "NFT kolekcie",
         "nftEnable": "Zapnúť sledovanie NFT",
         "collections": "Kolekcie (OpenSea slug)"
       },
       "economy": {
-        "title": "💰 Ekonomika",
+        "title": "Ekonomika",
         "currencyName": "Názov meny",
         "emoji": "Emoji",
         "startingBalance": "Počiatočný zostatok",
@@ -1159,26 +1244,21 @@
         "workMin": "Práca min.",
         "workMax": "Práca max.",
         "workCooldown": "Odpočinok práce (s)",
-        "gamblingTitle": "🎰 Hazard",
+        "gamblingTitle": "Hry so stávkami",
         "game": {
           "coinflip": "Hod mincou",
-          "slots": "Automaty",
-          "roulette": "Ruleta",
-          "blackjack": "Blackjack",
-          "dice": "Kocky",
-          "crash": "Crash",
           "rps": "Kameň, papier, nožnice"
         },
         "minBet": "Minimálna stávka",
         "maxBet": "Maximálna stávka",
-        "bankTitle": "🏦 Banka",
+        "bankTitle": "Banka",
         "enableBank": "Zapnúť banku",
         "dailyInterest": "Denný úrok %"
       },
       "embed": {
-        "title": "📨 Tvorca embedov",
-        "modeEmbed": "📋 Embed",
-        "modePlain": "💬 Obyčajný text",
+        "title": "Tvorca embedov",
+        "modeEmbed": "Embed",
+        "modePlain": "Obyčajný text",
         "channel": "Kanál",
         "color": "Farba",
         "senderName": "Meno odosielateľa (voliteľné)",
@@ -1205,41 +1285,52 @@
         "sending": "Odosielam…",
         "sendMessage": "Odoslať správu",
         "sendEmbed": "Odoslať embed",
-        "saveDraft": "💾 Uložiť koncept",
-        "savedTitle": "💾 Uložené a odoslané správy",
+        "saveDraft": "Uložiť koncept",
+        "savedTitle": "Uložené a odoslané správy",
         "savedIntro": "Každá odoslaná správa sa uchováva tu. Môžeš ju upraviť (načíta sa späť do tvorcu), duplikovať do novej správy, odoslať znova alebo zmazať.",
         "savedEmpty": "Zatiaľ nemáš žiadne uložené správy - odošli alebo ulož správu vyššie.",
         "untitled": "Bez názvu",
-        "statusSent": "📤 Odoslané",
-        "statusDraft": "📝 Koncept",
-        "edit": "✏️ Upraviť",
-        "duplicate": "📋 Duplikovať",
-        "resend": "📤 Odoslať znova"
+        "statusSent": "Odoslané",
+        "statusDraft": "Koncept",
+        "edit": "Upraviť",
+        "duplicate": "Duplikovať",
+        "resend": "Odoslať znova"
       },
       "feeds": {
-        "title": "📰 RSS kanály",
-        "intro": "Automatické zverejňovanie RSS kanálov.",
+        "title": "RSS kanály",
+        "intro": "Posiela RSS a Atom kanály do tvojich kanálov. Každý zdroj má vlastný časovač. Po zmene ulož.",
         "urlPlaceholder": "RSS URL",
         "channel": "Kanál",
         "force": "Poslať teraz",
-        "forceHint": "Skontroluje kanál hneď teraz a pošle jeho najnovšiu položku bez čakania na plán.",
+        "forceHint": "Hneď odošle najnovší článok. Nový zdroj najprv ulož.",
         "forceSent": "Odoslané: {title}",
-        "forceError": "Kanál sa nepodarilo odoslať."
+        "forceError": "Kanál sa nepodarilo odoslať.",
+        "enabled": "Zdroj je zapnutý",
+        "mode": "Kedy odosielať",
+        "modeNew": "Pri novom článku",
+        "modeInterval": "Každých X minút",
+        "modeDaily": "Denne v daný čas",
+        "minutes": "Interval v minútach (najmenej 5)",
+        "time": "Čas ({zone})",
+        "repeat": "Ak nie je nič nové, poslať znova najnovší článok",
+        "mention": "Označiť rolu",
+        "message": "Text nad článkom",
+        "remove": "Odstrániť zdroj"
       },
       "games": {
-        "title": "🎮 Hry",
+        "title": "Hry",
         "intro": "Hry sa nastavujú na vlastnej stránke - zapnutie po jednej, kanály, v ktorých fungujú, časové limity a odmeny.",
         "open": "Otvoriť nastavenia hier"
       },
       "giveaways": {
-        "howToTitle": "ℹ️ Ako spustiť giveaway",
+        "howToTitle": "Ako spustiť giveaway",
         "howToIntro": "Giveaway sa spúšťajú na tvojom serveri príkazom {command} - tam napíšeš obsah:",
         "optPrize": "čo rozdávaš",
         "optDuration": "napr. 1h, 30m, 2d",
         "optWinners": "počet výhercov",
         "optOptional": "voliteľné",
         "howToOutro": "Členovia sa pripoja kliknutím na tlačidlo 🎉 a bot po skončení časovača automaticky vyžrebuje výhercov. Bežiace giveaway spravuješ cez {end}, {reroll} a {list}. Polia nižšie sú predvolené hodnoty modulu.",
-        "title": "🎉 Giveaway",
+        "title": "Giveaway",
         "channel": "Kanál",
         "any": "-- Ľubovoľný --",
         "emoji": "Emoji",
@@ -1264,17 +1355,21 @@
       },
       "automod": {
         "ignoreAdmins": "Nekontrolovať administrátorov",
-        "exemptTitle": "🪪 Imunné role a kanály",
+        "exemptTitle": "Imunné role a kanály",
         "searchRole": "Hľadať rolu...",
         "noExemptRole": "Žiadna rola nie je imunná",
         "searchChannel": "Hľadať kanál...",
         "allChannels": "AutoMod beží vo všetkých kanáloch",
-        "bannedWords": "🚫 Zakázané slová",
+        "bannedWords": "Zakázané slová",
         "bannedWordsPlaceholder": "zlé1, zlé2, zlé3",
         "bannedWordsHint": "Oddeľuj čiarkou. Nový riadok funguje tiež. Porovnáva sa bez ohľadu na veľkosť písmen.",
-        "allowedDomains": "✅ Povolené domény",
+        "allowedDomains": "Povolené domény",
         "allowedDomainsHint": "Oddeľuj čiarkou. Platí, keď je filter odkazov zapnutý - odkazy na tieto domény prejdú.",
-        "filters": "⚙️ Filtre"
+        "filters": "Filtre",
+        "importWords": "Importovať zoznam slov",
+        "importDomains": "Pridať predvolené domény",
+        "wholeWords": "Len celé slová",
+        "wholeWordsHint": "Zapnuté: \"ass\" nechytí \"class\". Vypnuté: zakázané slovo sa chytí aj vnútri iných slov."
       }
     },
     "tabsB": {
@@ -1300,13 +1395,15 @@
         "save": "Uložiť"
       },
       "help": {
-        "title": "💬 Príkazy",
+        "title": "Príkazy",
         "intro": "{total} príkazov. Príkaz funguje aj cez prefix, ak je modul Prefixové príkazy zapnutý.",
         "group": {
-          "moderation": "🔨 Moderácia",
-          "administration": "⚙️ Administrácia",
-          "utility": "🧰 Nástroje",
-          "fun": "🎮 Zábava a hry"
+          "moderation": "Moderácia",
+          "administration": "Administrácia",
+          "utility": "Nástroje",
+          "fun": "Zábava a hry",
+          "voice": "Hlas",
+          "economy": "Ekonomika"
         },
         "cmd": {
           "altcheck": "Heuristická kontrola alternatívneho účtu člena (vek účtu, avatar, roly)",
@@ -1339,7 +1436,6 @@
           "untimeout": "Zruší členovi timeout",
           "warn": "Varuje člena",
           "persist": "Obnoví členovi roly a prezývku, keď sa vráti na server",
-          "premium": "Správa premium úrovní (iba vlastník bota)",
           "afk": "Nastaví tvoj AFK status",
           "apply": "Systém prihlášok",
           "autoresponse": "Správa automatických odpovedí",
@@ -1379,11 +1475,12 @@
           "matchmaking": "Systém hľadania spoluhráčov",
           "poll": "Vytvorí anketu",
           "quest": "Questy a výzvy servera",
-          "trivia": "Odpovedaj na kvízové otázky a získaj odmeny"
+          "trivia": "Odpovedaj na kvízové otázky a získaj odmeny",
+          "event": "Plánuj udalosti s prihlasovaním a pripomienkami"
         }
       },
       "leveling": {
-        "title": "⭐ Levelovanie",
+        "title": "Levelovanie",
         "xpMin": "XP min",
         "xpMax": "XP max",
         "cooldown": "Cooldown (s)",
@@ -1395,70 +1492,70 @@
         "dm": "DM",
         "disabled": "Vypnuté",
         "levelUpMessage": "Správa pri level-upe ({user}, {level}, {xp})",
-        "levelUpPlaceholder": "🎉 {user} dosiahol úroveň {level}!",
+        "levelUpPlaceholder": "{user} dosiahol úroveň {level}!",
         "voiceXp": "Voice XP",
         "stackRoles": "Kumulovať odmeny v rolách",
-        "roleRewards": "🏆 Odmeny v rolách",
+        "roleRewards": "Odmeny v rolách",
         "levelCol": "Úroveň",
         "lvlPlaceholder": "Úr.",
-        "xpExceptions": "🚫 Výnimky z XP",
+        "xpExceptions": "Výnimky z XP",
         "noXpRole": "Roly bez XP",
         "noXpRoleEmpty": "XP zbierajú všetci",
         "noXpChannels": "Kanály bez XP",
         "noXpChannelsEmpty": "XP sa zbiera všade"
       },
       "logging": {
-        "title": "📝 Logovanie",
+        "title": "Logovanie",
         "categoryHint": "Kategória bez vlastného kanála sa zapíše do kanála „Server“.",
         "disabled": "Vypnuté",
-        "events": "🔔 Udalosti",
+        "events": "Udalosti",
         "eventsHint": "Vypnutá udalosť sa nezapíše, aj keď má kategória nastavený kanál.",
-        "ignoredChannels": "🚫 Ignorované kanály",
+        "ignoredChannels": "Ignorované kanály",
         "ignoredHint": "Dianie v týchto kanáloch sa neloguje",
         "loggedEverywhere": "Loguje sa všade",
         "cat": {
           "moderation": {
-            "label": "🛡️ Moderácia",
+            "label": "Moderácia",
             "desc": "Ban, kick, varovanie, mute"
           },
           "messages": {
-            "label": "💬 Správy",
+            "label": "Správy",
             "desc": "Úprava, zmazanie"
           },
           "members": {
-            "label": "👥 Členovia",
+            "label": "Členovia",
             "desc": "Príchod, odchod, prezývka, avatar"
           },
           "server": {
-            "label": "⚙️ Server",
+            "label": "Server",
             "desc": "Nastavenia servera"
           },
           "voice": {
-            "label": "🔊 Hlas",
+            "label": "Hlas",
             "desc": "Pripojenie, odpojenie, presun"
           },
           "roles": {
-            "label": "🎭 Roly",
+            "label": "Roly",
             "desc": "Zmeny rolí členov"
           },
           "channels": {
-            "label": "📁 Kanály",
+            "label": "Kanály",
             "desc": "Vytvorenie, zmazanie, úprava"
           },
           "invites": {
-            "label": "🔗 Pozvánky",
+            "label": "Pozvánky",
             "desc": "Vytvorenie a zmazanie pozvánok"
           },
           "threads": {
-            "label": "🧵 Vlákna",
+            "label": "Vlákna",
             "desc": "Vytvorenie, zmazanie, úprava vlákna"
           },
           "emojis": {
-            "label": "😀 Emoji",
+            "label": "Emoji",
             "desc": "Zmeny emoji a nálepiek"
           },
           "boosts": {
-            "label": "💎 Boosty",
+            "label": "Boosty",
             "desc": "Boosty servera"
           }
         },
@@ -1484,10 +1581,10 @@
         "colorGrey": "Sivá",
         "colorGreen": "Zelená",
         "colorRed": "Červená",
-        "editing": "✏️ Upravuješ panel, ktorý už bol odoslaný na Discord (správa {id}). „Aktualizovať panel“ upraví pôvodnú správu.",
-        "stopEditing": "✕ Ukončiť úpravy",
-        "title": "🎭 Reakčné roly",
-        "titlePh": "🎭 Vyber si svoju rolu",
+        "editing": "Upravuješ panel, ktorý už bol odoslaný na Discord (správa {id}). „Aktualizovať panel“ upraví pôvodnú správu.",
+        "stopEditing": "Ukončiť úpravy",
+        "title": "Reakčné roly",
+        "titlePh": "Vyber si svoju rolu",
         "type": "Typ",
         "typeMultiple": "Multiple - viac rolí",
         "typeSingle": "Single - len jedna",
@@ -1495,34 +1592,36 @@
         "senderNamePh": "Meno bota pre tento panel",
         "senderAvatar": "URL avatara odosielateľa (voliteľné)",
         "webhookNote": "Ak je nastavené meno alebo avatar odosielateľa, panel sa odošle cez webhook - bot potrebuje v tom kanáli oprávnenie Spravovať webhooky. Tlačidlá fungujú ako obvykle.",
-        "buttons": "🔘 Tlačidlá",
+        "buttons": "Tlačidlá",
         "buttonLabelPh": "Text",
         "buttonColor": "Farba tlačidla",
         "updatePanel": "Aktualizovať panel",
         "sendAsNew": "Odoslať ako nový",
         "send": "Odoslať",
-        "preview": "👁️ Náhľad",
+        "preview": "Náhľad",
         "defaultDescription": "Kliknutím na tlačidlo pridáš alebo odoberieš rolu.",
         "footer": "Vorqul DS BOT • Reakčné roly",
         "noButtons": "Zatiaľ žiadne tlačidlá - pridaj nejaké vyššie.",
         "singleMode": "Režim Single: výber roly odoberie ostatné roly z tohto panela.",
-        "savedPanels": "💾 Uložené a odoslané panely",
+        "savedPanels": "Uložené a odoslané panely",
         "savedHint": "Každý odoslaný panel sa sem uloží automaticky, takže ho môžeš načítať, upraviť a poslať znova.",
         "noSaved": "Zatiaľ žiadne uložené panely.",
         "savedMeta": "{count} tlačidiel · {status} · {date}",
         "onDiscord": "na Discorde",
         "sent": "odoslaný",
         "draft": "koncept",
-        "load": "Načítať"
+        "load": "Načítať",
+        "noEmoji": "Bez emoji",
+        "serverEmoji": "Emoji servera"
       },
       "reminders": {
-        "title": "⏰ Pripomienky",
+        "title": "Pripomienky",
         "hint": "Nastavenia príkazu /reminder.",
         "maxPerUser": "Max. pripomienok na používateľa",
         "maxDuration": "Max. trvanie (dni)"
       },
       "reputation": {
-        "title": "⭐ Reputácia",
+        "title": "Reputácia",
         "enable": "Zapnúť systém reputácie",
         "cooldown": "Cooldown medzi udelením reputácie tomu istému používateľovi (hodiny)",
         "allowNegative": "Povoliť zápornú reputáciu",
@@ -1538,10 +1637,10 @@
         "notifChannel": "Kanál pre oznámenia",
         "mentionRole": "Rola na označenie (voliteľné)",
         "customMessage": "Vlastná správa (voliteľné)",
-        "customPh": "🔴 Nový príspevok!"
+        "customPh": "Nový príspevok!"
       },
       "starboard": {
-        "title": "⭐ Starboard",
+        "title": "Starboard",
         "channel": "Kanál Starboardu",
         "minReactions": "Min. reakcií",
         "selfStar": "Povoliť hviezdičku vlastnej správe",
@@ -1549,7 +1648,7 @@
         "noneIgnored": "Žiadny kanál nie je vynechaný"
       },
       "sticky": {
-        "title": "📌 Pripnuté správy",
+        "title": "Pripnuté správy",
         "intro": "Pripnutá správa sa znovu odošle na koniec kanála vždy, keď niekto napíše, takže nikdy nezmizne z dohľadu. Zmeny z dashboardu sa prejavia pri ďalšej správe v kanáli; {cmd} platí okamžite.",
         "messagePh": "Táto správa zostane na konci kanála.",
         "plainText": "Obyčajný text",
@@ -1560,10 +1659,10 @@
         "none": "Zatiaľ žiadne pripnuté správy.",
         "kindEmbed": "embed",
         "kindText": "text",
-        "saveHint": "Zmeny uložíš kliknutím na 💾 Uložiť hore."
+        "saveHint": "Zmeny uložíš kliknutím na Uložiť hore."
       },
       "suggestions": {
-        "title": "💡 Návrhy",
+        "title": "Návrhy",
         "channel": "Kanál pre návrhy",
         "upvote": "Emoji za súhlas",
         "downvote": "Emoji za nesúhlas",
@@ -1571,36 +1670,44 @@
         "anonymous": "Povoliť anonymné návrhy"
       },
       "tags": {
-        "title": "🏷️ Vlastné tagy",
+        "title": "Vlastné tagy",
         "hint": "Rýchle odpovede cez /tag.",
         "namePh": "Názov",
-        "contentPh": "Obsah"
+        "contentPh": "Obsah",
+        "vars": "{user} {username} {server} {channel} {members} {args} {arg1}…{arg9}   {if:args}…{else}…{/if}   {if:role:ROLE_ID}…{/if}",
+        "requireRole": "Potrebná rola",
+        "giveRole": "Rola pridelená pri použití",
+        "anyone": "ktokoľvek",
+        "none": "žiadna"
       },
       "temp": {
-        "title": "🔊 Dočasné kanály",
+        "title": "Dočasné kanály",
         "hub": "Kanál Join to Create",
         "category": "Kategória",
         "sameCategory": "-- Rovnaká --",
-        "nameFormat": "Formát názvu ({user}, {game})",
-        "nameFormatPh": "🎮 Kanál používateľa {user}",
+        "nameFormat": "Formát názvu ({user})",
+        "nameFormatPh": "Kanál používateľa {user}",
         "limit": "Limit (0 = bez limitu)",
-        "bitrate": "Bitrate (kbps)"
+        "bitrate": "Bitrate (kbps)",
+        "control": "Ovládací kanál (hráči tu spravujú svoj kanál)",
+        "controlNone": "-- Žiadny, tlačidlá sú v chate hlasového kanála --",
+        "controlHint": "Hráči z tohto textového kanála zamykajú, odomykajú, nastavujú limit alebo heslo svojho kanála. Bot tam pošle panel s tlačidlami. Vyber kanál, ktorý vidia len správni členovia."
       },
       "tickets": {
         "panelName": "Panel tiketov",
-        "title": "🎫 Tikety",
+        "title": "Tikety",
         "panelChannel": "Kanál panela",
         "ticketCategory": "Kategória tiketov",
         "noSupportRole": "Žiadna podporná rola",
         "transcriptChannel": "Kanál pre prepisy",
         "maxPerUser": "Max. tiketov na používateľa",
-        "panel": "📋 Panel",
-        "panelTitlePh": "🎫 Podpora",
+        "panel": "Panel",
+        "panelTitlePh": "Podpora",
         "panelDescPh": "Kliknutím na tlačidlo vytvoríš tiket",
-        "buttonTextPh": "📩 Vytvoriť tiket",
+        "buttonTextPh": "Vytvoriť tiket",
         "welcomeInTicket": "Uvítacia správa v tikete",
         "welcomePh": "Vitaj! Popíš nám svoj problém...",
-        "categoriesTitle": "🎟️ Kategórie tiketov (voliteľné)",
+        "categoriesTitle": "Kategórie tiketov (voliteľné)",
         "categoriesHint": "Ak pridáš kategórie, panel zobrazí tlačidlo pre každú z nich (vlastná Discord kategória, podporná rola a uvítacia správa). Bez kategórií sa použije jedno tlačidlo vyššie.",
         "buttonName": "Názov tlačidla",
         "defaultCategoryLabel": "Podpora",
@@ -1618,22 +1725,31 @@
         "typeCaptcha": "Captcha",
         "roleAfter": "Rola po overení",
         "buttonTextPh": "✅ Overiť sa",
-        "send": "Odoslať"
+        "send": "Odoslať",
+        "format": "Formát",
+        "formatEmbed": "Embed (formátovaná karta)",
+        "formatText": "Obyčajný text",
+        "rulesTitle": "Nadpis pravidiel (voliteľné)",
+        "rulesText": "Text pravidiel (voliteľné)",
+        "exampleRules": "Vložiť ukážku",
+        "formatHint": "Funguje formátovanie Discordu: **tučné**, *kurzíva*, __podčiarknuté__, ~~prečiarknuté~~, `kód`, > citát, - zoznam.",
+        "footer": "Text v päte",
+        "color": "Farba"
       },
       "warnings": {
-        "title": "⚠️ Automatické akcie",
+        "title": "Automatické akcie",
         "hint": "Akcie vykonané po dosiahnutí počtu varovaní.",
         "warnsWithin": "varovaní za",
-        "daysArrow": "dní →",
+        "daysSuffix": "dní",
         "mute": "Mute",
         "kick": "Kick",
         "tempban": "TempBan",
         "ban": "Ban",
-        "immunity": "🛡️ Imunitné roly",
+        "immunity": "Imunitné roly",
         "noImmune": "Žiadna rola nie je imunná"
       },
       "webhooks": {
-        "title": "🔗 Odchádzajúce webhooky",
+        "title": "Odchádzajúce webhooky",
         "intro": "Odosiela udalosti servera metódou POST na tvoj vlastný endpoint. Každá požiadavka je podpísaná hlavičkou {sig}, aby si ju mohol overiť.",
         "enable": "Zapnúť odchádzajúce webhooky",
         "url": "URL webhooku",
@@ -1652,7 +1768,7 @@
         "saveFirst": "Najprv ulož zmeny - test používa uložený webhook."
       },
       "welcome": {
-        "welcomeHeading": "👋 Uvítacia správa",
+        "welcomeHeading": "Uvítacia správa",
         "messageVars": "Správa ({user}, {server}, {memberCount})",
         "messagePh": "Vitaj {user} na serveri {server}! 🎉",
         "msgTypeHint": "Obyčajný text odošle správu vyššie tak, ako je. Embed odošle bohatú kartu s poliami nižšie.",
@@ -1663,13 +1779,113 @@
         "preview": "Náhľad",
         "thumbnail": "Miniatúra ({avatar} pre avatar)",
         "footer": "Pätička",
-        "goodbyeHeading": "👋 Odchodová správa",
+        "goodbyeHeading": "Odchodová správa",
         "goodbyeLabel": "Odchodová správa",
-        "autoRole": "🎭 Automatická rola",
-        "dmHeading": "📩 DM správa pre nových členov",
+        "autoRole": "Automatická rola",
+        "dmHeading": "DM správa pre nových členov",
         "sendDm": "Poslať DM novým členom",
         "dmPh": "Vitaj na serveri! Prečítaj si prosím pravidlá...",
-        "dmLabel": "DM správa"
+        "dmLabel": "DM správa",
+        "livePreview": "Náhľad s ukážkovými údajmi"
+      },
+      "chanstats": {
+        "title": "Štatistiky kanálov",
+        "intro": "Hlasové kanály v uzamknutej kategórii s aktuálnymi číslami, napríklad \"Members: 314\". Nechcené vypni.",
+        "category": "Názov kategórie",
+        "interval": "Aktualizovať každých (minút)",
+        "locked": "Zamknúť kanály, aby sa nikto nemohol pripojiť",
+        "reset": "Obnoviť",
+        "hint": "Napíš {count} tam, kde má byť číslo. Predvolené je 30 minút; Discord povoľuje dve premenovania kanála za 10 minút, preto je minimum 5.",
+        "needs": "Bot potrebuje právo Spravovať kanály. Zabanovaní potrebuje právo Banovať členov. Online potrebuje Presence intent: zapni ho v Developer Portali a na serveri nastav PRESENCE_INTENT=true.",
+        "metric": {
+          "members": "Členovia",
+          "humans": "Ľudia",
+          "bots": "Boti",
+          "online": "Online",
+          "voice": "Vo voice",
+          "boosts": "Boosty",
+          "boostTier": "Úroveň boostu",
+          "channels": "Kanály",
+          "roles": "Roly",
+          "bans": "Zabanovaní"
+        },
+        "useCategory": "Dať štatistiky do kategórie (vypnuté: vytvoria sa mimo kategórie; existujúce kanály sa nikdy nepresúvajú)"
+      },
+      "security": {
+        "raidTitle": "Anti-raid",
+        "raidIntro": "Zasiahne, keď sa v krátkom čase pripojí veľa účtov, a vie odmietnuť príliš nové účty.",
+        "nukeTitle": "Anti-nuke",
+        "nukeIntro": "Potrestá člena, ktorý príliš rýchlo maže alebo mení kanály, roly či bany. Limity pre jednotlivé akcie sa nastavujú cez /antinuke.",
+        "enabled": "Zapnuté",
+        "joinThreshold": "Počet pripojení na spustenie",
+        "joinInterval": "Za (sekundy)",
+        "raidAction": "Akcia pri raide",
+        "minAge": "Minimálny vek účtu (dni, 0 = vypnuté)",
+        "ageAction": "Akcia pre príliš nové účty",
+        "notify": "Kanál s upozornením",
+        "dmOnReject": "Poslať odmietnutému účtu DM",
+        "punishment": "Trest",
+        "nukeLog": "Kanál pre logy",
+        "ignoreBots": "Ignorovať botov",
+        "limits": "Limity pre akcie (zap., max akcií, sekundy)",
+        "limitMax": "Max akcií",
+        "limitWindow": "Okno v sekundách",
+        "limitsHint": "Ľavé políčko: koľko akcií je povolených, pravé: za koľko sekúnd.",
+        "wlRoles": "Roly, ktoré sa nikdy netrestajú",
+        "wlUsers": "ID používateľov, ktorí sa nikdy netrestajú (oddelené čiarkou)",
+        "action": {
+          "channelDelete": "Mazanie kanálov",
+          "channelCreate": "Vytváranie kanálov",
+          "roleDelete": "Mazanie rolí",
+          "roleCreate": "Vytváranie rolí",
+          "ban": "Banovanie členov",
+          "kick": "Vyhadzovanie členov",
+          "webhookCreate": "Vytváranie webhookov",
+          "emojiDelete": "Mazanie emoji",
+          "memberRoleUpdate": "Hromadné pridelenie rolí"
+        }
+      },
+      "tools": {
+        "saved": "Uložené.",
+        "failed": "Nepodarilo sa uložiť.",
+        "save": "Uložiť",
+        "enabled": "Zapnuté",
+        "logChannel": "Kanál pre logy",
+        "channel": "Kanál",
+        "minAge": "Minimálny vek účtu (dni)",
+        "requireAvatar": "Vyžadovať profilovú fotku",
+        "hour": "Hodina (UTC)",
+        "thread": "Otvoriť vlákno pod každou otázkou",
+        "removePrevious": "Odobrať predchádzajúcu rolu",
+        "addRow": "Pridať rolu za level",
+        "joinTitle": "Kontrola rizikových príchodov",
+        "joinIntro": "Pošle upozornenie do kanála pre logy, keď má nový člen príliš mladý účet alebo nemá avatar.",
+        "qotdTitle": "Otázka dňa",
+        "qotdIntro": "Každý deň v zvolenú hodinu pošle jednu otázku.",
+        "persistTitle": "Zachovanie rolí",
+        "persistIntro": "Člen, ktorý odíde a vráti sa, dostane späť roly a prezývku.",
+        "lrTitle": "Roly za level",
+        "lrIntro": "Roly, ktoré sa pridelia automaticky po dosiahnutí levelu.",
+        "forumTitle": "Pravidlá fóra",
+        "forumIntro": "Automaticky označí nové príspevky podľa kľúčového slova a archivuje neaktívne. Len kanály typu fórum.",
+        "forumChannel": "Kanál fóra",
+        "staleDays": "Archivovať po (dňoch, 0 = nikdy)",
+        "keyword": "Kľúčové slovo",
+        "tag": "Názov tagu",
+        "addTag": "Pridať pravidlo tagu",
+        "addForum": "Pridať fórum"
+      },
+      "tracking": {
+        "enabled": "Zapnuté",
+        "invTitle": "Sledovanie pozvánok",
+        "invIntro": "Počíta, kto koho pozval. Odmena pridelí rolu, keď pozývateľ dosiahne daný počet pozvánok.",
+        "addReward": "Pridať odmenu",
+        "voiceTitle": "Čas vo voice",
+        "voiceIntro": "Počíta čas vo hlasových kanáloch pre rebríček.",
+        "minUsers": "Minimum ľudí v kanáli",
+        "ignoreMuted": "Nepočítať čas pri stlmení mikrofónu",
+        "ignoreDeafened": "Nepočítať čas pri vypnutom zvuku",
+        "blacklist": "Hlasové kanály, ktoré sa nepočítajú"
       }
     },
     "cfg": {
@@ -1696,7 +1912,7 @@
         "displayDesc": "Kde a ako sa zobrazí stav. Aktualizuje sa automaticky každú minútu.",
         "channel": "Kanál",
         "colorOnline": "Farba (online)",
-        "online": "🟢 Server je online",
+        "online": "Server je online",
         "address": "Adresa:",
         "players": "Hráči:",
         "version": "Verzia:"
@@ -1717,7 +1933,7 @@
         "dmEnable": "Zapnúť DM",
         "dmPlaceholder": "Ahoj {user}, vitaj na {server}!",
         "cardCard": "Uvítacia karta",
-        "cardDesc": "Obrázok v štýle MEE6 s avatarom a textom.",
+        "cardDesc": "Obrázok s avatarom a textom.",
         "cardEnable": "Zapnúť kartu",
         "cardTitle": "Nadpis",
         "cardTitlePlaceholder": "Vitaj, {username}!",
@@ -1734,7 +1950,7 @@
         "bgUrlHint": "Vlož odkaz na obrázok, alebo ho rovno nahraj (do 500 KB)."
       },
       "automod": {
-        "subtitle": "Automatická moderácia chatu v štýle MEE6.",
+        "subtitle": "Automatická moderácia chatu.",
         "spamTitle": "Anti-spam",
         "spamDesc": "Príliš veľa správ za krátky čas.",
         "repeatedTitle": "Opakovaný text",
@@ -1764,7 +1980,7 @@
         "exemptDesc": "Koho a kde AutoMod ignoruje.",
         "ignoreAdmins": "Ignorovať adminov",
         "escalationTitle": "Eskalácia trestov",
-        "escalationDesc": "Automatická akcia po N priestupkoch za dané obdobie (štýl MEE6).",
+        "escalationDesc": "Automatická akcia po N priestupkoch za dané obdobie.",
         "escalationEnable": "Zapnúť eskaláciu",
         "windowMinutes": "Okno (minúty)",
         "after": "po",
@@ -1812,7 +2028,8 @@
         "signInDiscord": "Prihlásiť sa cez Discord",
         "redirectHint": "Po prihlásení budeš presmerovaný na dashboard",
         "backHome": "Späť na úvod",
-        "loading": "Načítava sa..."
+        "loading": "Načítava sa...",
+        "setupLink": "Prihlásenie nefunguje? Spusti kontrolu nastavenia"
       },
       "gate": {
         "tooMany": "Príliš veľa pokusov. Počkaj minútu a skús to znova.",
@@ -1908,6 +2125,25 @@
         "crypto": {
           "name": "Krypto",
           "desc": "Sledovanie kryptomien"
+        }
+      },
+      "setup": {
+        "title": "Kontrola nastavenia",
+        "intro": "Skontroluje hodnoty, ktoré dashboard potrebuje na prihlásenie cez Discord. Žiadne tajné údaje sa nezobrazujú.",
+        "redirect": "Pridaj presne túto adresu v Discord Developer Portal pod OAuth2 → Redirects",
+        "recheck": "Skontrolovať znova",
+        "back": "Späť na prihlásenie",
+        "failed": "Kontrolu sa nepodarilo načítať.",
+        "c": {
+          "ok": "V poriadku",
+          "missing": "Nenastavené",
+          "invalid": "Discord hodnotu odmietol alebo nie je platná",
+          "mismatch": "Nezhoduje sa s aplikáciou bota alebo s adresou, ktorú používaš",
+          "unreachable": "Nedalo sa overiť (Discord neodpovedal)",
+          "auto": "Prázdne, takže adresa sa zisťuje z každej požiadavky",
+          "notRegistered": "Táto adresa nie je v zozname Redirects na Discorde",
+          "generated": "Nenastavené, používa sa vygenerovaný kľúč z priečinka data",
+          "plainHttp": "Obyčajné http. Na IP alebo na testovanie stačí, na verejnej doméne použi https"
         }
       }
     },
@@ -2019,6 +2255,220 @@
         "item": "Tento záznam nie je platný.",
         "channel_not_found": "Tento kanál na tomto serveri neexistuje.",
         "channel_kind": "Tento typ kanála tu nie je povolený."
+      }
+    },
+    "extras": {
+      "modmail": {
+        "title": "Modmail",
+        "intro": "Členovia píšu botovi v DM. Každá konverzácia sa otvorí ako súkromný kanál v kategórii, ktorú vyberieš. Tím tam odpovedá a bot odpoveď pošle späť. Správa začínajúca // zostane interná.",
+        "category": "Kategória pre modmail kanály",
+        "staffRole": "Rola tímu (vidí a odpovedá)",
+        "logChannel": "Kanál na prepisy po zatvorení konverzácie",
+        "blocked": "ID zablokovaných používateľov (oddelené čiarkou)"
+      },
+      "public": {
+        "title": "Verejné stránky",
+        "intro": "Stránky len na čítanie, ktoré otvorí ktokoľvek s odkazom bez prihlásenia cez Discord. Obe sú predvolene vypnuté.",
+        "leaderboard": "Verejný rebríček (top 25 podľa levelu)",
+        "transcripts": "Verejná kópia prepisov ticketov",
+        "transcriptsHint": "Keď sa ticket zatvorí, tím dostane odkaz v kanáli s prepismi. Ktokoľvek s odkazom si prečíta posledných 100 správ, preto ho zdieľaj opatrne. Vypnutím sa vypnú aj staré odkazy."
+      },
+      "access": {
+        "title": "Prístup do panela podľa rolí",
+        "intro": "Rola pridaná sem môže otvoriť tento panel a meniť len sekcie, ktoré zaškrtneš. Nemá prístup k zálohám, pluginom, API kľúčom, webhookom, embedom ani k tomuto zoznamu. Administrátori a rola Manager majú plný prístup.",
+        "remove": "Odstrániť",
+        "add": "Pridať rolu…"
+      },
+      "history": {
+        "title": "História nastavení",
+        "intro": "Posledných 20 uložených zmien. Vrátenie obnoví staré hodnoty zmenených nastavení a samotné vrátenie sa dá znova vrátiť.",
+        "empty": "Zatiaľ nie sú uložené žiadne zmeny.",
+        "by": "od {actor}",
+        "revert": "Vrátiť",
+        "confirm": "Vrátiť túto zmenu?",
+        "reverted": "Vrátené.",
+        "failed": "Nepodarilo sa vrátiť."
+      }
+    },
+    "p": {
+      "note": "Verejná stránka zdieľaná tímom servera.",
+      "leaderboard": {
+        "title": "Rebríček",
+        "member": "Člen",
+        "level": "Level",
+        "xp": "XP",
+        "empty": "Zatiaľ nikto nemá XP."
+      },
+      "transcript": {
+        "closedBy": "zatvoril",
+        "attachment": "Príloha"
+      }
+    },
+    "dash2": {
+      "support": {
+        "autoClose": "Automaticky zatvárať neaktívne kanály",
+        "remindDays": "Pripomenúť po (dni bez správy)",
+        "closeDays": "Zavrieť po (dni od pripomienky)",
+        "trackStats": "Zbierať štatistiku podpory",
+        "trackHint": "Prvá odpoveď sa meria len vtedy, keď je toto zapnuté.",
+        "summary": "Spolu {total}, prvá odpoveď {first}, vyriešenie {resolved}, hodnotenie {rating}",
+        "staffLine": "vybavené {handled}, prvá odpoveď {first}, vyriešenie {resolved}, hodnotenie {rating}",
+        "payments": "Cena a stav platby pri objednávkach (bez platobnej brány)",
+        "expiry": "Staré varovania sa prestanú rátať do trestov",
+        "expiryDays": "dní",
+        "transferTitle": "Prenos nastavení na iný server",
+        "transferHint": "Tu exportujte súbor a na druhom serveri ho importujte. Kanály a roly sa párujú podľa názvu. Rola manažéra, prístup do panela a webhooky sa neprenášajú.",
+        "export": "Exportovať nastavenia",
+        "import": "Importovať nastavenia",
+        "importConfirm": "Nahradiť nastavenia tohto servera nastaveniami zo súboru?"
+      },
+      "nav": {
+        "search": "Hľadať v nastaveniach",
+        "start": "Základ",
+        "store": "Objednávky a podpora",
+        "safety": "Moderovanie",
+        "members": "Členovia",
+        "fun": "Aktivita a zábava",
+        "messages": "Správy a kanály noviniek",
+        "system": "Systém",
+        "menu": "Menu",
+        "theme": "Svetlá alebo tmavá",
+        "chooseServer": "Najprv vyber server",
+        "feedback": "Chyby a nápady"
+      },
+      "orders": {
+        "tab": "Objednávky",
+        "panelName": "Objednávkový panel",
+        "noReason": "Bez uvedeného dôvodu",
+        "aboutTitle": "Ako fungujú objednávky",
+        "about": "Kompletný systém na správu objednávok na Discorde pre freelancerov, vývojárske tímy, štúdiá, servery so zákazkami a komunity so službami. Zákazník si objedná tlačidlom a váš tím rieši každú objednávku v jej vlastnom súkromnom kanáli.",
+        "customerTitle": "Zákazník",
+        "customerText": "Stlačí „Create order“, vyplní krátky formulár a dostane súkromný kanál. Sleduje v ňom stav a po uzavretí ohodnotí objednávku 1 až 5 hviezdami.",
+        "staffTitle": "Tím",
+        "staffText": "Prevezme alebo uvoľní objednávku tlačidlom, zmení stav v ponuke alebo cez /order status a uzavrie ju. Prepis kanála sa uloží do log kanála.",
+        "adminTitle": "Administrátor",
+        "adminText": "Nižšie vyberie rolu tímu a log kanál, uloží a odošle objednávkový panel. Môže blokovať používateľov a zverejňovať recenzie v kanáli. To isté sa dá cez /order setup.",
+        "enable": "Objednávky zapnuté",
+        "staffRole": "Rola tímu",
+        "staffRoleHint": "Vidí všetky objednávkové kanály a vybavuje objednávky.",
+        "addRole": "Pridať rolu",
+        "removeRole": "Odstrániť rolu",
+        "logChannel": "Log kanál",
+        "logChannelHint": "Sem idú udalosti objednávok a prepisy.",
+        "category": "Kategória pre objednávkové kanály",
+        "categoryHint": "Nepovinné.",
+        "reviewChannel": "Kanál s recenziami",
+        "reviewChannelHint": "Nepovinné. Sem sa zverejňujú recenzie zákazníkov.",
+        "deleteAfter": "Zmazať kanál po uzavretí (sekundy)",
+        "deleteAfterHint": "0 až 3600.",
+        "transcript": "Počet správ v prepise",
+        "transcriptHint": "100 až 1000.",
+        "panelTitle": "Odoslať objednávkový panel",
+        "panelHint": "Prázdne polia použijú predvolený text. Odoslanie uloží nastavenia.",
+        "panelChannel": "Kanál pre panel",
+        "panelHeading": "Nadpis panela",
+        "panelText": "Text panela",
+        "post": "Odoslať panel",
+        "listTitle": "Zoznam objednávok",
+        "loadFailed": "Objednávky sa nepodarilo načítať. Obnov stránku.",
+        "summary": "Spolu {total}, otvorené {open}, hodnotenie {rating}",
+        "status": {
+          "pending": "Čaká",
+          "in_progress": "Rieši sa",
+          "awaiting_customer": "Čaká na zákazníka",
+          "completed": "Dokončená",
+          "cancelled": "Zrušená",
+          "closed": "Uzavretá"
+        },
+        "empty": "Zatiaľ žiadne objednávky. Odošli panel a prvá sa zobrazí tu.",
+        "col": {
+          "number": "Číslo",
+          "service": "Služba",
+          "customer": "Zákazník",
+          "assigned": "Rieši",
+          "statusCol": "Stav",
+          "budget": "Rozpočet"
+        },
+        "staffStats": "Štatistiky tímu",
+        "staffLine": "prevzaté {claimed}, dokončené {completed}, uzavreté {closed}, hodnotenie {rating}",
+        "reviews": "Posledné recenzie",
+        "blacklist": "Blokovaní používatelia",
+        "blacklistHint": "Nemôžu vytvárať objednávky. Po zmene ulož.",
+        "unblock": "Odblokovať",
+        "userId": "ID používateľa",
+        "reason": "Dôvod",
+        "block": "Zablokovať",
+        "formTitle": "Formulár objednávky",
+        "formHint": "Premenuj polia, zmeň nápovedu, predvyplň hodnotu alebo urob pole voliteľné. Prázdne polia ponechajú predvolenú hodnotu.",
+        "formModal": "Nadpis okna formulára",
+        "fieldLabel": "Názov poľa",
+        "fieldHint": "Text nápovedy",
+        "fieldPrefill": "Predvyplnená hodnota",
+        "fieldRequired": "Povinné",
+        "field": {
+          "service": "Služba",
+          "details": "Podrobnosti",
+          "budget": "Rozpočet",
+          "deadline": "Termín"
+        },
+        "reviewTitle": "Tlačidlá hodnotenia",
+        "reviewHint": "Keď sa objednávka zatvorí, zákazník dostane tieto tlačidlá hodnotenia v kanáli objednávky aj do DM. Zmeň text a emoji každého.",
+        "reviewPrompt": "Správa nad tlačidlami",
+        "reviewComment": "Nadpis poľa komentára",
+        "reviewButton": "Tlačidlo {n}",
+        "panelButton": "Text tlačidla panela",
+        "reviewInChannel": "Poslať tlačidlá hodnotenia do kanála objednávky",
+        "reviewInDm": "Poslať tlačidlá hodnotenia do DM",
+        "reviewDmPrompt": "Správa v DM",
+        "reviewVars": "Môžeš použiť {number} (číslo objednávky) a {server} (názov servera)."
+      },
+      "manage": "Spravovať",
+      "emoji": {
+        "choose": "Vybrať emoji",
+        "search": "Hľadať emoji servera",
+        "none": "Bez emoji",
+        "server": "Emoji servera",
+        "standard": "Základné emoji",
+        "empty": "Žiadne emoji servera.",
+        "insert": "Vložiť emoji",
+        "insertHint": "Najprv klikni do textového poľa, potom vyber emoji."
+      },
+      "appeals": {
+        "private": "Pre každé odvolanie otvoriť súkromný kanál",
+        "category": "Kategória pre kanály odvolaní",
+        "roles": "Role, ktoré môžu čítať a zatvárať odvolania",
+        "transcript": "Pri zatvorení uložiť transcript do kanála odvolaní"
+      },
+      "texts": {
+        "tab": "Texty bota",
+        "intro": "Napíš vlastné znenie. Prázdne pole nechá pôvodný text zobrazený sivou. Slová v zložených zátvorkách nechaj tam, kde chceš hodnoty.",
+        "group": "Sekcia",
+        "search": "Hľadať vo všetkých textoch"
+      },
+      "tickets": {
+        "askReason": "Pred otvorením ticketu sa opýtať na dôvod vo formulári",
+        "dmTranscript": "Pri zatvorení poslať transcript autorovi ticketu do DM"
+      },
+      "publish": {
+        "enable": "Automaticky publikovať správy v oznamovacích kanáloch",
+        "hint": "Platí pre všetky oznamovacie kanály, ktoré bot vidí. Potrebuje tam právo Spravovať správy. Discord dovolí 10 publikovaní za hodinu v jednom kanáli."
+      }
+    },
+    "panels": {
+      "applications": {
+        "title": "Žiadosti",
+        "label": "Podať žiadosť",
+        "description": "Chceš sa pridať do tímu? Klikni na **Podať žiadosť** a odpovedz na pár krátkych otázok. Staff žiadosť posúdi."
+      },
+      "suggestions": {
+        "title": "Návrhy",
+        "label": "Pridať návrh",
+        "description": "Máš nápad pre server? Klikni na **Pridať návrh**. Tvoj nápad sa zverejní tu a všetci môžu hlasovať."
+      },
+      "appeals": {
+        "title": "Odvolania",
+        "label": "Odvolať sa",
+        "description": "Myslíš si, že varovanie, mute alebo iný trest bol omyl? Klikni na **Odvolať sa** a vysvetli prečo. Staff to posúdi."
       }
     }
   },

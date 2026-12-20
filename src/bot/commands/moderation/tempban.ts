@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -13,6 +19,7 @@ import {
 } from 'discord.js';
 import { EmbedHelper } from '../../../utils/embedHelper.js';
 import { parseTime, formatDuration } from '../../../utils/helpers.js';
+import { ModLog } from '../../../utils/models.js';
 import { scheduleTempAction } from '../../modules/tempActionScheduler.js';
 import type { Command } from '../../types.js';
 import { suppress } from '../../../utils/suppress.js';
@@ -20,13 +27,13 @@ import { suppress } from '../../../utils/suppress.js';
 const command: Command = {
   data: new SlashCommandBuilder()
     .setName('tempban')
-    .setDescription('Zabanuj člena na určitý čas - bot ho potom sám odbanuje')
-    .addUserOption(opt => opt.setName('user').setDescription('Koho banovať').setRequired(true))
-    .addStringOption(opt => opt.setName('trvanie')
-      .setDescription('Napríklad 30m, 2h, 7d').setRequired(true))
-    .addStringOption(opt => opt.setName('dovod').setDescription('Dôvod banu'))
-    .addIntegerOption(opt => opt.setName('zmazat_spravy')
-      .setDescription('Zmazať správy za posledných N hodín (0-168)').setMinValue(0).setMaxValue(168))
+    .setDescription('Ban a member for a set time, the bot unbans them afterwards')
+    .addUserOption(opt => opt.setName('user').setDescription('Who to ban').setRequired(true))
+    .addStringOption(opt => opt.setName('duration')
+      .setDescription('For example 30m, 2h or 7d').setRequired(true))
+    .addStringOption(opt => opt.setName('reason').setDescription('Reason for the ban'))
+    .addIntegerOption(opt => opt.setName('delete_messages')
+      .setDescription('Delete messages from the last N hours (0-168)').setMinValue(0).setMaxValue(168))
     .setDefaultMemberPermissions(PermissionFlagsBits.BanMembers),
 
   category: 'moderation',
@@ -37,15 +44,15 @@ const command: Command = {
   execute: async (interaction: ChatInputCommandInteraction) => {
     const guildId = interaction.guildId!;
     const target = interaction.options.getUser('user', true);
-    const durationRaw = interaction.options.getString('trvanie', true);
-    const reason = interaction.options.getString('dovod') || 'Neuvedený';
-    const deleteHours = interaction.options.getInteger('zmazat_spravy') || 0;
+    const durationRaw = interaction.options.getString('duration', true);
+    const reason = interaction.options.getString('reason') || 'No reason given';
+    const deleteHours = interaction.options.getInteger('delete_messages') || 0;
 
     const durationMs = parseTime(durationRaw);
     if (!durationMs || durationMs < 60_000) {
       await interaction.reply({
-        embeds: [EmbedHelper.error('Neplatné trvanie',
-          'Použi zápis ako `30m`, `2h`, `7d`. Najkratší možný ban je 1 minúta.')],
+        embeds: [EmbedHelper.error('Invalid duration',
+          'Use a duration like `30m`, `2h` or `7d`. The shortest ban is 1 minute.')],
         flags: MessageFlags.Ephemeral
       });
       return;
@@ -53,7 +60,7 @@ const command: Command = {
 
     if (target.id === interaction.user.id) {
       await interaction.reply({
-        embeds: [EmbedHelper.error('Chyba', 'Sám seba zabanovať nemôžeš.')],
+        embeds: [EmbedHelper.error('Error', 'You cannot ban yourself.')],
         flags: MessageFlags.Ephemeral
       });
       return;
@@ -64,7 +71,7 @@ const command: Command = {
     if (member) {
       if (!member.bannable) {
         await interaction.reply({
-          embeds: [EmbedHelper.error('Nedá sa', 'Tohto člena nemôžem zabanovať - má vyššiu rolu než ja.')],
+          embeds: [EmbedHelper.error('Not possible', 'I cannot ban this member, their role is above mine.')],
           flags: MessageFlags.Ephemeral
         });
         return;
@@ -74,20 +81,28 @@ const command: Command = {
       if (executor && member.roles.highest.position >= executor.roles.highest.position
           && interaction.guild!.ownerId !== interaction.user.id) {
         await interaction.reply({
-          embeds: [EmbedHelper.error('Nedá sa', 'Nemôžeš banovať niekoho s rovnakou alebo vyššou rolou.')],
+          embeds: [EmbedHelper.error('Not possible', 'You cannot ban someone with an equal or higher role.')],
           flags: MessageFlags.Ephemeral
         });
         return;
       }
     }
 
+    // An existing ban must survive: the scheduled unban would otherwise lift a permanent one.
+    if (await interaction.guild!.bans.fetch(target.id).catch(() => null)) {
+      await interaction.reply({
+        embeds: [EmbedHelper.error('Not possible', 'This user is already banned. Use `/unban` first if you want to replace the ban.')],
+        flags: MessageFlags.Ephemeral
+      });
+      return;
+    }
     const expiresAt = Date.now() + durationMs;
     const human = formatDuration(durationMs);
 
     await target.send(
-      `Bol si dočasne zabanovaný na serveri **${interaction.guild!.name}**.\n` +
-      `**Trvanie:** ${human}\n**Dôvod:** ${reason}\n` +
-      `Ban automaticky vyprší <t:${Math.floor(expiresAt / 1000)}:R>.`
+      `You were temporarily banned from **${interaction.guild!.name}**.\n` +
+      `**Duration:** ${human}\n**Reason:** ${reason}\n` +
+      `The ban ends <t:${Math.floor(expiresAt / 1000)}:R>.`
     ).catch(suppress('tempban'));
 
     try {
@@ -97,7 +112,7 @@ const command: Command = {
       });
     } catch {
       await interaction.reply({
-        embeds: [EmbedHelper.error('Zlyhalo', 'Ban sa nepodarilo vykonať.')],
+        embeds: [EmbedHelper.error('Failed', 'The ban did not work.')],
         flags: MessageFlags.Ephemeral
       });
       return;
@@ -112,11 +127,20 @@ const command: Command = {
       moderatorId: interaction.user.id
     });
 
+    await ModLog.create({
+      guildId,
+      userId: target.id,
+      moderatorId: interaction.user.id,
+      action: 'ban',
+      reason: `[TempBan ${human}] ${reason}`,
+      duration: durationMs
+    });
+
     await interaction.reply({
-      embeds: [EmbedHelper.success('Dočasný ban',
-        `**${target.tag}** je zabanovaný na **${human}**.\n` +
-        `**Dôvod:** ${reason}\n` +
-        `Odbanujem ho <t:${Math.floor(expiresAt / 1000)}:R>.`)]
+      embeds: [EmbedHelper.success('Temporary ban',
+        `**${target.tag}** is banned for **${human}**.\n` +
+        `**Reason:** ${reason}\n` +
+        `The ban ends <t:${Math.floor(expiresAt / 1000)}:R>.`)]
     });
   }
 };

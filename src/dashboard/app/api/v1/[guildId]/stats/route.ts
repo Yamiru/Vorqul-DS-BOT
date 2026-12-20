@@ -1,28 +1,20 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { NextRequest, NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
 import { verifyKey } from '@/lib/apiKeys';
 import { rateLimit, clientIp } from '@/lib/rateLimit';
-
-const DATA_DIR = process.env.DATA_PATH || './data';
-const JSON_DIR = path.join(DATA_DIR, 'json');
-
-function loadTable(name: string): any[] {
-  try {
-    const f = path.join(JSON_DIR, `${name}.json`);
-    if (fs.existsSync(f)) return JSON.parse(fs.readFileSync(f, 'utf-8'));
-  } catch (error) {
-      console.debug('route: suppressed error', error);
-    }
-  return [];
-}
+import { loadRows } from '@/lib/tables';
 
 function bearer(req: NextRequest): string {
   const h = req.headers.get('authorization') || '';
@@ -39,11 +31,11 @@ export async function GET(request: NextRequest, props: { params: Promise<{ guild
     return NextResponse.json({ error: 'Invalid or missing API key' }, { status: 401 });
   }
 
-  const daily = loadTable('analytics_daily').filter(r => r.guild_id === gid);
-  const last30 = daily.slice(-30);
+  const daily = await loadRows('analytics_daily', gid);
+  const last30 = daily.sort((a, b) => String(a.date).localeCompare(String(b.date))).slice(-30);
   const sum = (k: string) => last30.reduce((s, r) => s + (r[k] || 0), 0);
 
-  const roles = loadTable('analytics_roles').filter(r => r.guild_id === gid);
+  const roles = await loadRows('analytics_roles', gid);
   const memberTotal = roles.length ? Math.max(...roles.map(r => r.member_total || 0)) : null;
 
   return NextResponse.json({

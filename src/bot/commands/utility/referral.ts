@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -16,6 +22,7 @@ import { Referral, UserData } from '../../../utils/models.js';
 import { formatNumber } from '../../../utils/helpers.js';
 import config from '../../../config/config.json' with { type: 'json' };
 import type { Command } from '../../types.js';
+import { withLock } from '../../../utils/moderation.js';
 import { logger } from '../../../utils/logger.js';
 
 const REFERRAL_REWARD = 500;
@@ -85,9 +92,11 @@ const command: Command = {
           return;
         }
 
-        const referrerId = interaction.guild!.members.cache.find(
-          m => m.id.slice(-6).toUpperCase() === userPart
-        )?.id;
+        // The code holds only the last 6 digits of an id: refuse it when more than one member matches.
+        const matches = interaction.guild!.members.cache.filter(
+          m => !m.user.bot && m.id.slice(-6).toUpperCase() === userPart
+        );
+        const referrerId = matches.size === 1 ? matches.first()!.id : undefined;
 
         if (!referrerId) {
           await interaction.reply({
@@ -105,45 +114,33 @@ const command: Command = {
           return;
         }
 
-        const existingReferral = await Referral.findOne({ guildId, referredId: odId });
-        if (existingReferral) {
-          await interaction.reply({
-            embeds: [EmbedHelper.error('Error', 'You have already used a referral code.')],
-            flags: MessageFlags.Ephemeral
-          });
-          return;
-        }
+        // Lock per user: two quick /referral use calls must not both pay out.
+        const alreadyUsed = await withLock(`referral:${guildId}:${odId}`, async () => {
+          if (await Referral.findOne({ guildId, referredId: odId })) return true;
+          const member = await interaction.guild!.members.fetch(odId);
+          const joinedDaysAgo = (Date.now() - (member.joinedTimestamp || 0)) / (1000 * 60 * 60 * 24);
+          if (joinedDaysAgo > 7) return 'late' as const;
 
-        const member = await interaction.guild!.members.fetch(odId);
-        const joinedDaysAgo = (Date.now() - (member.joinedTimestamp || 0)) / (1000 * 60 * 60 * 24);
+          await Referral.create({ guildId, referrerId, referredId: odId, code, rewardClaimed: true });
+          await UserData.findOneAndUpdate({ odId: referrerId, guildId }, { $inc: { balance: REFERRAL_REWARD } }, { upsert: true });
+          await UserData.findOneAndUpdate({ odId, guildId }, { $inc: { balance: REFERRAL_REWARD } }, { upsert: true });
+          return false;
+        });
 
-        if (joinedDaysAgo > 7) {
+        if (alreadyUsed === 'late') {
           await interaction.reply({
             embeds: [EmbedHelper.error('Error', 'Referral codes can only be used within 7 days of joining.')],
             flags: MessageFlags.Ephemeral
           });
           return;
         }
-
-        await Referral.create({
-          guildId,
-          referrerId,
-          referredId: odId,
-          code,
-          rewardClaimed: true
-        });
-
-        await UserData.findOneAndUpdate(
-          { odId: referrerId, guildId },
-          { $inc: { balance: REFERRAL_REWARD } },
-          { upsert: true }
-        );
-
-        await UserData.findOneAndUpdate(
-          { odId, guildId },
-          { $inc: { balance: REFERRAL_REWARD } },
-          { upsert: true }
-        );
+        if (alreadyUsed) {
+          await interaction.reply({
+            embeds: [EmbedHelper.error('Error', 'You have already used a referral code.')],
+            flags: MessageFlags.Ephemeral
+          });
+          return;
+        }
 
         await interaction.reply({
           embeds: [

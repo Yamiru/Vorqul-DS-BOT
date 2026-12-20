@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -14,8 +20,9 @@ import {
   MessageFlags
 } from 'discord.js';
 import { getDatabase } from '../../../utils/database.js';
+import { respond } from '../../../utils/respond.js';
 import { reportError } from '../../../utils/errorReporter.js';
-import { getDangerousRolePermissions } from '../../../utils/helpers.js';
+import { getDangerousRolePermissions, roleHierarchyProblem } from '../../../utils/helpers.js';
 
 export default {
   data: new SlashCommandBuilder()
@@ -32,12 +39,12 @@ export default {
         )
         .addStringOption(opt =>
           opt.setName('emoji')
-            .setDescription('Emoji pre reakciu')
+            .setDescription('Emoji for the reaction')
             .setRequired(true)
         )
         .addRoleOption(opt =>
-          opt.setName('rola')
-            .setDescription('Rola na pridanie')
+          opt.setName('role')
+            .setDescription('Role to give')
             .setRequired(true)
         )
     )
@@ -76,6 +83,9 @@ export default {
 
   permissions: [PermissionFlagsBits.ManageRoles],
 
+  category: 'admin',
+  guildOnly: true,
+
   async execute(interaction: ChatInputCommandInteraction) {
     const subcommand = interaction.options.getSubcommand();
     const db = getDatabase();
@@ -83,15 +93,28 @@ export default {
     if (subcommand === 'add') {
       const messageId = interaction.options.getString('message_id', true);
       const emoji = interaction.options.getString('emoji', true);
-      const role = interaction.options.getRole('rola', true);
+      const role = interaction.options.getRole('role', true);
 
+      if (role.id === interaction.guildId || (role as any).managed) {
+        return respond(interaction, {
+          content: '❌ `@everyone` and integration-managed roles cannot be used as reaction roles.',
+          flags: MessageFlags.Ephemeral
+        });
+      }
+
+      const hierarchy = roleHierarchyProblem(interaction.guild!, interaction.member as any, role as any);
+      if (hierarchy) {
+        return respond(interaction, { content: `❌ ${hierarchy}`, flags: MessageFlags.Ephemeral });
+      }
       const dangerous = getDangerousRolePermissions(role.permissions as any);
       if (dangerous.length > 0) {
-        return interaction.reply({
+        return respond(interaction, {
           content: `❌ **${role.name}** has sensitive permissions (${dangerous.join(', ')}) and cannot be offered as a self-assignable reaction role.`,
           flags: MessageFlags.Ephemeral
         });
       }
+
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
       let message;
       for (const channel of interaction.guild!.channels.cache.values()) {
@@ -100,12 +123,15 @@ export default {
           message = await (channel as TextChannel).messages.fetch(messageId);
           if (message) break;
         } catch (error) {
-          reportError('reactionroles:findMessage', error, { channelId: channel.id, messageId });
+          // Unknown message / channel and missing access are the normal answer for every channel but one.
+          if (![10003, 10008, 50001, 50013].includes((error as any)?.code)) {
+            reportError('reactionroles:findMessage', error, { channelId: channel.id, messageId });
+          }
         }
       }
 
       if (!message) {
-        return interaction.reply({
+        return respond(interaction, {
           content: '❌ Message not found.',
           flags: MessageFlags.Ephemeral
         });
@@ -114,7 +140,7 @@ export default {
       try {
         await message.react(emoji);
       } catch {
-        return interaction.reply({
+        return respond(interaction, {
           content: '❌ Could not add the reaction. Check that the emoji is valid.',
           flags: MessageFlags.Ephemeral
         });
@@ -128,13 +154,13 @@ export default {
         role_id: role.id
       }, ['message_id', 'emoji']);
 
-      await interaction.reply({
+      await respond(interaction, {
         embeds: [
           new EmbedBuilder()
             .setTitle('✅ Reaction Role added')
             .addFields(
               { name: 'Emoji', value: emoji, inline: true },
-              { name: 'Rola', value: `${role}`, inline: true },
+              { name: 'Role', value: `${role}`, inline: true },
               { name: 'Message', value: `[Link](${message.url})`, inline: true }
             )
             .setColor(0x00FF00)
@@ -154,13 +180,13 @@ export default {
       });
 
       if (!deleted) {
-        return interaction.reply({
+        return respond(interaction, {
           content: '❌ Reaction role not found.',
           flags: MessageFlags.Ephemeral
         });
       }
 
-      await interaction.reply({
+      await respond(interaction, {
         content: '✅ The reaction role has been removed.',
         flags: MessageFlags.Ephemeral
       });
@@ -170,7 +196,7 @@ export default {
       const roles = await db.find('reaction_roles_config', { guild_id: interaction.guildId });
 
       if (roles.length === 0) {
-        return interaction.reply({
+        return respond(interaction, {
           content: '📭 No reaction roles are set up.',
           flags: MessageFlags.Ephemeral
         });
@@ -196,7 +222,7 @@ export default {
         });
       }
 
-      await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
+      await respond(interaction, { embeds: [embed], flags: MessageFlags.Ephemeral });
     }
 
     else if (subcommand === 'create') {
@@ -211,7 +237,7 @@ export default {
 
       const message = await (interaction.channel as TextChannel).send({ embeds: [embed] });
 
-      await interaction.reply({
+      await respond(interaction, {
         content: `✅ Message created! ID: \`${message.id}\`\n\nUse \`/reactionroles add\` to add reactions.`,
         flags: MessageFlags.Ephemeral
       });

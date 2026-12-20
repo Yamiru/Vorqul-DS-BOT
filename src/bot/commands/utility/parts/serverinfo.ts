@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { SlashCommandBuilder, ChatInputCommandInteraction, EmbedBuilder, ChannelType } from 'discord.js';
 import config from '../../../../config/config.json' with { type: 'json' };
 import type { Command } from '../../../types.js';
@@ -21,7 +27,7 @@ const command: Command = {
 
   execute: async (interaction: ChatInputCommandInteraction) => {
     const guild = interaction.guild!;
-    await guild.fetch();
+    await guild.fetch().catch(() => null);
 
     const textChannels = guild.channels.cache.filter(c => c.type === ChannelType.GuildText).size;
     const voiceChannels = guild.channels.cache.filter(c => c.type === ChannelType.GuildVoice).size;
@@ -36,7 +42,7 @@ const command: Command = {
 
     const embed = new EmbedBuilder()
       .setTitle(`📊 ${guild.name}`)
-      .setThumbnail(guild.iconURL({ size: 256 }) || '')
+      .setThumbnail(guild.iconURL({ size: 256 }))
       .setColor(config.bot.embedColor as `#${string}`)
       .addFields(
         { name: '👑 Owner', value: `<@${guild.ownerId}>`, inline: true },

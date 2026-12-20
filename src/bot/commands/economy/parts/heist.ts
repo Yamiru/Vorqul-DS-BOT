@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -17,7 +23,9 @@ import {
   MessageFlags
 } from 'discord.js';
 import { UserData, GuildSettings } from '../../../../utils/models.js';
+import { resolveEconomy } from '../../../../shared/featureConfig.js';
 import { formatNumber, randomInt } from '../../../../utils/helpers.js';
+import { getDatabase } from '../../../../utils/database.js';
 import type { Command } from '../../../types.js';
 import { suppress } from '../../../../utils/suppress.js';
 import { logger } from '../../../../utils/logger.js';
@@ -31,9 +39,9 @@ const active = new Set<string>();
 const command: Command = {
   data: new SlashCommandBuilder()
     .setName('heist')
-    .setDescription('Zorganizuj spoločnú lúpež - čím viac ľudí, tým vyššia šanca')
-    .addIntegerOption(opt => opt.setName('vklad')
-      .setDescription('Koľko každý člen vsádza').setMinValue(50).setMaxValue(100000).setRequired(true)),
+    .setDescription('Organise a group heist, more people means a better chance')
+    .addIntegerOption(opt => opt.setName('deposit')
+      .setDescription('How much each member puts in').setMinValue(50).setMaxValue(100000).setRequired(true)),
 
   category: 'economy',
   guildOnly: true,
@@ -41,15 +49,15 @@ const command: Command = {
 
   execute: async (interaction: ChatInputCommandInteraction) => {
     const guildId = interaction.guildId!;
-    const stake = interaction.options.getInteger('vklad', true);
+    const stake = interaction.options.getInteger('deposit', true);
 
     const settings = await GuildSettings.findOne({ guildId });
-    const emoji = settings?.economy?.currencyEmoji || settings?.economy?.currency || '💰';
+    const emoji = resolveEconomy(settings).currencyEmoji;
 
     if (active.has(guildId)) {
       await interaction.reply({
         embeds: [new EmbedBuilder().setColor(0xed4245)
-          .setDescription('Na serveri už jedna lúpež prebieha. Počkaj, kým skončí.')],
+          .setDescription('A heist is already running on this server. Wait until it ends.')],
         flags: MessageFlags.Ephemeral
       });
       return;
@@ -59,7 +67,7 @@ const command: Command = {
     if ((leaderData?.balance || 0) < stake) {
       await interaction.reply({
         embeds: [new EmbedBuilder().setColor(0xed4245)
-          .setDescription(`Na vklad ${emoji} **${formatNumber(stake)}** nemáš dosť hotovosti.`)],
+          .setDescription(`You do not have enough cash for the ${emoji} **${formatNumber(stake)}** stake.`)],
         flags: MessageFlags.Ephemeral
       });
       return;
@@ -71,21 +79,28 @@ const command: Command = {
 
     const buildEmbed = (closed = false) => new EmbedBuilder()
       .setColor(closed ? 0x949ba4 : 0xfee75c)
-      .setTitle('🏦 Lúpež sa pripravuje')
+      .setTitle('🏦 A heist is being planned')
       .setDescription(
-        `${interaction.user} zvoláva partiu.\n` +
-        `**Vklad:** ${emoji} ${formatNumber(stake)} na osobu\n` +
-        `**Potrebných ľudí:** aspoň ${MIN_CREW}\n\n` +
-        `**Partia (${crew.size}/${MAX_CREW}):**\n${[...crew.values()].map(n => `• ${n}`).join('\n')}`
+        `${interaction.user} is gathering a crew.\n` +
+        `**Stake:** ${emoji} ${formatNumber(stake)} per person\n` +
+        `**People needed:** at least ${MIN_CREW}\n\n` +
+        `**Crew (${crew.size}/${MAX_CREW}):**\n${[...crew.values()].map(n => `• ${n}`).join('\n')}`
       )
-      .setFooter({ text: closed ? 'Prihlasovanie skončilo' : 'Prihlasovanie beží 60 sekúnd' });
+      .setFooter({ text: closed ? 'Sign-up closed' : 'Sign-up is open for 60 seconds' });
 
     const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
-      new ButtonBuilder().setCustomId('heist_join').setLabel('Idem do toho').setStyle(ButtonStyle.Success).setEmoji('💼')
+      new ButtonBuilder().setCustomId('heist_join').setLabel('Join').setStyle(ButtonStyle.Success).setEmoji('💼')
     );
 
-    await interaction.reply({ embeds: [buildEmbed()], components: [row] });
-    const panel = (await interaction.fetchReply()) as Message;
+    let panel: Message;
+    try {
+      await interaction.reply({ embeds: [buildEmbed()], components: [row] });
+      panel = (await interaction.fetchReply()) as Message;
+    } catch (error) {
+      // No panel means no collector, so nothing would ever clear the flag and the server could never start a heist again.
+      active.delete(guildId);
+      throw error;
+    }
 
     const collector = panel.createMessageComponentCollector({
       componentType: ComponentType.Button,
@@ -96,17 +111,23 @@ const command: Command = {
       if (button.customId !== 'heist_join') return;
 
       if (crew.has(button.user.id)) {
-        await button.reply({ content: 'Už si v partii.', flags: MessageFlags.Ephemeral });
+        await button.reply({ content: 'You are already in the crew.', flags: MessageFlags.Ephemeral });
         return;
       }
       if (crew.size >= MAX_CREW) {
-        await button.reply({ content: 'Partia je plná.', flags: MessageFlags.Ephemeral });
+        await button.reply({ content: 'The crew is full.', flags: MessageFlags.Ephemeral });
         return;
       }
 
       const data = await UserData.findOne({ odId: button.user.id, guildId });
       if ((data?.balance || 0) < stake) {
-        await button.reply({ content: `Na vklad ${emoji} ${formatNumber(stake)} nemáš dosť hotovosti.`, flags: MessageFlags.Ephemeral });
+        await button.reply({ content: `You do not have enough cash for the ${emoji} ${formatNumber(stake)} stake.`, flags: MessageFlags.Ephemeral });
+        return;
+      }
+
+      // Two clicks can pass the first checks together while the balance is read.
+      if (crew.has(button.user.id) || crew.size >= MAX_CREW) {
+        await button.deferUpdate().catch(suppress('heist'));
         return;
       }
 
@@ -117,14 +138,18 @@ const command: Command = {
     collector.on('end', async () => {
       active.delete(guildId);
 
+      // Stakes already taken but not yet decided: refunded if something throws before the outcome is known.
+      let heldStakes: string[] = [];
+      let outcomeKnown = false;
+
       try {
         await panel.edit({ embeds: [buildEmbed(true)], components: [] }).catch(suppress('heist'));
 
         if (crew.size < MIN_CREW) {
           await interaction.followUp({
             embeds: [new EmbedBuilder().setColor(0xed4245)
-              .setTitle('🏦 Lúpež odvolaná')
-              .setDescription(`Prihlásilo sa len ${crew.size} ľudí, treba aspoň ${MIN_CREW}. Nikto nič nestratil.`)]
+              .setTitle('🏦 Heist called off')
+              .setDescription(`Only ${crew.size} joined and at least ${MIN_CREW} are needed. Nobody lost anything.`)]
           });
           return;
         }
@@ -138,28 +163,48 @@ const command: Command = {
         if (confirmed.length < MIN_CREW) {
           await interaction.followUp({
             embeds: [new EmbedBuilder().setColor(0xed4245)
-              .setTitle('🏦 Lúpež odvolaná')
-              .setDescription('Časť partie medzitým prišla o peniaze. Nikto nič nestratil.')]
+              .setTitle('🏦 Heist called off')
+              .setDescription('Some of the crew no longer had the money. Nobody lost anything.')]
           });
           return;
         }
 
+        const paid: string[] = [];
         for (const userId of confirmed) {
-          await UserData.findOneAndUpdate({ odId: userId, guildId }, { $inc: { balance: -stake } }, { upsert: true });
+          const taken = await getDatabase().decrementIfAtLeast('user_data', 'balance', stake, {
+            user_id: userId,
+            guild_id: guildId
+          });
+          if (taken) paid.push(userId);
         }
+
+        if (paid.length < MIN_CREW) {
+          for (const userId of paid) {
+            await UserData.findOneAndUpdate({ odId: userId, guildId }, { $inc: { balance: stake } }, { upsert: true });
+          }
+          await interaction.followUp({
+            embeds: [new EmbedBuilder().setColor(0xed4245)
+              .setTitle('🏦 Heist called off')
+              .setDescription('Some of the crew no longer had the money. Nobody lost anything.')]
+          });
+          return;
+        }
+        confirmed.splice(0, confirmed.length, ...paid);
+        heldStakes = [...paid];
 
         const chance = Math.min(0.8, 0.3 + confirmed.length * 0.06);
         const success = Math.random() < chance;
         const pot = stake * confirmed.length;
+        outcomeKnown = true;
 
         if (!success) {
           await interaction.followUp({
             embeds: [new EmbedBuilder()
               .setColor(0xed4245)
-              .setTitle('🚨 Lúpež zlyhala')
+              .setTitle('🚨 The heist failed')
               .setDescription(
-                `Ochranka bola rýchlejšia. Partia prišla o celý vklad ${emoji} **${formatNumber(pot)}**.\n\n` +
-                `Šanca na úspech bola ${Math.round(chance * 100)} %.`
+                `Security was faster. The crew lost the whole stake of ${emoji} **${formatNumber(pot)}**.\n\n` +
+                `The chance of success was ${Math.round(chance * 100)}%.`
               )]
           });
           return;
@@ -169,22 +214,32 @@ const command: Command = {
         const payout = Math.floor((pot * multiplier) / confirmed.length);
 
         for (const userId of confirmed) {
-          await UserData.findOneAndUpdate({ odId: userId, guildId }, { $inc: { balance: payout } }, { upsert: true });
+          try {
+            await UserData.findOneAndUpdate({ odId: userId, guildId }, { $inc: { balance: payout } }, { upsert: true });
+          } catch (error) {
+            logger.error(`Heist payout failed for ${userId} in ${guildId} (${payout} coins owed):`, error as Error);
+          }
         }
 
         await interaction.followUp({
           embeds: [new EmbedBuilder()
             .setColor(0x57f287)
-            .setTitle('💰 Lúpež vyšla')
+            .setTitle('💰 The heist worked')
             .setDescription(
-              `Partia (${confirmed.length}) si rozdelila ${emoji} **${formatNumber(payout * confirmed.length)}**.\n` +
-              `Na každého vyšlo ${emoji} **${formatNumber(payout)}** (vklad bol ${formatNumber(stake)}).\n\n` +
-              `Šanca na úspech bola ${Math.round(chance * 100)} %.`
+              `The crew (${confirmed.length}) split ${emoji} **${formatNumber(payout * confirmed.length)}**.\n` +
+              `Each member got ${emoji} **${formatNumber(payout)}** (the stake was ${formatNumber(stake)}).\n\n` +
+              `The chance of success was ${Math.round(chance * 100)}%.`
             )
-            .addFields({ name: 'Partia', value: confirmed.map(id => `<@${id}>`).join(', ') })]
+            .addFields({ name: 'Crew', value: confirmed.map(id => `<@${id}>`).join(', ') })]
         });
       } catch (error) {
         logger.error('Heist resolution error:', error);
+        if (!outcomeKnown) {
+          for (const userId of heldStakes) {
+            await UserData.findOneAndUpdate({ odId: userId, guildId }, { $inc: { balance: stake } }, { upsert: true })
+              .catch((refundError) => logger.error(`Heist refund failed for ${userId} (${stake} coins owed):`, refundError as Error));
+          }
+        }
       }
     });
   }

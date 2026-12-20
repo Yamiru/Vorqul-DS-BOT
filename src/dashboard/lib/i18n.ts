@@ -1,10 +1,16 @@
 /*!
- * Vorqul DS BOT - Dashboard i18n
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Vorqul DS BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 export {
   LANGUAGES,
   LANGUAGE_CODES,
@@ -56,6 +62,11 @@ function strings(language: LanguageCode): Record<string, string> {
 function lookup(key: string, language: LanguageCode): string | undefined {
   const flat = strings(language);
   return flat[`ui.${key}`] ?? flat[key];
+}
+
+export function botMessages(language: string): Record<string, string> {
+  const flat = strings(isLanguageCode(language) ? language : DEFAULT_LANGUAGE);
+  return Object.fromEntries(Object.entries(flat).filter(([key]) => !/^(ui|dashboard|scopeDesc)\./.test(key)));
 }
 
 export function translate(

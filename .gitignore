@@ -50,3 +50,13 @@ plugins/*/data/
 
 # Scratch folders created by the plugin tests
 .tmp-plugin-tests-*/
+
+# Tests stay local, they are not published
+tests/
+vitest.config.ts
+
+# Local tool caches (they hold absolute paths of this machine)
+.impeccable/
+
+# Internal audit notes, not for the public repository
+AUDIT-REPORT.md

@@ -1,0 +1,325 @@
+{
+  "name": "server_stats",
+  "version": "1.0.0",
+  "author": "Yamiru",
+  "description": "Live Server Stats Counter Channels: automatically renames voice or text channels with member count, online users, voice users, bots, boosts, roles, or channels",
+  "main": "index.js",
+  "enabled": true,
+  "github": "https://github.com/Yamiru/Vorqul-DS-BOT",
+  "license": "Vorqul DS BOT License (proprietary)",
+  "settings": [
+    {
+      "key": "minIntervalMinutes",
+      "type": "number",
+      "default": 5,
+      "min": 5,
+      "max": 120,
+      "label": {
+        "en": "Minimum update interval (minutes)",
+        "sk": "Minimálny interval aktualizácie (minúty)",
+        "cs": "Minimální interval aktualizace (minuty)",
+        "de": "Minimales Aktualisierungsintervall (Minuten)",
+        "pl": "Minimalny interwał aktualizacji (minuty)",
+        "ru": "Минимальный интервал обновления (минуты)",
+        "es": "Intervalo mínimo de actualización (minutos)",
+        "ja": "最小更新間隔（分）",
+        "tr": "Minimum güncelleme aralığı (dakika)"
+      },
+      "description": {
+        "en": "Discord limits channel renames to 2 per 10 minutes, so keep this at 5 or higher.",
+        "sk": "Discord obmedzuje premenovanie kanála na 2 za 10 minút, drž hodnotu aspoň na 5.",
+        "cs": "Discord omezuje přejmenování kanálu na 2 za 10 minut, drž hodnotu alespoň na 5.",
+        "de": "Discord begrenzt Kanalumbenennungen auf 2 pro 10 Minuten, daher mindestens 5 wählen.",
+        "pl": "Discord ogranicza zmiany nazw kanałów do 2 na 10 minut, ustaw co najmniej 5.",
+        "ru": "Discord ограничивает переименование каналов до 2 раз за 10 минут, ставьте от 5 и выше.",
+        "es": "Discord limita los cambios de nombre a 2 cada 10 minutos, mantén 5 o más.",
+        "ja": "Discordはチャンネル名変更を10分あたり2回に制限しているため、5以上にしてください。",
+        "tr": "Discord kanal yeniden adlandırmasını 10 dakikada 2 ile sınırlar, 5 veya daha yüksek tutun."
+      }
+    },
+    {
+      "key": "maxCountersPerGuild",
+      "type": "number",
+      "default": 8,
+      "min": 1,
+      "max": 20,
+      "label": {
+        "en": "Max counter channels per Discord server",
+        "sk": "Max počet počítadiel na jeden Discord server",
+        "cs": "Max počet počítadel na jeden Discord server",
+        "de": "Max. Zählerkanäle pro Discord-Server",
+        "pl": "Maks. liczba kanałów liczników na serwer",
+        "ru": "Макс. каналов-счётчиков на один сервер",
+        "es": "Máx. canales contador por servidor",
+        "ja": "Discordサーバーごとの最大カウンター数",
+        "tr": "Discord sunucusu başına maks. sayaç kanalı"
+      }
+    }
+  ],
+  "guildSettings": [
+    {
+      "key": "enabled",
+      "type": "boolean",
+      "default": true,
+      "label": {
+        "en": "Enable live counter updates",
+        "sk": "Zapnúť automatickú aktualizáciu počítadiel",
+        "cs": "Zapnout automatickou aktualizaci počítadel",
+        "de": "Live-Zähler-Updates aktivieren",
+        "pl": "Włącz automatyczną aktualizację liczników",
+        "ru": "Включить автообновление счётчиков",
+        "es": "Activar actualización automática de contadores",
+        "ja": "ライブカウンター更新を有効化",
+        "tr": "Canlı sayaç güncellemelerini etkinleştir"
+      }
+    },
+    {
+      "key": "counters",
+      "type": "list",
+      "maxItems": 20,
+      "maxItemsFrom": "maxCountersPerGuild",
+      "itemTitleKey": "format",
+      "label": {
+        "en": "Counter channels",
+        "sk": "Počítacie kanály",
+        "cs": "Počítací kanály",
+        "de": "Zählerkanäle",
+        "pl": "Kanały liczników",
+        "ru": "Каналы-счётчики",
+        "es": "Canales contador",
+        "ja": "カウンターチャンネル",
+        "tr": "Sayaç kanalları"
+      },
+      "description": {
+        "en": "Each entry renames the chosen channel automatically. Use {count} or specific placeholders like {total}, {humans}, {bots}, {online}, {voice}, {boosts}, {boostTier}, {channels}, {roles}.",
+        "sk": "Každá položka automaticky premenuje vybraný kanál. Použi {count} alebo placeholdery {total}, {humans}, {bots}, {online}, {voice}, {boosts}, {boostTier}, {channels}, {roles}.",
+        "cs": "Každá položka automaticky přejmenuje vybraný kanál. Použij {count} nebo zástupné symboly {total}, {humans}, {bots}, {online}, {voice}, {boosts}, {boostTier}, {channels}, {roles}.",
+        "de": "Jeder Eintrag benennt den gewählten Kanal automatisch um. Nutze {count} oder {total}, {humans}, {bots}, {online}, {voice}, {boosts}, {boostTier}, {channels}, {roles}.",
+        "pl": "Każdy wpis automatycznie zmienia nazwę wybranego kanału. Użyj {count} lub {total}, {humans}, {bots}, {online}, {voice}, {boosts}, {boostTier}, {channels}, {roles}.",
+        "ru": "Каждая запись автоматически переименовывает выбранный канал. Используйте {count} или {total}, {humans}, {bots}, {online}, {voice}, {boosts}, {boostTier}, {channels}, {roles}.",
+        "es": "Cada entrada renombra el canal automáticamente. Usa {count} o {total}, {humans}, {bots}, {online}, {voice}, {boosts}, {boostTier}, {channels}, {roles}.",
+        "ja": "各項目は選択したチャンネル名を自動更新します。{count} や {total}, {humans}, {bots}, {online}, {voice}, {boosts}, {boostTier}, {channels}, {roles} が使えます。",
+        "tr": "Her öğe seçilen kanalı otomatik yeniden adlandırır. {count} veya {total}, {humans}, {bots}, {online}, {voice}, {boosts}, {boostTier}, {channels}, {roles} kullanın."
+      },
+      "fields": [
+        {
+          "key": "metric",
+          "type": "select",
+          "default": "members",
+          "label": {
+            "en": "Metric",
+            "sk": "Metrika",
+            "cs": "Metrika",
+            "de": "Metrik",
+            "pl": "Metryka",
+            "ru": "Метрика",
+            "es": "Métrica",
+            "ja": "指標",
+            "tr": "Metrik"
+          },
+          "options": [
+            {
+              "value": "members",
+              "label": {
+                "en": "Total members",
+                "sk": "Všetci členovia",
+                "cs": "Všichni členové",
+                "de": "Mitglieder gesamt",
+                "pl": "Wszyscy członkowie",
+                "ru": "Всего участников",
+                "es": "Miembros totales",
+                "ja": "総メンバー数",
+                "tr": "Toplam üye"
+              }
+            },
+            {
+              "value": "online",
+              "label": {
+                "en": "Online members",
+                "sk": "Online ľudia",
+                "cs": "Online lidé",
+                "de": "Online-Mitglieder",
+                "pl": "Członkowie online",
+                "ru": "Участники онлайн",
+                "es": "Miembros en línea",
+                "ja": "オンラインメンバー",
+                "tr": "Çevrimiçi üyeler"
+              }
+            },
+            {
+              "value": "voice",
+              "label": {
+                "en": "In voice channels",
+                "sk": "Ľudia vo voice",
+                "cs": "Lidé ve voice",
+                "de": "Im Sprachkanal",
+                "pl": "Na kanałach głosowych",
+                "ru": "В голосовых каналах",
+                "es": "En canales de voz",
+                "ja": "ボイスチャンネル接続中",
+                "tr": "Ses kanallarında"
+              }
+            },
+            {
+              "value": "boosts",
+              "label": {
+                "en": "Server boosts",
+                "sk": "Boosty servera",
+                "cs": "Boosty serveru",
+                "de": "Server-Boosts",
+                "pl": "Boosty serwera",
+                "ru": "Бусты сервера",
+                "es": "Mejoras del servidor",
+                "ja": "サーバーブースト数",
+                "tr": "Sunucu takviyeleri"
+              }
+            },
+            {
+              "value": "humans",
+              "label": {
+                "en": "Humans (excluding bots)",
+                "sk": "Ľudia (bez botov)",
+                "cs": "Lidé (bez botů)",
+                "de": "Menschen (ohne Bots)",
+                "pl": "Ludzie (bez botów)",
+                "ru": "Люди (без ботов)",
+                "es": "Humanos (sin bots)",
+                "ja": "人間（Bot除く）",
+                "tr": "İnsanlar (botlar hariç)"
+              }
+            },
+            {
+              "value": "bots",
+              "label": {
+                "en": "Bots",
+                "sk": "Boti",
+                "cs": "Boti",
+                "de": "Bots",
+                "pl": "Boty",
+                "ru": "Боты",
+                "es": "Bots",
+                "ja": "Bot数",
+                "tr": "Botlar"
+              }
+            },
+            {
+              "value": "boostTier",
+              "label": {
+                "en": "Boost level (0-3)",
+                "sk": "Úroveň boostu (0-3)",
+                "cs": "Úroveň boostu (0-3)",
+                "de": "Boost-Stufe (0-3)",
+                "pl": "Poziom boostu (0-3)",
+                "ru": "Уровень буста (0-3)",
+                "es": "Nivel de mejora (0-3)",
+                "ja": "ブーストレベル (0-3)",
+                "tr": "Takviye seviyesi (0-3)"
+              }
+            },
+            {
+              "value": "channels",
+              "label": {
+                "en": "Channels count",
+                "sk": "Počet kanálov",
+                "cs": "Počet kanálů",
+                "de": "Kanalanzahl",
+                "pl": "Liczba kanałów",
+                "ru": "Количество каналов",
+                "es": "Número de canales",
+                "ja": "チャンネル数",
+                "tr": "Kanal sayısı"
+              }
+            },
+            {
+              "value": "roles",
+              "label": {
+                "en": "Roles count",
+                "sk": "Počet rolí",
+                "cs": "Počet rolí",
+                "de": "Rollenanzahl",
+                "pl": "Liczba ról",
+                "ru": "Количество ролей",
+                "es": "Número de roles",
+                "ja": "ロール数",
+                "tr": "Rol sayısı"
+              }
+            }
+          ]
+        },
+        {
+          "key": "channel",
+          "type": "channel",
+          "kinds": [
+            "voice",
+            "text"
+          ],
+          "required": true,
+          "label": {
+            "en": "Target channel",
+            "sk": "Cieľový kanál",
+            "cs": "Cílový kanál",
+            "de": "Zielkanal",
+            "pl": "Kanał docelowy",
+            "ru": "Целевой канал",
+            "es": "Canal de destino",
+            "ja": "対象チャンネル",
+            "tr": "Hedef kanal"
+          }
+        },
+        {
+          "key": "format",
+          "type": "string",
+          "default": "👥 Members: {count}",
+          "required": true,
+          "maxLength": 90,
+          "label": {
+            "en": "Channel name template",
+            "sk": "Šablóna názvu kanála",
+            "cs": "Šablona názvu kanálu",
+            "de": "Kanalnamen-Vorlage",
+            "pl": "Szablon nazwy kanału",
+            "ru": "Шаблон названия канала",
+            "es": "Plantilla del nombre del canal",
+            "ja": "チャンネル名テンプレート",
+            "tr": "Kanal adı şablonu"
+          }
+        },
+        {
+          "key": "intervalMinutes",
+          "type": "number",
+          "default": 10,
+          "min": 5,
+          "max": 1440,
+          "minFrom": "minIntervalMinutes",
+          "label": {
+            "en": "Update every (minutes)",
+            "sk": "Aktualizovať každých (minút)",
+            "cs": "Aktualizovat každých (minut)",
+            "de": "Alle (Minuten) aktualisieren",
+            "pl": "Aktualizuj co (minuty)",
+            "ru": "Обновлять каждые (минуты)",
+            "es": "Actualizar cada (minutos)",
+            "ja": "更新間隔（分）",
+            "tr": "Güncelleme sıklığı (dakika)"
+          }
+        },
+        {
+          "key": "enabled",
+          "type": "boolean",
+          "default": true,
+          "label": {
+            "en": "Enabled",
+            "sk": "Zapnuté",
+            "cs": "Zapnuto",
+            "de": "Aktiviert",
+            "pl": "Włączony",
+            "ru": "Включено",
+            "es": "Activado",
+            "ja": "有効",
+            "tr": "Etkin"
+          }
+        }
+      ]
+    }
+  ]
+}

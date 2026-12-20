@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -15,7 +21,6 @@ import {
 } from 'discord.js';
 import { EmbedHelper } from '../../../../utils/embedHelper.js';
 import { GuildSettings } from '../../../../utils/models.js';
-import { getLimit } from '../../../../utils/premium.js';
 import { postSticky, removeSticky, StickyConfig } from '../../../events/stickyMessage.js';
 import type { Command } from '../../../types.js';
 
@@ -36,10 +41,10 @@ const command: Command = {
       sub
         .setName('set')
         .setDescription('Set (or replace) the sticky message in this channel')
-        .addStringOption(opt => opt.setName('message').setDescription('Sticky text').setRequired(true))
+        .addStringOption(opt => opt.setName('message').setDescription('Sticky text').setMaxLength(2000).setRequired(true))
         .addBooleanOption(opt => opt.setName('embed').setDescription('Send as an embed instead of plain text'))
         .addStringOption(opt => opt.setName('color').setDescription('Embed color, e.g. #5865f2'))
-        .addStringOption(opt => opt.setName('title').setDescription('Embed title (embed mode only)'))
+        .addStringOption(opt => opt.setName('title').setDescription('Embed title (embed mode only)').setMaxLength(256))
     )
     .addSubcommand(sub =>
       sub.setName('remove').setDescription('Remove the sticky message from this channel')
@@ -73,10 +78,10 @@ const command: Command = {
       const idx = list.findIndex(s => s.channelId === channel.id);
 
       if (idx < 0) {
-        const max = await getLimit(guildId, 'stickyMessages');
+        const max = 50;
         if (list.length >= max) {
           await interaction.reply({
-            embeds: [EmbedHelper.error('Limit reached', `Your plan allows up to ${max} sticky message(s). Remove one or upgrade to add more.`)],
+            embeds: [EmbedHelper.error('Limit reached', `A server can have up to ${max} sticky message(s). Remove one to add more.`)],
             flags: MessageFlags.Ephemeral
           });
           return;
@@ -114,7 +119,7 @@ const command: Command = {
       const preview = (s.content || '').replace(/\n/g, ' ').slice(0, 60);
       return `<#${s.channelId}> - ${s.useEmbed ? 'embed' : 'text'}: ${preview}${preview.length >= 60 ? '…' : ''}`;
     });
-    await interaction.reply({ embeds: [EmbedHelper.info('Sticky messages', lines.join('\n'))], flags: MessageFlags.Ephemeral });
+    await interaction.reply({ embeds: [EmbedHelper.info('Sticky messages', lines.join('\n').slice(0, 4000))], flags: MessageFlags.Ephemeral });
   }
 };
 

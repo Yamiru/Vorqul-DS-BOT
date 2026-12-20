@@ -1,10 +1,17 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
+
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { rateLimit, clientIp } from '@/lib/rateLimit';
@@ -12,11 +19,7 @@ import { requestIsHttps } from '@/lib/requestProtocol';
 import { dashboardIsRestricted } from '@/lib/auth';
 import { readVersion } from '@shared/version';
 
-const GATE_COOKIE = 'vd_gate';
-
-function token(password: string, secret: string): string {
-  return crypto.createHash('sha256').update(`${password}:${secret}`).digest('hex');
-}
+import { GATE_COOKIE, gateToken } from '@/lib/gate';
 
 export async function GET() {
   return NextResponse.json({
@@ -31,7 +34,7 @@ export async function POST(req: NextRequest) {
 
   if (!password) return NextResponse.json({ ok: true });
 
-  if (!rateLimit(`gate:${clientIp(req)}`, 20, 60_000)) {
+  if (!rateLimit(`gate:${clientIp(req)}`, 20, 60_000) || !rateLimit('gate:global', 300, 60_000)) {
     return NextResponse.json({ ok: false, error: 'Too many attempts, slow down and try again in a minute.' }, { status: 429 });
   }
 
@@ -52,7 +55,7 @@ export async function POST(req: NextRequest) {
   const isHttps = requestIsHttps(req.headers, req.nextUrl.protocol);
 
   const res = NextResponse.json({ ok: true });
-  res.cookies.set(GATE_COOKIE, token(password, process.env.NEXTAUTH_SECRET || 'vorqul'), {
+  res.cookies.set(GATE_COOKIE, await gateToken(password), {
     httpOnly: true,
     sameSite: 'lax',
     secure: isHttps,

@@ -1,10 +1,16 @@
 /*!
- * Vorqul DS BOT - Game Registry
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Vorqul DS BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 export interface GameSetting {
   key: string;
   label: string;
@@ -28,7 +34,7 @@ export interface GameDefinition {
 
 const COOLDOWN: GameSetting = {
   key: 'cooldown',
-  label: 'Cooldown (sekundy)',
+  label: 'tabsB.leveling.cooldown',
   type: 'number',
   min: 0,
   max: 3600,
@@ -46,7 +52,6 @@ export const GAMES: GameDefinition[] = [
     multiplayer: true,
     settings: [
       COOLDOWN,
-      { key: 'allowBot', label: 'Hra proti botovi', type: 'boolean', default: true },
       { key: 'timeoutSeconds', label: 'gameOpts.turnTimeout', type: 'number', min: 10, max: 600, default: 120 },
     ],
   },
@@ -81,7 +86,7 @@ export const GAMES: GameDefinition[] = [
     settings: [
       COOLDOWN,
       { key: 'timeoutSeconds', label: 'gameOpts.answerTimeout', type: 'number', min: 5, max: 300, default: 30 },
-      { key: 'rewardCoins', label: 'gameOpts.correctReward', type: 'number', min: 0, max: 10000, default: 10 },
+      { key: 'rewardCoins', label: 'gameOpts.correctReward', type: 'number', min: 0, max: 10000, default: 50 },
     ],
   },
   {
@@ -118,10 +123,7 @@ export const GAMES: GameDefinition[] = [
     emoji: '🤝',
     description: 'gameDefs.matchmaking.description',
     multiplayer: true,
-    settings: [
-      { key: 'cooldown', label: 'Cooldown (sekundy)', type: 'number', min: 0, max: 3600, default: 60 },
-      { key: 'maxOpenPosts', label: 'gameOpts.maxOpenLobbies', type: 'number', min: 1, max: 10, default: 2 },
-    ],
+    settings: [{ ...COOLDOWN, default: 60 }],
   },
   {
     key: 'quest',
@@ -130,10 +132,7 @@ export const GAMES: GameDefinition[] = [
     emoji: '📜',
     description: 'gameDefs.quest.description',
     multiplayer: false,
-    settings: [
-      { key: 'cooldown', label: 'Cooldown (sekundy)', type: 'number', min: 0, max: 3600, default: 10 },
-      { key: 'dailyLimit', label: 'gameOpts.dailyQuests', type: 'number', min: 1, max: 20, default: 3 },
-    ],
+    settings: [{ ...COOLDOWN, default: 10 }],
   },
   {
     key: 'gamestats',

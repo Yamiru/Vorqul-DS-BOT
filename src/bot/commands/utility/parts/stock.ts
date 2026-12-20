@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -77,7 +83,7 @@ const command: Command = {
 
       if (!data) {
         await interaction.editReply({
-          content: '❌ Could not find the stock. Check the symbol.'
+          content: '❌ Could not load that stock. Check the symbol or try again later.'
         });
         return;
       }
@@ -131,7 +137,7 @@ const command: Command = {
 async function fetchStockData(symbol: string): Promise<any> {
   try {
     const response = await fetch(
-      `https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?interval=1d&range=1d`,
+      `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=1d`,
       {
         headers: { 'User-Agent': 'Mozilla/5.0' },
         signal: AbortSignal.timeout(10000)
@@ -171,31 +177,6 @@ async function fetchStockData(symbol: string): Promise<any> {
     };
   } catch (error) {
     logger.error('Error fetching stock data:', error);
-
-    const demoData: Record<string, any> = {
-      'AAPL': { name: 'Apple Inc.', price: 185.92, marketCap: 2.89e12 },
-      'MSFT': { name: 'Microsoft Corp.', price: 378.91, marketCap: 2.81e12 },
-      'GOOGL': { name: 'Alphabet Inc.', price: 141.80, marketCap: 1.78e12 },
-      'TSLA': { name: 'Tesla Inc.', price: 248.50, marketCap: 791e9 },
-      'NVDA': { name: 'NVIDIA Corp.', price: 495.22, marketCap: 1.22e12 },
-    };
-
-    const demo = demoData[symbol];
-    if (demo) {
-      const change = (Math.random() - 0.5) * 10;
-      return {
-        name: demo.name,
-        symbol,
-        price: demo.price + change,
-        change,
-        changePercent: (change / demo.price) * 100,
-        high: demo.price * 1.02,
-        low: demo.price * 0.98,
-        volume: Math.floor(Math.random() * 50000000),
-        marketCap: demo.marketCap,
-        chartUrl: null
-      };
-    }
 
     return null;
   }

@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import 'dotenv/config';
 import {
   Client,
@@ -13,9 +19,12 @@ import {
   Collection,
   REST,
   Routes,
-  Events
+  Events,
+  InteractionContextType,
+  Options
 } from 'discord.js';
 import fs from 'fs';
+import { createHash } from 'crypto';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { logger } from '../utils/logger.js';
@@ -24,6 +33,7 @@ import { initializeDatabase, getDatabase } from '../utils/database.js';
 import { runSettingsMigrations } from '../utils/settingsMigrator.js';
 import { reportError, reportFatal } from '../utils/errorReporter.js';
 import { loadPlugins, startPluginWatcher, stopPluginWatcher } from './modules/pluginLoader.js';
+import { getContextMenuPayloads } from './contextMenus/index.js';
 import type { Command, Plugin } from './types.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -58,21 +68,26 @@ class VorqulBot {
         GatewayIntentBits.GuildWebhooks,
         GatewayIntentBits.GuildInvites,
         GatewayIntentBits.GuildVoiceStates,
-        GatewayIntentBits.GuildPresences,
         GatewayIntentBits.GuildMessages,
         GatewayIntentBits.GuildMessageReactions,
-        GatewayIntentBits.GuildMessageTyping,
         GatewayIntentBits.DirectMessages,
+        // Privileged: switch it on in the Developer Portal first, then set PRESENCE_INTENT=true (needed for the "Online" counter).
+        ...(process.env.PRESENCE_INTENT === 'true' ? [GatewayIntentBits.GuildPresences] : []),
         GatewayIntentBits.DirectMessageReactions,
         GatewayIntentBits.MessageContent
       ],
-      partials: [
-        Partials.Channel,
-        Partials.Message,
-        Partials.Reaction,
-        Partials.User,
-        Partials.GuildMember
-      ]
+      shards: 'auto',
+      // Safe default: nothing pings @everyone/@here unless a sender opts in with its own allowedMentions.
+      allowedMentions: { parse: ['users', 'roles'], repliedUser: false },
+      makeCache: Options.cacheWithLimits({
+        ...Options.DefaultMakeCacheSettings,
+        MessageManager: 50
+      }),
+      sweepers: {
+        ...Options.DefaultSweeperSettings,
+        messages: { interval: 3600, lifetime: 1800 }
+      },
+      partials: [Partials.Channel, Partials.Message, Partials.Reaction, Partials.User, Partials.GuildMember]
     });
 
     this.client.commands = new Collection();
@@ -90,9 +105,9 @@ class VorqulBot {
 
       if (!stat.isDirectory()) continue;
 
-      const commandFiles = fs.readdirSync(folderPath).filter(file =>
-        (file.endsWith('.ts') || file.endsWith('.js')) && !file.endsWith('.d.ts')
-      );
+      const commandFiles = fs
+        .readdirSync(folderPath)
+        .filter((file) => (file.endsWith('.ts') || file.endsWith('.js')) && !file.endsWith('.d.ts'));
 
       for (const file of commandFiles) {
         const filePath = path.join(folderPath, file);
@@ -117,9 +132,9 @@ class VorqulBot {
 
   async loadEvents(): Promise<void> {
     const eventsPath = path.join(__dirname, 'events');
-    const eventFiles = fs.readdirSync(eventsPath).filter(file =>
-      (file.endsWith('.ts') || file.endsWith('.js')) && !file.endsWith('.d.ts')
-    );
+    const eventFiles = fs
+      .readdirSync(eventsPath)
+      .filter((file) => (file.endsWith('.ts') || file.endsWith('.js')) && !file.endsWith('.d.ts'));
 
     let loaded = 0;
 
@@ -182,15 +197,36 @@ class VorqulBot {
       const selection = selectCommandsForRegistration(this.client.commands);
       reportSelection(selection, total);
 
-      const body = selection.selected.map(cmd => cmd.data.toJSON());
+      const body = [
+        ...selection.selected.map((cmd) => ({
+          ...cmd.data.toJSON(),
+          contexts: cmd.guildOnly
+            ? [InteractionContextType.Guild]
+            : [InteractionContextType.Guild, InteractionContextType.BotDM]
+        })),
+        ...getContextMenuPayloads()
+      ];
+      // Skip the PUT when nothing changed since the last successful one (Discord rate-limits command registration).
+      const hash = createHash('sha256').update(clientId).update(JSON.stringify(body)).digest('hex');
+      const hashFile = path.join(process.env.DATA_PATH || './data', 'commands.hash');
+      let previous = '';
+      try { previous = fs.readFileSync(hashFile, 'utf-8').trim(); } catch { /* first run */ }
+      if (previous === hash) {
+        logger.info(`Slash commands unchanged (${body.length}), skipping registration`);
+        return;
+      }
       await rest.put(Routes.applicationCommands(clientId), { body });
+      try {
+        fs.mkdirSync(path.dirname(hashFile), { recursive: true });
+        fs.writeFileSync(hashFile, hash, 'utf-8');
+      } catch (error) {
+        logger.debug('Could not store command hash', error as Error);
+      }
 
       logger.info(`Registered ${body.length} of ${total} slash commands`);
     } catch (error) {
       logger.error('Failed to register commands:', error as Error);
-      logger.error(
-        'Ak je dôvodom chyba 30032 (limit 100 príkazov), nastav DISABLED_COMMANDS v .env.'
-      );
+      logger.error('If the cause is error 30032 (the 100 command limit), set DISABLED_COMMANDS in .env.');
     }
   }
 
@@ -204,6 +240,15 @@ class VorqulBot {
       await this.loadEvents();
 
       await loadPlugins(this.client);
+
+      this.client.on(Events.Error, (error) => reportError('client:error', error));
+      this.client.on(Events.ShardError, (error, shardId) => reportError(`client:shard:${shardId}`, error));
+      this.client.on(Events.ShardDisconnect, (event, shardId) =>
+        logger.warn(`Shard ${shardId} disconnected (code ${event.code}), discord.js reconnects`)
+      );
+      this.client.on(Events.ShardResume, (shardId, replayed) =>
+        logger.info(`Shard ${shardId} resumed (${replayed} events replayed)`)
+      );
 
       this.client.once(Events.ClientReady, () => {
         this.registerCommands().catch((error) => {
@@ -227,7 +272,7 @@ async function shutdown(): Promise<void> {
   shuttingDown = true;
   logger.info('Shutting down...');
 
-  const force = setTimeout(() => process.exit(0), 10000);
+  const force = setTimeout(() => process.exit(1), 10000); // non-zero: a hung shutdown is not a clean exit
   force.unref?.();
 
   stopPluginWatcher();
@@ -247,8 +292,12 @@ async function shutdown(): Promise<void> {
   process.exit(0);
 }
 
-process.on('SIGINT', () => { void shutdown(); });
-process.on('SIGTERM', () => { void shutdown(); });
+process.on('SIGINT', () => {
+  void shutdown();
+});
+process.on('SIGTERM', () => {
+  void shutdown();
+});
 
 process.on('unhandledRejection', (reason) => {
   reportFatal('process:unhandledRejection', reason);
@@ -256,6 +305,11 @@ process.on('unhandledRejection', (reason) => {
 
 process.on('uncaughtException', (error) => {
   reportFatal('process:uncaughtException', error);
+  try {
+    getDatabase().flush();
+  } catch (flushError) {
+    reportFatal('process:uncaughtException:flush', flushError);
+  }
   process.exit(1);
 });
 

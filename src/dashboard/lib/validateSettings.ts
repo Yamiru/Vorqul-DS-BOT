@@ -1,22 +1,21 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
 
 const MAX_DEPTH = 8;
 const MAX_STRING_LENGTH = 4000;
-// A data: URI holding an uploaded image (see api/guilds/[guildId]/upload) can be
-// far longer than any ordinary setting - up to ~700KB of base64 for the 500KB
-// file cap that route enforces. Such values get their own, much higher limit
-// instead of the plain-text one below.
 const MAX_DATA_URI_LENGTH = 700_000;
 const MAX_ARRAY_LENGTH = 200;
 const MAX_OBJECT_KEYS = 200;
-// Large enough to fit one uploaded image (see MAX_DATA_URI_LENGTH) alongside
-// the rest of a normal settings payload, while still bounding request size.
 const MAX_PAYLOAD_BYTES = 1536 * 1024;
 
 const SNOWFLAKE = /^\d{15,25}$/;
@@ -47,7 +46,8 @@ function sanitizeValue(key: string, value: unknown, depth: number): unknown {
     const isDataUriImage = DATA_URI_IMAGE.test(value);
     const limit = isDataUriImage ? MAX_DATA_URI_LENGTH : MAX_STRING_LENGTH;
     const truncated = value.length > limit ? value.slice(0, limit) : value;
-    if (!isDataUriImage && looksLikeIdField(key) && truncated.trim() !== '' && !SNOWFLAKE.test(truncated.trim())) {
+    const keyword = key === 'levelUpChannel' && (truncated === 'dm' || truncated === 'disabled');
+    if (!isDataUriImage && !keyword && looksLikeIdField(key) &&truncated.trim() !== '' && !SNOWFLAKE.test(truncated.trim())) {
       return undefined;
     }
     return truncated;
@@ -67,11 +67,22 @@ function sanitizeValue(key: string, value: unknown, depth: number): unknown {
   return undefined;
 }
 
+function sanitizeTexts(value: unknown): Record<string, string> | undefined {
+  if (!isPlainObject(value)) return undefined;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter((e): e is [string, string] => /^[\w.]{1,80}$/.test(e[0]) && !e[0].includes('__') && typeof e[1] === 'string')
+      .slice(0, 600)
+      .map(([k, v]) => [k, v.slice(0, 2000)]),
+  );
+}
+
 function sanitizeObject(obj: Record<string, unknown>, depth: number): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   const entries = Object.entries(obj).slice(0, MAX_OBJECT_KEYS);
   for (const [key, value] of entries) {
-    const cleaned = sanitizeValue(key, value, depth);
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
+    const cleaned = depth === 0 && key === 'customTexts' ? sanitizeTexts(value) : sanitizeValue(key, value, depth);
     if (cleaned !== undefined) out[key] = cleaned;
   }
   return out;

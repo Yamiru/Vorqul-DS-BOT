@@ -1,13 +1,20 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { getDashboardSettings, patchSettings } from '@/lib/guildSettings';
 import { requireGuildManager } from '@/lib/guildAuth';
+import { validateSettingsPatch } from '@/lib/validateSettings';
 
 import { defaultModuleState } from '@shared/moduleRegistry';
 import { canonicalModuleKey, moduleEnabled } from '@shared/settingsSchema';
@@ -20,7 +27,7 @@ function buildModules(stored: any): Record<string, any> {
     const current = stored?.[key];
     out[key] = {
       ...(current && typeof current === 'object' ? current : {}),
-      enabled: moduleEnabled(current, def),
+      enabled: moduleEnabled(current, def)
     };
   }
 
@@ -64,7 +71,7 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ gui
     const moduleKey = canonicalModuleKey(String(body.module));
     const settings = getDashboardSettings(guildId);
     const current = buildModules(settings.modules);
-    const newState = !(current[moduleKey]?.enabled);
+    const newState = !current[moduleKey]?.enabled;
 
     patchSettings(guildId, { modules: { [moduleKey]: { enabled: newState } } });
 
@@ -82,11 +89,15 @@ export async function PUT(request: NextRequest, props: { params: Promise<{ guild
 
   try {
     const body = await request.json();
-    if (!body.module || typeof body.settings !== 'object') {
+    if (!body.module || !body.settings || typeof body.settings !== 'object' || Array.isArray(body.settings)) {
       return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
     }
     const moduleKey = canonicalModuleKey(String(body.module));
-    patchSettings(guildId, { modules: { [moduleKey]: body.settings } });
+    const validation = validateSettingsPatch({ modules: { [moduleKey]: body.settings } });
+    if (!validation.ok) {
+      return NextResponse.json({ error: validation.error }, { status: 400 });
+    }
+    patchSettings(guildId, validation.data!);
     return NextResponse.json({ success: true, message: `Module ${moduleKey} updated` });
   } catch {
     return NextResponse.json({ error: 'Internal error' }, { status: 500 });

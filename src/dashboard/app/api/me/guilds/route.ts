@@ -1,19 +1,28 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
-import { NextResponse } from 'next/server';
+
+
+import { NextRequest, NextResponse } from 'next/server';
 import { translate, DEFAULT_LANGUAGE } from '@/lib/i18n';
 
 function msg(key: string): string {
   return translate(key, DEFAULT_LANGUAGE);
 }
 import { getAppSession } from '@/lib/auth';
+import { rateLimit, clientIp } from '@/lib/rateLimit';
 import { getDashboardSettings } from '@/lib/guildSettings';
 import { fetchUserGuilds, fetchBotGuildIds } from '@/lib/discordGuildCache';
+import { cleanRules } from '@shared/panelAccess';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -21,7 +30,7 @@ export const revalidate = 0;
 const ADMINISTRATOR = BigInt(0x8);
 const MANAGE_GUILD = BigInt(0x20);
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const session: any = await getAppSession();
 
   if (!session) {
@@ -43,11 +52,9 @@ export async function GET() {
   }
 
   try {
-    // Both lists are cached/deduped in discordGuildCache: Discord rate-limits
-    // this endpoint hard, and every settings-page tab was calling it
-    // independently, which used to trigger 429s and deny real admins.
-    const guilds = await fetchUserGuilds(accessToken);
-    const botGuildIdSet = await fetchBotGuildIds();
+    const refresh = request.nextUrl.searchParams.get('refresh') === '1' && rateLimit(`guilds-refresh:${clientIp(request)}`, 6, 60_000);
+    const guilds = await fetchUserGuilds(accessToken, refresh);
+    const botGuildIdSet = await fetchBotGuildIds(refresh);
 
     const isDiscordAdmin = (guild: any) => {
       if (guild.owner) return true;
@@ -65,27 +72,33 @@ export async function GET() {
     const manageable = guilds.filter(isDiscordAdmin);
     const botGuildIds = [...botGuildIdSet];
 
-    // Guilds not reachable via Discord Admin/Manage Server: still include them
-    // if the signed-in user holds that guild's configured Manager role.
     const botToken = process.env.DISCORD_TOKEN;
     if (botToken) {
       const userId = (session.user as any)?.id;
       const candidates = guilds.filter((g) => !isDiscordAdmin(g) && botGuildIdSet.has(g.id));
-      for (const guild of candidates) {
-        const roleId = String(getDashboardSettings(guild.id)?.managerRoleId || '').trim();
-        if (!roleId || !userId) continue;
+      // In parallel and time-boxed: one slow Discord call must not stall the whole guild list.
+      const checks = await Promise.all(candidates.map(async (guild) => {
+        const guildSettings = getDashboardSettings(guild.id);
+        const roleIds = [
+          String(guildSettings?.managerRoleId || '').trim(),
+          ...cleanRules(guildSettings?.panelAccess).map((r) => r.roleId)
+        ].filter(Boolean);
+        if (roleIds.length === 0 || !userId) return false;
         try {
           const memberRes = await fetch(`https://discord.com/api/v10/guilds/${guild.id}/members/${userId}`, {
             headers: { Authorization: `Bot ${botToken}` },
-            cache: 'no-store'
+            cache: 'no-store',
+            signal: AbortSignal.timeout(5000)
           });
-          if (!memberRes.ok) continue;
+          if (!memberRes.ok) return false;
           const member: any = await memberRes.json();
-          if (Array.isArray(member.roles) && member.roles.includes(roleId)) manageable.push(guild);
+          return Array.isArray(member.roles) && member.roles.some((r: string) => roleIds.includes(r));
         } catch (error) {
           console.debug('route: manager role check suppressed error', error);
+          return false;
         }
-      }
+      }));
+      candidates.forEach((guild, i) => { if (checks[i]) manageable.push(guild); });
     }
 
     const result = manageable

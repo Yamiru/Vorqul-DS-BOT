@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { requireGuildManager, verifyChannelInGuild } from '@/lib/guildAuth';
 import { rateLimit, clientIp } from '@/lib/rateLimit';
@@ -58,7 +64,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ guil
 
     const missing: number[] = [];
     buttons.forEach((btn: any, idx: number) => {
-      if (!btn.roleId) missing.push(idx + 1);
+      if (!btn || !/^\d{5,25}$/.test(String(btn.roleId ?? ''))) missing.push(idx + 1);
     });
     if (missing.length === buttons.length) {
       return NextResponse.json({ error: 'At least one button with a role is required' }, { status: 400 });
@@ -82,12 +88,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ guil
     const validButtons = buttons;
     const singleChoice = type === 'single';
 
-    const _c = color ? parseInt(color.replace('#', ''), 16) : 5865458;
+    const _c = typeof color === 'string' && color ? parseInt(color.replace('#', ''), 16) : 5865458;
     const colorDecimal = Number.isNaN(_c) ? 5865458 : _c;
 
     const embed: any = {
-      title: (title && title.trim()) || '🎭 Choose your role',
-      description: (description && description.trim()) || 'Click a button to add or remove a role.',
+      title: ((title && String(title).trim()) || '🎭 Choose your role').slice(0, 256),
+      description: ((description && String(description).trim()) || 'Click a button to add or remove a role.').slice(0, 4000),
       color: colorDecimal,
       footer: {
         text: 'Vorqul DS BOT • Reaction Roles'
@@ -108,21 +114,26 @@ export async function POST(request: NextRequest, props: { params: Promise<{ guil
         custom_id: singleChoice ? `rr_${guildId}_${btn.roleId}_s` : `rr_${guildId}_${btn.roleId}`
       };
 
-      if (btn.emoji && btn.emoji.trim()) {
-        const emoji = btn.emoji.trim();
+      const emoji = typeof btn.emoji === 'string' ? btn.emoji.trim() : '';
+      if (emoji) {
         const customMatch = emoji.match(/^<(a?):([\w~]+):(\d+)>$/);
         if (customMatch) {
           button.emoji = { id: customMatch[3], name: customMatch[2], animated: customMatch[1] === 'a' };
         } else if (/^\d+$/.test(emoji)) {
           button.emoji = { id: emoji };
-        } else {
+        } else if (/^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|[0-9#*]\uFE0F?\u20E3)/u.test(emoji)) {
           button.emoji = { name: emoji };
+        } else {
+          return NextResponse.json({
+            error: `Button #${i + 1}: "${emoji.slice(0, 20)}" is not an emoji Discord accepts. Pick a server emoji from the list or leave it empty.`
+          }, { status: 400 });
         }
       }
 
-      if (btn.label && btn.label.trim()) {
-        button.label = btn.label.trim();
-      } else if (!btn.emoji) {
+      const label = typeof btn.label === 'string' ? btn.label.trim().slice(0, 80) : '';
+      if (label) {
+        button.label = label;
+      } else if (!button.emoji) {
         button.label = 'Role';
       }
 
@@ -139,6 +150,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ guil
 
     const customName = typeof username === 'string' ? username.trim() : '';
     const customAvatar = typeof avatarUrl === 'string' ? avatarUrl.trim() : '';
+    if (customName && (customName.length > 80 || /discord|clyde/i.test(customName))) {
+      return NextResponse.json({ error: 'The sender name must be at most 80 characters and cannot contain "discord" or "clyde".' }, { status: 400 });
+    }
+    if (customAvatar && !/^https?:\/\/\S+$/i.test(customAvatar)) {
+      return NextResponse.json({ error: 'The sender avatar must be a direct http(s) image link.' }, { status: 400 });
+    }
     const useWebhook = !!(customName || customAvatar);
     const WEBHOOK_NAME = 'Vorqul Panels';
     const authHeaders = {
@@ -167,13 +184,22 @@ export async function POST(request: NextRequest, props: { params: Promise<{ guil
       return createRes.json();
     };
 
+    // Both fields are always sent so an edit can switch a panel between text and embed.
+    const outgoing = {
+      ...(body.format === 'text'
+        ? { content: `## ${embed.title}\n${embed.description}`.slice(0, 2000), embeds: [] as any[] }
+        : { content: '', embeds: [embed] }),
+      allowed_mentions: { parse: ['users', 'roles'] },
+      components
+    };
+
     let response: Response;
 
     if (editMessageId && /^\d+$/.test(String(editMessageId))) {
       const botEdit = await fetch(`https://discord.com/api/v10/channels/${channel}/messages/${editMessageId}`, {
         method: 'PATCH',
         headers: authHeaders,
-        body: JSON.stringify({ embeds: [embed], components })
+        body: JSON.stringify(outgoing)
       });
 
       if (botEdit.ok) {
@@ -188,7 +214,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ guil
         response = await fetch(`https://discord.com/api/v10/webhooks/${hook.id}/${hook.token}/messages/${editMessageId}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ embeds: [embed], components })
+          body: JSON.stringify(outgoing)
         });
         if (response.status === 404) {
           return NextResponse.json({
@@ -206,7 +232,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ guil
         }, { status: 500 });
       }
 
-      const payload: any = { embeds: [embed], components };
+      const payload: any = { ...outgoing };
       if (customName) payload.username = customName;
       if (customAvatar) payload.avatar_url = customAvatar;
 
@@ -222,18 +248,23 @@ export async function POST(request: NextRequest, props: { params: Promise<{ guil
           Authorization: `Bot ${botToken}`,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-          embeds: [embed],
-          components
-        })
+        body: JSON.stringify(outgoing)
       });
     }
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({} as any));
       console.error('Discord API error:', error);
+      const reasons: string[] = [];
+      const walk = (node: any, trail: string) => {
+        if (!node || typeof node !== 'object') return;
+        if (Array.isArray(node._errors)) for (const e of node._errors) reasons.push(`${trail || 'body'}: ${e.message}`);
+        for (const [k, v] of Object.entries(node)) if (k !== '_errors') walk(v, trail ? `${trail}.${k}` : k);
+      };
+      walk((error as any)?.errors, '');
+      const base = (error as any)?.message ? `Discord: ${(error as any).message}` : 'Failed to send message';
       return NextResponse.json({
-        error: (error as any)?.message ? `Discord: ${(error as any).message}` : 'Failed to send message',
+        error: reasons.length ? `${base} (${reasons.slice(0, 3).join('; ')})` : base,
         details: error
       }, { status: response.status });
     }

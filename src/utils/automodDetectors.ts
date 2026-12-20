@@ -1,11 +1,18 @@
 /*!
- * Vorqul DS BOT - AutoMod Detectors
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Vorqul DS BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { logger } from '../utils/logger.js';
+import { safeRegexTest } from './safeRegex.js';
 export interface DetectionResult {
   matched: boolean;
   reason: string;
@@ -27,6 +34,33 @@ export function extractDomains(content: string): string[] {
       }
   }
   return domains;
+}
+
+export function extractLinks(content: string): string[] {
+  const found = content.match(/(?:https?:\/\/|www\.)[^\s<>"']+/gi) || [];
+  return found.map((link) => (/^www\./i.test(link) ? `https://${link}` : link));
+}
+
+export function matchesBlacklist(content: string, words: string[], mode: string | undefined): boolean {
+  const text = content.toLowerCase();
+  const whole = mode !== 'contains';
+  return words.some((raw) => {
+    const word = String(raw).trim().toLowerCase();
+    if (!word) return false;
+    if (!whole) return text.includes(word);
+    const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'iu').test(text);
+  });
+}
+
+export function isExempt(rule: any, channelId: string, roleIds: Iterable<string>): boolean {
+  if (!rule) return false;
+  if (Array.isArray(rule.exemptChannels) && rule.exemptChannels.includes(channelId)) return true;
+  if (Array.isArray(rule.exemptRoles) && rule.exemptRoles.length > 0) {
+    const have = new Set(roleIds);
+    return rule.exemptRoles.some((role: string) => have.has(role));
+  }
+  return false;
 }
 
 export function normalizeForMatching(input: string): string {
@@ -153,11 +187,9 @@ export function detectCustomRegex(content: string, rules: RegexRule[]): Detectio
 
   for (const rule of rules) {
     if (!rule?.pattern) continue;
-    const compiled = compile(rule);
-    if (!compiled) continue;
+    if (!compile(rule)) continue;
 
-    compiled.lastIndex = 0;
-    if (compiled.test(bounded)) {
+    if (safeRegexTest(rule.pattern, rule.flags || 'i', bounded)) {
       return {
         matched: true,
         reason: 'regex',

@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   Client,
   Guild,
@@ -46,15 +52,15 @@ interface AntiNukeConfig {
 }
 
 const ACTION_LABELS: Record<WatchedAction, string> = {
-  channelDelete: 'mazanie kanálov',
-  channelCreate: 'vytváranie kanálov',
-  roleDelete: 'mazanie rolí',
-  roleCreate: 'vytváranie rolí',
-  ban: 'banovanie členov',
-  kick: 'vyhadzovanie členov',
-  webhookCreate: 'vytváranie webhookov',
-  emojiDelete: 'mazanie emoji',
-  memberRoleUpdate: 'rozdávanie rolí',
+  channelDelete: 'channel deletion',
+  channelCreate: 'channel creation',
+  roleDelete: 'role deletion',
+  roleCreate: 'role creation',
+  ban: 'banning members',
+  kick: 'kicking members',
+  webhookCreate: 'webhook creation',
+  emojiDelete: 'emoji deletion',
+  memberRoleUpdate: 'mass role grants',
 };
 
 const DEFAULT_LIMITS: Record<WatchedAction, ActionLimit> = {
@@ -152,27 +158,27 @@ async function punish(
   try {
     if (config.punishment === 'ban') {
       await guild.members.ban(userId, { reason });
-      return 'zabanovaný';
+      return 'banned';
     }
 
     if (config.punishment === 'kick') {
-      if (!member) return 'nenájdený na serveri';
+      if (!member) return 'not found on the server';
       await member.kick(reason);
-      return 'vyhodený';
+      return 'kicked';
     }
 
-    if (!member) return 'nenájdený na serveri';
+    if (!member) return 'not found on the server';
     const me = guild.members.me;
     const removable = member.roles.cache.filter(
       (role) => role.id !== guild.id && !role.managed && (!me || role.position < me.roles.highest.position)
     );
 
-    if (removable.size === 0) return 'nemal odoberateľné role';
+    if (removable.size === 0) return 'had no removable roles';
     await member.roles.remove(removable, reason);
-    return `odobraté role (${removable.size})`;
+    return `roles removed (${removable.size})`;
   } catch (error) {
     logger.error('Anti-Nuke punishment failed:', error as Error);
-    return 'trest sa nepodarilo vykonať';
+    return 'the punishment failed';
   }
 }
 
@@ -191,14 +197,14 @@ async function report(
 
   const embed = new EmbedBuilder()
     .setColor(0xed4245)
-    .setTitle('🛡️ Anti-Nuke zasiahol')
+    .setTitle('🛡️ Anti-Nuke acted')
     .setDescription(
-      `<@${userId}> prekročil limit pre **${ACTION_LABELS[action]}**.\n` +
-        `Zaznamenaných akcií: **${count}** v okne ${config.limits[action].windowSeconds}s.`
+      `<@${userId}> went over the limit for **${ACTION_LABELS[action]}**.\n` +
+        `Actions recorded: **${count}** within ${config.limits[action].windowSeconds}s.`
     )
     .addFields(
-      { name: 'Používateľ', value: `<@${userId}> (\`${userId}\`)`, inline: true },
-      { name: 'Opatrenie', value: outcome, inline: true }
+      { name: 'User', value: `<@${userId}> (\`${userId}\`)`, inline: true },
+      { name: 'Punishment', value: outcome, inline: true }
     )
     .setTimestamp();
 
@@ -225,6 +231,8 @@ async function handle(guild: Guild, userId: string, action: WatchedAction): Prom
     punished.set(punishKey, Date.now());
 
     const outcome = await punish(guild, userId, action, count, config);
+    // A failed punishment must not buy the attacker a minute of free actions: allow an immediate retry.
+    if (outcome === 'the punishment failed' || outcome === 'had no removable roles') punished.delete(punishKey);
     await report(guild, userId, action, count, outcome, config);
 
     logger.warn(`[Anti-Nuke] ${userId} in ${guild.id}: ${action} x${count} -> ${outcome}`);
@@ -267,7 +275,9 @@ export default function antiNukeHandler(client: Client) {
       if (!guild) return;
 
       const settings = await GuildSettings.findOne({ guildId: guild.id }).catch(() => null);
-      if (!resolveAntiNukeConfig(settings)) return;
+      const watched = resolveAntiNukeConfig(settings);
+      // Skip the audit-log request when this action is not watched: guildMemberUpdate alone fires all day.
+      if (!watched || !watched.limits[action].enabled) return;
 
       const executor = await findExecutor(guild, auditType, getTargetId?.(...args));
       if (executor) await handle(guild, executor, action);

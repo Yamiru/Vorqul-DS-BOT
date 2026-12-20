@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -20,22 +26,23 @@ export default {
     .setName('coinflip')
     .setDescription('Flip a coin')
     .addStringOption(opt =>
-      opt.setName('volba')
+      opt.setName('choice')
         .setDescription('Your choice')
         .addChoices(
-          { name: 'Hlava', value: 'heads' },
-          { name: 'Orol', value: 'tails' }
+          { name: 'Heads', value: 'heads' },
+          { name: 'Tails', value: 'tails' }
         )
     )
     .addIntegerOption(opt =>
-      opt.setName('stazka')
+      opt.setName('bet')
         .setDescription('Bet (coins)')
         .setMinValue(1)
     ),
 
+  category: 'fun',
   async execute(interaction: ChatInputCommandInteraction) {
-    const choice = interaction.options.getString('volba');
-    const bet = interaction.options.getInteger('stazka');
+    const choice = interaction.options.getString('choice');
+    const bet = interaction.options.getInteger('bet');
     const db = getDatabase();
 
     const settings = await GuildSettings.findOne({ guildId: interaction.guildId });
@@ -43,24 +50,28 @@ export default {
     const currencyEmoji = economy.currencyEmoji;
 
     const result = Math.random() < 0.5 ? 'heads' : 'tails';
-    const resultText = result === 'heads' ? '👑 Hlava' : '🦅 Orol';
+    const resultText = result === 'heads' ? '👑 Heads' : '🦅 Tails';
 
     if (!bet) {
       const embed = new EmbedBuilder()
         .setTitle('🪙 Coinflip')
-        .setDescription(`Minca padla na: **${resultText}**`)
+        .setDescription(`The coin landed on: **${resultText}**`)
         .setColor(0xFFD700);
 
       if (choice) {
         const won = choice === result;
         embed.addFields({
-          name: won ? '🎉 Vyhral si!' : '😢 Prehral si!',
-          value: `Tipoval si: ${choice === 'heads' ? '👑 Hlava' : '🦅 Orol'}`
+          name: won ? '🎉 You won!' : '😢 You lost!',
+          value: `Your guess: ${choice === 'heads' ? '👑 Heads' : '🦅 Tails'}`
         });
         embed.setColor(won ? 0x00FF00 : 0xFF0000);
       }
 
       return interaction.reply({ embeds: [embed] });
+    }
+
+    if (!interaction.guildId) {
+      return interaction.reply({ content: '❌ Betting works only inside a server.', flags: MessageFlags.Ephemeral });
     }
 
     if (!gameAllowed(economy, 'coinflip')) {
@@ -123,12 +134,12 @@ export default {
 
     const embed = new EmbedBuilder()
       .setTitle('🪙 Coinflip - Gambling')
-      .setDescription(`Minca padla na: **${resultText}**`)
+      .setDescription(`The coin landed on: **${resultText}**`)
       .addFields(
-        { name: 'Your choice', value: choice === 'heads' ? '👑 Hlava' : '🦅 Orol', inline: true },
+        { name: 'Your choice', value: choice === 'heads' ? '👑 Heads' : '🦅 Tails', inline: true },
         { name: 'Bet', value: `${currencyEmoji} ${bet}`, inline: true },
         {
-          name: won ? '🎉 Win!' : '💸 Prehra',
+          name: won ? '🎉 Win!' : '💸 Loss',
           value: `${won ? '+' : ''}${currencyEmoji} ${winnings}`,
           inline: true
         },

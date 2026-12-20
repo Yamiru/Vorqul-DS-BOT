@@ -1,12 +1,19 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { NextAuthOptions, getServerSession } from 'next-auth';
-import { headers } from 'next/headers';
+import { decode } from 'next-auth/jwt';
+import { cookies, headers } from 'next/headers';
 import { requestIsHttps } from './requestProtocol';
 import DiscordProvider from 'next-auth/providers/discord';
 import crypto from 'crypto';
@@ -14,6 +21,7 @@ import fs from 'fs';
 import path from 'path';
 import { getDashboardSettings } from './guildSettings';
 import { fetchUserGuilds, fetchBotGuildIds } from './discordGuildCache';
+import { cleanRules } from '../../shared/panelAccess';
 
 const MANAGE_GUILD = BigInt(0x20);
 const ADMINISTRATOR = BigInt(0x8);
@@ -25,11 +33,6 @@ function ownerAllowlists(): { emails: string[]; ids: string[] } {
   };
 }
 
-// True when either allowlist is configured and this user is on it (or neither
-// list is configured, meaning the dashboard isn't restricted at all). Guild
-// managers let in only via hasAnyManagedGuild are NOT owner-tier: they can
-// run their own server, but not invite the bot to new ones or bypass the
-// dashboard's owner restriction elsewhere.
 export function isOwnerTier(userId: string | undefined | null, email: string | undefined | null): boolean {
   const { emails, ids } = ownerAllowlists();
   if (emails.length === 0 && ids.length === 0) return true;
@@ -42,11 +45,6 @@ export function dashboardIsRestricted(): boolean {
   return emails.length > 0 || ids.length > 0;
 }
 
-// Used when ALLOWED_EMAILS/ALLOWED_IDS restricts the dashboard: someone
-// outside those lists is still let in if they hold Admin/Manage Server or the
-// configured Manager role in at least one guild the BOT IS ACTUALLY IN - never
-// based on a server of theirs the bot has nothing to do with. Owning some
-// unrelated Discord server does not count.
 async function hasAnyManagedGuild(userId: string, accessToken: string): Promise<boolean> {
   const botToken = process.env.DISCORD_TOKEN;
   if (!botToken) return false;
@@ -65,11 +63,15 @@ async function hasAnyManagedGuild(userId: string, accessToken: string): Promise<
         const perms = BigInt(g.permissions || '0');
         if ((perms & ADMINISTRATOR) === ADMINISTRATOR || (perms & MANAGE_GUILD) === MANAGE_GUILD) return true;
       } catch {
-        // ignore malformed permission strings
+        /* vorqul */
       }
 
-      const roleId = String(getDashboardSettings(g.id)?.managerRoleId || '').trim();
-      if (!roleId) continue;
+      const guildSettings = getDashboardSettings(g.id);
+      const roleIds = [
+        String(guildSettings?.managerRoleId || '').trim(),
+        ...cleanRules(guildSettings?.panelAccess).map((r) => r.roleId)
+      ].filter(Boolean);
+      if (roleIds.length === 0) continue;
 
       try {
         const memberRes = await fetch(`https://discord.com/api/v10/guilds/${g.id}/members/${userId}`, {
@@ -77,9 +79,9 @@ async function hasAnyManagedGuild(userId: string, accessToken: string): Promise<
         });
         if (!memberRes.ok) continue;
         const member: any = await memberRes.json();
-        if (Array.isArray(member.roles) && member.roles.includes(roleId)) return true;
+        if (Array.isArray(member.roles) && member.roles.some((r: string) => roleIds.includes(r))) return true;
       } catch {
-        // guild not reachable with the bot token, skip
+        /* vorqul */
       }
     }
     return false;
@@ -88,12 +90,6 @@ async function hasAnyManagedGuild(userId: string, accessToken: string): Promise<
   }
 }
 
-// Memoized per process: getAuthOptions() (and therefore this) is called fresh
-// on every getAppSession(), and Next.js also loads this module separately per
-// route bundle. Without caching, a transient fs hiccup or a startup race
-// between bundles could hand out two different secrets, so a session cookie
-// encrypted by one route fails JWT decryption when read by another
-// (JWT_SESSION_ERROR / "decryption operation failed").
 let cachedSecret: string | null = null;
 
 const getSecret = (): string => {
@@ -117,9 +113,6 @@ const getSecret = (): string => {
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
     const generated = crypto.randomBytes(32).toString('hex');
     try {
-      // Exclusive create: if another process/bundle wins this race, fall
-      // through to the catch and read back whatever it wrote instead of
-      // using our own locally-generated value.
       fs.writeFileSync(file, generated, { encoding: 'utf-8', mode: 0o600, flag: 'wx' });
       cachedSecret = generated;
     } catch {
@@ -133,12 +126,28 @@ const getSecret = (): string => {
   }
 };
 
+let lastStaleCookieWarn = 0;
+
 export const getAuthOptions = (useSecureCookies?: boolean): NextAuthOptions => ({
+  logger: {
+    error(code, metadata) {
+      // A cookie made with an older NEXTAUTH_SECRET cannot be read. It is not a fault: the person signs in again.
+      if (code === 'JWT_SESSION_ERROR') {
+        if (Date.now() - lastStaleCookieWarn > 10 * 60_000) {
+          lastStaleCookieWarn = Date.now();
+          console.warn('[auth] A browser sent a session cookie made with another NEXTAUTH_SECRET. Sign in again. Shown at most once per 10 minutes.');
+        }
+        return;
+      }
+      console.error(`[next-auth][error][${code}]`, metadata);
+    }
+  },
   ...(useSecureCookies === undefined ? {} : { useSecureCookies }),
   providers: [
     DiscordProvider({
       clientId: (process.env.DISCORD_CLIENT_ID || '').trim(),
       clientSecret: (process.env.DISCORD_CLIENT_SECRET || '').trim(),
+      issuer: 'https://discord.com',
       authorization: {
         params: {
           scope: 'identify email guilds',
@@ -156,10 +165,6 @@ export const getAuthOptions = (useSecureCookies?: boolean): NextAuthOptions => (
       if ((profile as any)?.verified === false) return false;
       if (isOwnerTier(userId, email)) return true;
 
-      // Not on either owner allowlist - still let them in if they manage at
-      // least one guild (Admin/Manage Server, or the configured Manager
-      // role). Every guild route re-checks this, so they only ever reach
-      // guilds they run.
       const accessToken = account?.access_token;
       if (userId && accessToken && (await hasAnyManagedGuild(userId, accessToken))) return true;
 
@@ -187,7 +192,6 @@ export const getAuthOptions = (useSecureCookies?: boolean): NextAuthOptions => (
     async session({ session, token }) {
       if (session.user) {
         (session.user as any).id = token.id;
-        (session as any).accessToken = token.accessToken;
         (session as any).expiresAt = token.expiresAt;
         (session as any).expired = token.expired === true;
         (session as any).isOwnerTier = token.isOwnerTier !== false;
@@ -204,7 +208,36 @@ export const getAuthOptions = (useSecureCookies?: boolean): NextAuthOptions => (
 
 export const authOptions: NextAuthOptions = getAuthOptions();
 
+function readSessionCookie(cookieStore: Awaited<ReturnType<typeof cookies>>, baseName: string): string | null {
+  const direct = cookieStore.get(baseName)?.value;
+  if (direct) return direct;
+  const chunks: string[] = [];
+  for (let i = 0; i < 16; i++) {
+    const part = cookieStore.get(`${baseName}.${i}`)?.value;
+    if (!part) break;
+    chunks.push(part);
+  }
+  return chunks.length > 0 ? chunks.join('') : null;
+}
+
 export async function getAppSession() {
   const h = await headers();
-  return getServerSession(getAuthOptions(requestIsHttps(h)));
+  const secure = requestIsHttps(h);
+  const session: any = await getServerSession(getAuthOptions(secure));
+  if (!session) return null;
+  try {
+    const cookieStore = await cookies();
+    const raw =
+      readSessionCookie(cookieStore, '__Secure-next-auth.session-token') ||
+      readSessionCookie(cookieStore, 'next-auth.session-token');
+    if (raw) {
+      const jwt = await decode({ token: raw, secret: getSecret() });
+      if (jwt?.accessToken) {
+        session.accessToken = jwt.accessToken;
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return session;
 }

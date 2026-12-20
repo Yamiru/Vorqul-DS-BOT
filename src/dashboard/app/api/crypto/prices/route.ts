@@ -1,20 +1,35 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { NextRequest, NextResponse } from 'next/server';
+import { rateLimit, clientIp } from '@/lib/rateLimit';
 
 const priceCache: Map<string, { data: any; timestamp: number }> = new Map();
 const CACHE_DURATION = 60 * 1000;
 
 export async function GET(request: NextRequest) {
+  // Public route that calls CoinGecko on a cache miss, so one client must not drain the upstream quota.
+  if (!rateLimit(`crypto-prices:${clientIp(request)}`, 30, 60_000)) {
+    return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
+  }
   try {
     const { searchParams } = new URL(request.url);
     const symbols = searchParams.get('symbols') || 'BTC,ETH';
     const currency = searchParams.get('currency') || 'USD';
+
+    if (!/^[A-Za-z0-9,._-]{1,100}$/.test(symbols) || symbols.split(',').length > 20 || !/^[A-Za-z]{3,5}$/.test(currency)) {
+      return NextResponse.json({ error: 'Invalid symbols or currency' }, { status: 400 });
+    }
 
     const cacheKey = `${symbols}-${currency}`;
     const cached = priceCache.get(cacheKey);
@@ -83,6 +98,7 @@ export async function GET(request: NextRequest) {
       updatedAt: new Date().toISOString()
     };
 
+    if (priceCache.size >= 200) priceCache.clear();
     priceCache.set(cacheKey, { data: result, timestamp: Date.now() });
 
     return NextResponse.json(result);

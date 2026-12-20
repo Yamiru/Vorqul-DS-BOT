@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -16,10 +22,13 @@ import {
 } from 'discord.js';
 import axios from 'axios';
 import { EmbedHelper } from '../../../utils/embedHelper.js';
-import { UserData } from '../../../utils/models.js';
+import { GuildSettings, UserData } from '../../../utils/models.js';
+import { getGameSetting } from '../../../utils/gameRegistry.js';
+import { loadQuests } from '../../modules/activity.js';
 import type { Command } from '../../types.js';
 
-const REWARD_COINS = 50;
+const DAILY_REWARDED_ANSWERS = 20;
+
 const REWARD_XP = 25;
 
 const command: Command = {
@@ -59,7 +68,7 @@ const command: Command = {
 
   category: 'fun',
   guildOnly: true,
-  cooldown: 10,
+  cooldown: 30,
 
   execute: async (interaction: ChatInputCommandInteraction) => {
     await interaction.deferReply();
@@ -70,7 +79,7 @@ const command: Command = {
     const odId = interaction.user.id;
 
     try {
-      let apiUrl = `https://opentdb.com/api.php?amount=1&type=multiple&difficulty=${difficulty}`;
+      let apiUrl = `https://opentdb.com/api.php?amount=1&type=multiple&encode=url3986&difficulty=${difficulty}`;
       if (category !== 'random') {
         apiUrl += `&category=${category}`;
       }
@@ -85,9 +94,12 @@ const command: Command = {
       }
 
       const question = response.data.results[0];
-      const correctAnswer = decodeHtml(question.correct_answer);
+      const settings = await GuildSettings.findOne({ guildId });
+      const seconds = Number(getGameSetting(settings, 'trivia', 'timeoutSeconds'));
+      const rewardCoins = Number(getGameSetting(settings, 'trivia', 'rewardCoins'));
+      const correctAnswer = decodeURIComponent(question.correct_answer);
       const allAnswers = [
-        ...question.incorrect_answers.map((a: string) => decodeHtml(a)),
+        ...question.incorrect_answers.map((a: string) => decodeURIComponent(a)),
         correctAnswer
       ].sort(() => Math.random() - 0.5);
 
@@ -106,12 +118,12 @@ const command: Command = {
       const embed = new EmbedBuilder()
         .setTitle('🎯 Trivia Time!')
         .setDescription(
-          `**Category:** ${decodeHtml(question.category)}\n` +
+          `**Category:** ${decodeURIComponent(question.category)}\n` +
           `**Difficulty:** ${difficultyEmoji} ${difficulty.charAt(0).toUpperCase() + difficulty.slice(1)}\n\n` +
-          `**Question:**\n${decodeHtml(question.question)}`
+          `**Question:**\n${decodeURIComponent(question.question)}`
         )
         .setColor('#5865F2')
-        .setFooter({ text: `Reward: ${Math.round(REWARD_COINS * difficultyMultiplier)} coins + ${Math.round(REWARD_XP * difficultyMultiplier)} XP • 30 seconds to answer` })
+        .setFooter({ text: `Reward: ${Math.round(rewardCoins * difficultyMultiplier)} coins + ${Math.round(REWARD_XP * difficultyMultiplier)} XP • ${seconds} seconds to answer` })
         .setTimestamp();
 
       const buttons = allAnswers.map((answer, index) =>
@@ -133,13 +145,18 @@ const command: Command = {
         components: rows
       });
 
+      let collected;
       try {
-        const collected = await reply.awaitMessageComponent({
+        collected = await reply.awaitMessageComponent({
           filter: (i) => i.user.id === odId,
-          time: 30000,
+          time: seconds * 1000,
           componentType: ComponentType.Button
         });
+      } catch {
+        collected = null;
+      }
 
+      if (collected) {
         const selectedIndex = parseInt(collected.customId.split('_')[1]);
         const selectedAnswer = allAnswers[selectedIndex];
         const isCorrect = selectedAnswer === correctAnswer;
@@ -169,19 +186,31 @@ const command: Command = {
         }
 
         if (isCorrect) {
-          const coins = Math.round(REWARD_COINS * difficultyMultiplier);
+          const coins = Math.round(rewardCoins * difficultyMultiplier);
           const xp = Math.round(REWARD_XP * difficultyMultiplier);
 
-          await UserData.findOneAndUpdate(
-            { odId, guildId },
-            { $inc: { balance: coins, xp: xp, totalXp: xp } },
-            { upsert: true }
-          );
+          // Daily cap: rewarded answers are counted in the quest record, so the limit survives restarts.
+          const quests = await loadQuests(guildId, odId, new Date());
+          const dayPrefix = `trivia_${new Date().toISOString().slice(0, 10)}_`;
+          const rewardedToday = quests.claimedQuests.filter((k: string) => k.startsWith(dayPrefix)).length;
+          const capped = rewardedToday >= DAILY_REWARDED_ANSWERS;
+
+          if (!capped) {
+            quests.claimedQuests.push(`${dayPrefix}${rewardedToday + 1}`);
+            await quests.save();
+            await UserData.findOneAndUpdate(
+              { odId, guildId },
+              { $inc: { balance: coins, xp: xp, totalXp: xp } },
+              { upsert: true }
+            );
+          }
 
           embed.setColor('#57F287');
           embed.addFields({
             name: '✅ Correct!',
-            value: `You earned **${coins} coins** and **${xp} XP**!`,
+            value: capped
+              ? `Correct! You reached the daily limit of ${DAILY_REWARDED_ANSWERS} rewarded answers, so there is no reward until tomorrow.`
+              : `You earned **${coins} coins** and **${xp} XP**!`,
             inline: false
           });
         } else {
@@ -194,7 +223,7 @@ const command: Command = {
         }
 
         await collected.update({ embeds: [embed], components: updatedRows });
-      } catch {
+      } else {
         const timeoutButtons = allAnswers.map((answer, index) =>
           new ButtonBuilder()
             .setCustomId(`trivia_timeout_${index}`)
@@ -226,19 +255,5 @@ const command: Command = {
     }
   }
 };
-
-function decodeHtml(html: string): string {
-  return html
-    .replace(/&quot;/g, '"')
-    .replace(/&#039;/g, "'")
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&eacute;/g, 'é')
-    .replace(/&ouml;/g, 'ö')
-    .replace(/&uuml;/g, 'ü')
-    .replace(/&auml;/g, 'ä')
-    .replace(/&szlig;/g, 'ß');
-}
 
 export default command;

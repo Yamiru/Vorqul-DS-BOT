@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -17,6 +23,26 @@ import { GuildSettings } from '../../../utils/models.js';
 import { applyNickname, validateNickname } from '../../modules/botIdentity.js';
 import { invalidateGuildCache } from '../../../utils/guildCache.js';
 import { languageChoices } from '../../../shared/languages.js';
+import { isModuleEnabled, KEY_TO_COLUMN } from '../../../shared/settingsSchema.js';
+import { MODULES, LINKED_CONFIG } from '../../../shared/moduleRegistry.js';
+import { ensureControlPanel } from '../../modules/tempChannelControl.js';
+
+function withSwitch(settings: any, key: string, enabled: boolean): Record<string, any> {
+  const current = settings.modules?.[key];
+  const value = current && typeof current === 'object' ? { ...current, enabled } : enabled;
+  return { ...settings.modules, [key]: value };
+}
+
+function saveSection(guildId: string, settings: any, key: string, columns: Record<string, any>) {
+  return GuildSettings.updateOne(
+    { guildId },
+    { $set: { ...columns, modules: withSwitch(settings, key, true) } },
+    { upsert: true }
+  );
+}
+
+const given = (values: Record<string, any>) =>
+  Object.fromEntries(Object.entries(values).filter(([, value]) => value !== null && value !== undefined));
 
 export default {
   data: new SlashCommandBuilder()
@@ -31,7 +57,7 @@ export default {
       sub.setName('module')
         .setDescription('Zapni/vypni modul')
         .addStringOption(opt =>
-          opt.setName('modul')
+          opt.setName('module')
             .setDescription('Module name')
             .setRequired(true)
             .addChoices(
@@ -46,15 +72,14 @@ export default {
               { name: 'Logs', value: 'logs' },
               { name: 'Starboard', value: 'starboard' },
               { name: 'Anti-Raid', value: 'antiRaid' },
-              { name: 'Anti-Ad', value: 'antiAd' },
-              { name: 'Filter', value: 'filter' },
+              { name: 'AutoMod', value: 'automod' },
               { name: 'Temp Channels', value: 'tempChannels' },
               { name: 'Invites Tracking', value: 'invites' },
               { name: 'Message Stats', value: 'messageStats' },
               { name: 'Voice Stats', value: 'voiceStats' },
               { name: 'Giveaways', value: 'giveaways' },
-              { name: 'Fun/Games', value: 'fun' },
-              { name: 'Social Feeds', value: 'socialFeeds' }
+              { name: 'Fun/Games', value: 'games' },
+              { name: 'Social Feeds', value: 'feeds' }
             )
         )
         .addBooleanOption(opt =>
@@ -91,7 +116,7 @@ export default {
     )
     .addSubcommand(sub =>
       sub.setName('leveling')
-        .setDescription('Nastavenie levelingu')
+        .setDescription('Leveling settings')
         .addIntegerOption(opt =>
           opt.setName('xp')
             .setDescription('XP per message')
@@ -112,7 +137,7 @@ export default {
     )
     .addSubcommand(sub =>
       sub.setName('economy')
-        .setDescription('Nastavenie ekonomiky')
+        .setDescription('Economy settings')
         .addStringOption(opt =>
           opt.setName('currency')
             .setDescription('Currency name')
@@ -125,16 +150,12 @@ export default {
           opt.setName('daily')
             .setDescription('Daily odmena')
             .setMinValue(1)
-        )
-        .addIntegerOption(opt =>
-          opt.setName('weekly')
-            .setDescription('Weekly odmena')
-            .setMinValue(1)
+            .setMaxValue(1_000_000)
         )
     )
     .addSubcommand(sub =>
       sub.setName('starboard')
-        .setDescription('Nastavenie starboardu')
+        .setDescription('Starboard settings')
         .addChannelOption(opt =>
           opt.setName('channel')
             .setDescription('Starboard channel')
@@ -148,7 +169,7 @@ export default {
         )
         .addStringOption(opt =>
           opt.setName('emoji')
-            .setDescription('Emoji pre starboard')
+            .setDescription('Emoji for the starboard')
         )
     )
     .addSubcommand(sub =>
@@ -167,6 +188,11 @@ export default {
         .addStringOption(opt =>
           opt.setName('name')
             .setDescription('Default name ({user})')
+        )
+        .addChannelOption(opt =>
+          opt.setName('control')
+            .setDescription('Text channel where players lock, limit and password their channel')
+            .addChannelTypes(ChannelType.GuildText)
         )
     )
     .addSubcommand(sub =>
@@ -193,14 +219,16 @@ export default {
       sub.setName('nickname')
         .setDescription('Meno bota na tomto serveri')
         .addStringOption(opt =>
-          opt.setName('meno')
-            .setDescription('Nové meno, alebo "reset" pre návrat na globálne')
+          opt.setName('name')
+            .setDescription('New name, or "reset" to go back to the global one')
             .setRequired(true)
             .setMaxLength(32)
         )
     ),
 
   permissions: [PermissionFlagsBits.ManageGuild],
+
+  guildOnly: true,
 
   async execute(interaction: ChatInputCommandInteraction) {
     const subcommand = interaction.options.getSubcommand();
@@ -210,38 +238,13 @@ export default {
     if (subcommand === 'view') {
       const modules = settings.modules || {};
 
-      const moduleList = [
-        { name: 'Leveling', key: 'leveling', emoji: '📈' },
-        { name: 'Economy', key: 'economy', emoji: '💰' },
-        { name: 'Moderation', key: 'moderation', emoji: '🔨' },
-        { name: 'Tickets', key: 'tickets', emoji: '🎫' },
-        { name: 'Suggestions', key: 'suggestions', emoji: '💡' },
-        { name: 'Verification', key: 'verification', emoji: '✅' },
-        { name: 'Welcome', key: 'welcome', emoji: '👋' },
-        { name: 'Goodbye', key: 'goodbye', emoji: '👋' },
-        { name: 'Logs', key: 'logs', emoji: '📋' },
-        { name: 'Starboard', key: 'starboard', emoji: '⭐' },
-        { name: 'Anti-Raid', key: 'antiRaid', emoji: '🛡️' },
-        { name: 'Anti-Ad', key: 'antiAd', emoji: '🚫' },
-        { name: 'Filter', key: 'filter', emoji: '🔇' },
-        { name: 'Temp Channels', key: 'tempChannels', emoji: '🔊' },
-        { name: 'Invites', key: 'invites', emoji: '📨' },
-        { name: 'Message Stats', key: 'messageStats', emoji: '💬' },
-        { name: 'Voice Stats', key: 'voiceStats', emoji: '🎤' },
-        { name: 'Giveaways', key: 'giveaways', emoji: '🎉' },
-        { name: 'Fun/Games', key: 'fun', emoji: '🎮' },
-        { name: 'Social Feeds', key: 'socialFeeds', emoji: '📡' }
-      ];
+      const state = MODULES.map(m => ({
+        text: `${m.emoji} ${m.key}`,
+        on: isModuleEnabled({ modules }, m.key, m.defaultEnabled)
+      }));
 
-      const enabled = moduleList
-        .filter(m => modules[m.key]?.enabled !== false)
-        .map(m => `${m.emoji} ${m.name}`)
-        .join('\n') || 'None';
-
-      const disabled = moduleList
-        .filter(m => modules[m.key]?.enabled === false)
-        .map(m => `${m.emoji} ${m.name}`)
-        .join('\n') || 'None';
+      const enabled = state.filter(m => m.on).map(m => m.text).join(', ').slice(0, 1024) || 'None';
+      const disabled = state.filter(m => !m.on).map(m => m.text).join(', ').slice(0, 1024) || 'None';
 
       const embed = new EmbedBuilder()
         .setTitle('⚙️ Server settings')
@@ -249,8 +252,8 @@ export default {
           { name: 'Prefix', value: `\`${settings.prefix || '!'}\``, inline: true },
           { name: 'Jazyk', value: settings.language || 'en', inline: true },
           { name: '\u200B', value: '\u200B', inline: true },
-          { name: '✅ Enabled modules', value: enabled, inline: true },
-          { name: '❌ Disabled modules', value: disabled, inline: true }
+          { name: '✅ Enabled modules', value: enabled },
+          { name: '❌ Disabled modules', value: disabled }
         )
         .setColor(0x3498DB)
         .setFooter({ text: 'Use /settings module to change' });
@@ -259,23 +262,24 @@ export default {
     }
 
     else if (subcommand === 'module') {
-      const moduleName = interaction.options.getString('modul', true);
+      const moduleName = interaction.options.getString('module', true);
       const enabled = interaction.options.getBoolean('enabled', true);
 
-      if (!settings.modules) settings.modules = {};
-      if (!settings.modules[moduleName]) settings.modules[moduleName] = {};
-      settings.modules[moduleName].enabled = enabled;
+      const columns: Record<string, any> = { modules: withSwitch(settings, moduleName, enabled) };
+      // The feature's own switch (tickets.enabled, ...) must follow, otherwise the dashboard shows two different states.
+      const linked = LINKED_CONFIG[moduleName];
+      if (linked && KEY_TO_COLUMN[linked]) columns[KEY_TO_COLUMN[linked]] = { ...(settings as any)[linked], enabled };
 
       await GuildSettings.updateOne(
         { guildId: interaction.guildId },
-        { $set: { modules: settings.modules } },
+        { $set: columns },
         { upsert: true }
       );
 
       await interaction.reply({
         embeds: [
           new EmbedBuilder()
-            .setTitle(`${enabled ? '✅' : '❌'} Modul ${moduleName}`)
+            .setTitle(`${enabled ? '✅' : '❌'} Module ${moduleName}`)
             .setDescription(`Module is now ${enabled ? 'enabled' : 'disabled'}.`)
             .setColor(enabled ? 0x00FF00 : 0xFF0000)
         ],
@@ -287,17 +291,10 @@ export default {
       const channel = interaction.options.getChannel('channel');
       const message = interaction.options.getString('message');
 
-      if (!settings.modules) settings.modules = {};
-      if (!settings.modules.welcome) settings.modules.welcome = { enabled: true };
-
-      if (channel) settings.modules.welcome.channel = channel.id;
-      if (message) settings.modules.welcome.message = message;
-
-      await GuildSettings.updateOne(
-        { guildId: interaction.guildId },
-        { $set: { modules: settings.modules } },
-        { upsert: true }
-      );
+      await saveSection(interaction.guildId!, settings, 'welcome', given({
+        welcome_channel: channel?.id,
+        welcome_message: message
+      }));
 
       const embed = new EmbedBuilder()
         .setTitle('✅ Welcome set')
@@ -313,17 +310,10 @@ export default {
       const channel = interaction.options.getChannel('channel');
       const message = interaction.options.getString('message');
 
-      if (!settings.modules) settings.modules = {};
-      if (!settings.modules.goodbye) settings.modules.goodbye = { enabled: true };
-
-      if (channel) settings.modules.goodbye.channel = channel.id;
-      if (message) settings.modules.goodbye.message = message;
-
-      await GuildSettings.updateOne(
-        { guildId: interaction.guildId },
-        { $set: { modules: settings.modules } },
-        { upsert: true }
-      );
+      await saveSection(interaction.guildId!, settings, 'goodbye', given({
+        goodbye_channel: channel?.id,
+        goodbye_message: message
+      }));
 
       await interaction.reply({
         content: '✅ Goodbye settings saved.',
@@ -336,18 +326,13 @@ export default {
       const cooldown = interaction.options.getInteger('cooldown');
       const announce = interaction.options.getChannel('announce');
 
-      if (!settings.modules) settings.modules = {};
-      if (!settings.modules.leveling) settings.modules.leveling = { enabled: true };
-
-      if (xp) settings.modules.leveling.xpPerMessage = xp;
-      if (cooldown !== null) settings.modules.leveling.xpCooldown = cooldown;
-      if (announce) settings.modules.leveling.levelUpChannel = announce.id;
-
-      await GuildSettings.updateOne(
-        { guildId: interaction.guildId },
-        { $set: { modules: settings.modules } },
-        { upsert: true }
-      );
+      await saveSection(interaction.guildId!, settings, 'leveling', {
+        leveling: {
+          ...settings.leveling,
+          enabled: true,
+          ...given({ xpMin: xp, xpMax: xp, xpCooldown: cooldown, levelUpChannel: announce?.id })
+        }
+      });
 
       await interaction.reply({
         content: '✅ Leveling settings saved.',
@@ -356,24 +341,17 @@ export default {
     }
 
     else if (subcommand === 'economy') {
-      const currency = interaction.options.getString('currency');
-      const emoji = interaction.options.getString('emoji');
-      const daily = interaction.options.getInteger('daily');
-      const weekly = interaction.options.getInteger('weekly');
-
-      if (!settings.modules) settings.modules = {};
-      if (!settings.modules.economy) settings.modules.economy = { enabled: true };
-
-      if (currency) settings.modules.economy.currencyName = currency;
-      if (emoji) settings.modules.economy.currencyEmoji = emoji;
-      if (daily) settings.modules.economy.dailyAmount = daily;
-      if (weekly) settings.modules.economy.weeklyAmount = weekly;
-
-      await GuildSettings.updateOne(
-        { guildId: interaction.guildId },
-        { $set: { modules: settings.modules } },
-        { upsert: true }
-      );
+      await saveSection(interaction.guildId!, settings, 'economy', {
+        economy: {
+          ...settings.economy,
+          enabled: true,
+          ...given({
+            currencyName: interaction.options.getString('currency'),
+            currencyEmoji: interaction.options.getString('emoji'),
+            dailyAmount: interaction.options.getInteger('daily')
+          })
+        }
+      });
 
       await interaction.reply({
         content: '✅ Economy settings saved.',
@@ -382,22 +360,17 @@ export default {
     }
 
     else if (subcommand === 'starboard') {
-      const channel = interaction.options.getChannel('channel');
-      const threshold = interaction.options.getInteger('threshold');
-      const emoji = interaction.options.getString('emoji');
-
-      if (!settings.modules) settings.modules = {};
-      if (!settings.modules.starboard) settings.modules.starboard = { enabled: true };
-
-      if (channel) settings.modules.starboard.channel = channel.id;
-      if (threshold) settings.modules.starboard.threshold = threshold;
-      if (emoji) settings.modules.starboard.emoji = emoji;
-
-      await GuildSettings.updateOne(
-        { guildId: interaction.guildId },
-        { $set: { modules: settings.modules } },
-        { upsert: true }
-      );
+      await saveSection(interaction.guildId!, settings, 'starboard', {
+        starboard: {
+          ...settings.starboard,
+          enabled: true,
+          ...given({
+            channelId: interaction.options.getChannel('channel')?.id,
+            threshold: interaction.options.getInteger('threshold'),
+            emoji: interaction.options.getString('emoji')
+          })
+        }
+      });
 
       await interaction.reply({
         content: '✅ Starboard settings saved.',
@@ -406,22 +379,21 @@ export default {
     }
 
     else if (subcommand === 'tempchannels') {
-      const trigger = interaction.options.getChannel('trigger');
-      const category = interaction.options.getChannel('category');
-      const name = interaction.options.getString('name');
+      await saveSection(interaction.guildId!, settings, 'tempChannels', {
+        temp_channels: {
+          ...settings.tempChannels,
+          enabled: true,
+          ...given({
+            hubChannel: interaction.options.getChannel('trigger')?.id,
+            category: interaction.options.getChannel('category')?.id,
+            nameFormat: interaction.options.getString('name'),
+            controlChannel: interaction.options.getChannel('control')?.id
+          })
+        }
+      });
 
-      if (!settings.modules) settings.modules = {};
-      if (!settings.modules.tempChannels) settings.modules.tempChannels = { enabled: true };
-
-      if (trigger) settings.modules.tempChannels.triggerChannel = trigger.id;
-      if (category) settings.modules.tempChannels.category = category.id;
-      if (name) settings.modules.tempChannels.defaultName = name;
-
-      await GuildSettings.updateOne(
-        { guildId: interaction.guildId },
-        { $set: { modules: settings.modules } },
-        { upsert: true }
-      );
+      const control = interaction.options.getChannel('control');
+      if (control && interaction.guild) await ensureControlPanel(interaction.guild, control.id);
 
       await interaction.reply({
         content: '✅ Temp Channels settings saved.',
@@ -430,7 +402,11 @@ export default {
     }
 
     else if (subcommand === 'prefix') {
-      const prefix = interaction.options.getString('prefix', true);
+      const prefix = interaction.options.getString('prefix', true).trim();
+      if (!prefix || /\s/.test(prefix)) {
+        await interaction.reply({ content: '❌ The prefix cannot be empty or contain spaces.', flags: MessageFlags.Ephemeral });
+        return;
+      }
 
       await GuildSettings.updateOne(
         { guildId: interaction.guildId },
@@ -445,7 +421,7 @@ export default {
     }
 
     else if (subcommand === 'nickname') {
-      const raw = interaction.options.getString('meno', true).trim();
+      const raw = interaction.options.getString('name', true).trim();
       const clearing = ['reset', 'default', 'none', 'zrusit', 'zrušiť'].includes(raw.toLowerCase());
 
       if (!clearing) {
@@ -473,8 +449,8 @@ export default {
 
       await interaction.reply({
         content: clearing
-          ? '✅ Bot sa na tomto serveri volá zase svojím globálnym menom.'
-          : `✅ Bot sa na tomto serveri volá **${nickname}**. Na iných serveroch to nič nemení.`,
+          ? '✅ The bot uses its global name on this server again.'
+          : `✅ The bot is now called **${nickname}** on this server. Other servers are not affected.`,
         flags: MessageFlags.Ephemeral
       });
     }

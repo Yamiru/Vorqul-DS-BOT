@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -16,6 +22,7 @@ import { UserData, WeeklyDigest } from '../../../utils/models.js';
 import { formatNumber } from '../../../utils/helpers.js';
 import config from '../../../config/config.json' with { type: 'json' };
 import type { Command } from '../../types.js';
+import { getDatabase } from '../../../utils/database.js';
 
 const command: Command = {
   data: new SlashCommandBuilder()
@@ -136,14 +143,32 @@ async function generateDigest(guildId: string, guild: any) {
 
   const totalMessages = activeUsers.reduce((sum, u) => sum + u.messages, 0);
 
+  // The analytics tables key days by the bot's local date, so the week start must be formatted the same way (toISOString would shift it by the UTC offset).
+  const startKey = `${weekStart.getFullYear()}-${String(weekStart.getMonth() + 1).padStart(2, '0')}-${String(weekStart.getDate()).padStart(2, '0')}`;
+  const dailyRows = await getDatabase().find<any>('analytics_daily', { guild_id: guildId });
+  const leftMembers = dailyRows
+    .filter((r) => String(r.date || '') >= startKey)
+    .reduce((sum, r) => sum + (Number(r.leaves) || 0), 0);
+
+  const channelRows = await getDatabase().find<any>('analytics_channel_days', { guild_id: guildId });
+  const perChannel = new Map<string, number>();
+  for (const r of channelRows) {
+    if (String(r.date || '') < startKey) continue;
+    perChannel.set(r.channel_id, (perChannel.get(r.channel_id) || 0) + (Number(r.messages) || 0));
+  }
+  const topChannels = [...perChannel.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([channelId, messages]) => ({ channelId, messages }));
+
   const digestData = {
     guildId,
     weekStart,
     totalMessages,
     activeUsers: activeUsers.length,
     newMembers,
-    leftMembers: 0,
-    topChannels: [],
+    leftMembers,
+    topChannels,
     topUsers,
     highlights: []
   };

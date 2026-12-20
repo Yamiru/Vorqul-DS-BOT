@@ -1,15 +1,22 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { SlashCommandBuilder, ChatInputCommandInteraction, EmbedBuilder, MessageFlags } from 'discord.js';
 import { UserData, GuildSettings } from '../../../../utils/models.js';
 import { resolveEconomy } from '../../../../shared/featureConfig.js';
 import { formatNumber } from '../../../../utils/helpers.js';
 import { getDatabase } from '../../../../utils/database.js';
+import { withLock } from '../../../../utils/moderation.js';
 import type { Command } from '../../../types.js';
 
 function parseAmount(input: string, available: number): number | null {
@@ -25,22 +32,22 @@ function parseAmount(input: string, available: number): number | null {
 const command: Command = {
   data: new SlashCommandBuilder()
     .setName('bank')
-    .setDescription('Ulož si peniaze do banky, kde ti ich nikto neukradne')
+    .setDescription('Keep money in the bank, where nobody can steal it')
     .addSubcommand(sub =>
-      sub.setName('balance').setDescription('Zostatok v hotovosti a v banke'))
+      sub.setName('balance').setDescription('Show your cash and bank balance'))
     .addSubcommand(sub =>
-      sub.setName('deposit').setDescription('Vlož peniaze do banky')
-        .addStringOption(opt => opt.setName('suma')
-          .setDescription('Číslo alebo "all"').setRequired(true)))
+      sub.setName('deposit').setDescription('Put money in the bank')
+        .addStringOption(opt => opt.setName('amount')
+          .setDescription('A number or "all"').setRequired(true)))
     .addSubcommand(sub =>
-      sub.setName('withdraw').setDescription('Vyber peniaze z banky')
-        .addStringOption(opt => opt.setName('suma')
-          .setDescription('Číslo alebo "all"').setRequired(true))),
+      sub.setName('withdraw').setDescription('Take money out of the bank')
+        .addStringOption(opt => opt.setName('amount')
+          .setDescription('A number or "all"').setRequired(true))),
 
   category: 'economy',
   guildOnly: true,
 
-  execute: async (interaction: ChatInputCommandInteraction) => {
+  execute: (interaction: ChatInputCommandInteraction) => withLock(`econ:${interaction.guildId}:${interaction.user.id}`, async () => {
     const guildId = interaction.guildId!;
     const userId = interaction.user.id;
     const sub = interaction.options.getSubcommand();
@@ -52,7 +59,7 @@ const command: Command = {
     if (!economy.bankEnabled) {
       await interaction.reply({
         embeds: [new EmbedBuilder().setColor(0xed4245)
-          .setDescription('Banka je na tomto serveri vypnutá.')],
+          .setDescription('The bank is turned off on this server.')],
         flags: MessageFlags.Ephemeral
       });
       return;
@@ -86,18 +93,18 @@ const command: Command = {
       await interaction.reply({
         embeds: [new EmbedBuilder()
           .setColor(0x57f287)
-          .setTitle(`${emoji} Účet používateľa ${interaction.user.username}`)
+          .setTitle(`${emoji} ${interaction.user.username}'s account`)
           .addFields(
-            { name: 'Hotovosť', value: `${emoji} ${formatNumber(cash)}`, inline: true },
-            { name: 'Banka', value: `${emoji} ${formatNumber(bank)}`, inline: true },
-            { name: 'Spolu', value: `${emoji} ${formatNumber(cash + bank)}`, inline: true }
+            { name: 'Cash', value: `${emoji} ${formatNumber(cash)}`, inline: true },
+            { name: 'Bank', value: `${emoji} ${formatNumber(bank)}`, inline: true },
+            { name: 'Total', value: `${emoji} ${formatNumber(cash + bank)}`, inline: true }
           )
-          .setFooter({ text: 'Peniaze v banke sa nedajú ukradnúť.' })]
+          .setFooter({ text: 'Money in the bank cannot be stolen.' })]
       });
       return;
     }
 
-    const raw = interaction.options.getString('suma', true);
+    const raw = interaction.options.getString('amount', true);
     const isDeposit = sub === 'deposit';
     const available = isDeposit ? cash : bank;
     const amount = parseAmount(raw, available);
@@ -105,7 +112,7 @@ const command: Command = {
     if (amount === null) {
       await interaction.reply({
         embeds: [new EmbedBuilder().setColor(0xed4245)
-          .setDescription('Zadaj kladné číslo alebo `all`.')]
+          .setDescription('Give a positive number or `all`.')]
       });
       return;
     }
@@ -113,7 +120,7 @@ const command: Command = {
     if (available <= 0) {
       await interaction.reply({
         embeds: [new EmbedBuilder().setColor(0xed4245)
-          .setDescription(isDeposit ? 'Nemáš žiadnu hotovosť.' : 'V banke nemáš nič.')]
+          .setDescription(isDeposit ? 'You have no cash.' : 'Your bank account is empty.')]
       });
       return;
     }
@@ -121,7 +128,7 @@ const command: Command = {
     if (amount > available) {
       await interaction.reply({
         embeds: [new EmbedBuilder().setColor(0xed4245)
-          .setDescription(`Toľko nemáš. K dispozícii: ${emoji} **${formatNumber(available)}**.`)]
+          .setDescription(`You do not have that much. Available: ${emoji} **${formatNumber(available)}**.`)]
       });
       return;
     }
@@ -130,39 +137,40 @@ const command: Command = {
     const sourceColumn = isDeposit ? 'balance' : 'bank';
     const destColumn = isDeposit ? 'bank' : 'balance';
 
-    const debited = await db.decrementIfAtLeast('user_data', sourceColumn, amount, {
-      user_id: userId,
-      guild_id: guildId
+    const rowWhere = { user_id: userId, guild_id: guildId };
+    // One transaction: a failure after the debit must not leave the money in neither column.
+    const moved = await db.transaction(async () => {
+      if (!(await db.decrementIfAtLeast('user_data', sourceColumn, amount, rowWhere))) return false;
+      if (!(await db.increment('user_data', { [destColumn]: amount }, rowWhere))) {
+        await db.increment('user_data', { [sourceColumn]: amount }, rowWhere);
+        return false;
+      }
+      return true;
     });
 
-    if (!debited) {
+    if (!moved) {
       await interaction.reply({
         embeds: [new EmbedBuilder().setColor(0xed4245)
-          .setDescription('Zostatok sa medzičasom zmenil, skús to znova.')],
+          .setDescription('Your balance changed in the meantime, please try again.')],
         flags: MessageFlags.Ephemeral
       });
       return;
     }
-
-    await db.increment('user_data', { [destColumn]: amount }, {
-      user_id: userId,
-      guild_id: guildId
-    });
 
     await interaction.reply({
       embeds: [new EmbedBuilder()
         .setColor(0x57f287)
         .setDescription(
           isDeposit
-            ? `${emoji} **${formatNumber(amount)}** si uložil do banky.`
-            : `${emoji} **${formatNumber(amount)}** si vybral z banky.`
+            ? `You put ${emoji} **${formatNumber(amount)}** in the bank.`
+            : `You took ${emoji} **${formatNumber(amount)}** out of the bank.`
         )
         .addFields(
-          { name: 'Hotovosť', value: `${emoji} ${formatNumber(isDeposit ? cash - amount : cash + amount)}`, inline: true },
-          { name: 'Banka', value: `${emoji} ${formatNumber(isDeposit ? bank + amount : bank - amount)}`, inline: true }
+          { name: 'Cash', value: `${emoji} ${formatNumber(isDeposit ? cash - amount : cash + amount)}`, inline: true },
+          { name: 'Bank', value: `${emoji} ${formatNumber(isDeposit ? bank + amount : bank - amount)}`, inline: true }
         )]
     });
-  }
+  })
 };
 
 export default command;

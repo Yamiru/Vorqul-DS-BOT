@@ -1,14 +1,22 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
-import { SlashCommandBuilder, ChatInputCommandInteraction, MessageFlags } from 'discord.js';
+
+import { SlashCommandBuilder, ChatInputCommandInteraction, MessageFlags, AttachmentBuilder } from 'discord.js';
 import { EmbedHelper } from '../../../utils/embedHelper.js';
 import { i18n } from '../../../utils/i18n.js';
-import { UserData } from '../../../utils/models.js';
+import { GuildSettings, UserData } from '../../../utils/models.js';
+import { generateRankCard } from '../../../utils/welcomeCard.js';
+import { applyVars } from '../../../utils/messageRender.js';
 import { formatNumber, progressBar } from '../../../utils/helpers.js';
 import config from '../../../config/config.json' with { type: 'json' };
 import type { Command } from '../../types.js';
@@ -71,7 +79,38 @@ const command: Command = {
       timestamp: true
     });
 
-    await interaction.reply({ embeds: [embed] });
+    const settings: any = await GuildSettings.findOne({ guildId });
+    const card = settings?.leveling?.rankCard;
+    if (!card?.enabled) {
+      await interaction.reply({ embeds: [embed] });
+      return;
+    }
+
+    await interaction.deferReply();
+    const vars = {
+      username: targetUser.username,
+      level: String(userData.level),
+      rank: String(rank),
+      xp: String(userData.xp),
+      needed: String(xpNeeded),
+      total: String(userData.totalXp),
+      server: interaction.guild?.name || ''
+    };
+    const image = await generateRankCard({
+      avatarUrl: targetUser.displayAvatarURL({ extension: 'png', size: 256 }),
+      title: applyVars(card.title || '{username}', vars)!,
+      subtitle: applyVars(card.subtitle || 'Level {level} | Rank #{rank}', vars)!,
+      backgroundUrl: card.backgroundUrl,
+      backgroundColor: card.backgroundColor,
+      textColor: card.textColor,
+      accentColor: card.accentColor,
+      xp: userData.xp,
+      needed: xpNeeded
+    });
+
+    await interaction.editReply(
+      image ? { files: [new AttachmentBuilder(image, { name: 'rank.png' })] } : { embeds: [embed] }
+    );
   }
 };
 

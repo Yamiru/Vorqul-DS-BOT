@@ -1,14 +1,21 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import { Client, Message, EmbedBuilder, TextChannel, PartialMessage, GuildTextBasedChannel } from 'discord.js';
 import { GuildSettings } from '../../utils/models.js';
 import { resolveLogging } from '../../shared/featureConfig.js';
 import { logger } from '../../utils/logger.js';
+import { recordDeletedMessage } from '../modules/snipeCache.js';
 
 export default function messageLogsHandler(client: Client) {
   client.on('messageUpdate', async (oldMessage: Message | PartialMessage, newMessage: Message | PartialMessage) => {
@@ -34,7 +41,7 @@ export default function messageLogsHandler(client: Client) {
         })
         .addFields(
           { name: 'Channel', value: `<#${oldMessage.channel.id}>`, inline: true },
-          { name: 'Autor', value: `<@${oldMessage.author?.id}>`, inline: true },
+          { name: 'Author', value: `<@${oldMessage.author?.id}>`, inline: true },
           { name: '📤 Original message', value: (oldMessage.content || '*empty*').substring(0, 1000) },
           { name: '📥 New message', value: (newMessage.content || '*empty*').substring(0, 1000) }
         )
@@ -50,6 +57,7 @@ export default function messageLogsHandler(client: Client) {
 
   client.on('messageDelete', async (message: Message | PartialMessage) => {
     if (!message.guild || message.author?.bot) return;
+    recordDeletedMessage(message);
 
     try {
       const settings = await GuildSettings.findOne({ guildId: message.guild.id });
@@ -70,7 +78,7 @@ export default function messageLogsHandler(client: Client) {
         })
         .addFields(
           { name: 'Channel', value: `<#${message.channel.id}>`, inline: true },
-          { name: 'Autor', value: message.author ? `<@${message.author.id}>` : 'Unknown', inline: true },
+          { name: 'Author', value: message.author ? `<@${message.author.id}>` : 'Unknown', inline: true },
           { name: '📝 Content', value: (message.content || '*empty/media*').substring(0, 1000) }
         )
         .setColor(0xFF0000)

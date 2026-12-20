@@ -1,116 +1,107 @@
-Vorqul DS BOT License (v1.1)
+Vorqul DS BOT License
 https://github.com/Yamiru/Vorqul-DS-BOT
 
-Copyright (c) Yamiru. All rights reserved.
+Copyright (c) Yamiru (https://yamiru.com). All rights reserved.
+Author: Yamiru - https://yamiru.com - soulstrikedevs@gmail.com
 
-This is a proprietary license. It is NOT an open-source license. The software
-known as "Vorqul DS BOT" together with its source code, assets, configuration,
-documentation and everything else in this repository (the "Software") is owned
-by Yamiru ("the Author"). The Author keeps all rights that are not expressly
-granted below.
-
-------------------------------------------------------------------------------
-1. How you may have received this Software
-------------------------------------------------------------------------------
-The Author may distribute the Software on different terms at different times,
-entirely at the Author's discretion. For example, the same Software may be
-offered free of charge to some users and sold to others, or offered free for a
-period and sold afterwards. The terms that apply to YOUR copy are the terms
-under which the Author handed that copy to you (free grant, purchase, or a
-separate written agreement). If no separate terms were given to you, the
-permissions in Section 2 apply.
+In plain words: this is proprietary software. You may run it on your own
+Discord servers and read how it works, free of charge. You may not change it,
+copy it into other projects or hand it to anyone else. "Vorqul DS BOT" - its
+source code, assets, configuration, documentation and everything else in this
+repository (the "Software") - belongs to Yamiru ("the Author"). Every right
+that this license does not give you below stays with the Author.
 
 ------------------------------------------------------------------------------
-2. What you are allowed to do
+1. Where the Software comes from
 ------------------------------------------------------------------------------
-Subject to Section 3, the Author grants you a personal, non-exclusive,
-non-transferable, revocable license to:
+The official copy of the Software is the one in the official GitHub repository.
+This license applies to any official copy, wherever you got it. A copy you
+received from someone else, or one that was changed, is not an official copy
+and gives you no rights under this license.
 
-  (a) install and run one or more instances of the Software for your own
-      Discord servers or your organisation's Discord servers;
-  (b) modify the source code for the sole purpose of running, configuring and
-      integrating your own instances, provided that no such modification does
-      anything listed in Section 3;
-  (c) make backup copies for your own use.
-
-The Software contains features that are gated behind paid tiers or entitlements
-(the "Paid Features"). The license in this Section 2 covers only the tier or
-entitlement that the Author has actually granted to you. It does not grant any
-right to use, enable or access Paid Features outside that tier, and the presence
-of Paid Feature code in the Software you received is not a grant of the right to
-use it.
+GitHub's Terms of Service let other GitHub users view and fork a public
+repository on GitHub. This license does not take that away. A fork on GitHub
+does not give you any additional rights, though.
 
 ------------------------------------------------------------------------------
-3. What you may NOT do without prior written permission from the Author
+2. What you may do
+------------------------------------------------------------------------------
+The Author gives you a personal, non-exclusive, non-transferable, revocable
+license, subject to Section 3, to:
+
+  (a) install and run the Software, as many instances as you need, for your own
+      Discord servers or for the Discord servers of your organisation;
+  (b) read the source code;
+  (c) configure your instances in the ways the Software offers: environment
+      variables (.env), src/config/config.json, the translation files in
+      src/locales/, the settings in the dashboard and in Discord, and custom
+      texts;
+  (d) write your own plugins in the plugins/ folder, using the plugin
+      interface, without changing any other file of the Software. Your plugins
+      are yours. They must not contain the Software's code and must not do
+      anything that Section 3 forbids;
+  (e) keep backup copies for your own use.
+
+------------------------------------------------------------------------------
+3. What you may not do without written permission from the Author
 ------------------------------------------------------------------------------
 You may not:
 
-  (a) sell, rent, lease, sublicense, distribute, publish, mirror, or otherwise
-      make the Software (original or modified, in whole or in part) available
-      to any third party;
-  (b) remove, hide or alter any copyright notice, author credit, license
-      header, the "Vorqul DS BOT" product name, the vorqul.com website link
-      or the link to the official repository wherever the Software displays
-      them (bot messages, dashboard, console banner, documentation), or
-      tamper with the integrity check that protects them;
-  (c) present the Software, or a derivative of it, as your own product;
-  (d) use the Software to operate a paid "bot hosting" or "bot as a service"
-      offering for third parties;
-  (e) re-license the Software under any other license, including any
-      open-source license;
-  (f) remove, disable, bypass, patch out, spoof or otherwise circumvent any
-      license key check, entitlement check, premium or paid-tier check, feature
-      gate, usage limit or expiry check in the Software, or use, enable or
-      access any Paid Feature without a valid entitlement granted by the Author;
-  (g) share, resell, publish, lend or transfer any license key, entitlement,
-      credential or activation issued to you, or use any such item that was not
-      issued to you by the Author;
-  (h) distribute, publish or offer to any third party any patch, build,
-      configuration, fork, tool, instruction or service whose purpose or effect
-      is to do anything described in (f) or (g), whether or not you charge
-      for it;
-  (i) operate the Software, or any modified version of it, in a way that
-      knowingly reports false entitlement, tier or license status to the
-      Author's systems.
+  (a) modify, translate, adapt or build on the Software, or copy its code into
+      other software, except as Section 2(c) and 2(d) allow;
+  (b) sell, rent, lease, sublicense, distribute, publish, mirror or otherwise
+      give the Software to anyone else, whole or in part, original or
+      modified, free of charge or for money;
+  (c) remove, hide or change any copyright notice, author credit, license
+      header, the "Vorqul DS BOT" name, the link to vorqul.com or the link to
+      the official repository, wherever the Software shows them (bot messages,
+      dashboard, console banner, documentation), or tamper with the integrity
+      check that protects them;
+  (d) present the Software, or anything derived from it, as your own product;
+  (e) run the Software as a paid bot-hosting or "bot as a service" offering for
+      other people;
+  (f) license the Software under any other license, open source ones included;
+  (g) reverse engineer, decompile, deobfuscate, de-minify or disassemble the
+      Software or any obfuscated, minified or bundled build of it, or get
+      around the protection the Author applied to it. The only exception is
+      what mandatory law allows, and only after you asked the Author in
+      writing first;
+  (h) feed the Software or any part of it to an AI or LLM tool in order to
+      train a model, or to copy, rewrite, imitate or recreate the Software or
+      a part of it;
+  (i) give anyone a patch, build, fork, tool or instruction whose purpose is to
+      do something listed above, whether you charge for it or not.
 
-The fact that you obtained a copy free of charge does NOT grant you any right
-to redistribute it or to pass it on to others for free or for money, nor any
-right to the Paid Features.
+A copy you got for free does not give you any right to pass it on, for free or
+for money.
 
-Sections 3(f) to 3(i) apply to the Software as you received it and to every
-modified or derived version of it, and they survive any modification you make.
-They do not restrict anything that mandatory applicable law does not allow to
-be restricted; in particular, nothing in this license limits any right you have
-under Articles 5 and 6 of Directive 2009/24/EC, or its national implementation,
-to the extent those rights cannot be excluded by agreement.
+Sections 3(c) to 3(i) apply to the Software as you received it and to every
+changed or derived version of it, and they stay in force after any
+modification you make. They do not restrict anything that mandatory law does
+not allow to be restricted. In particular, nothing in this license limits the
+rights you have under Articles 5 and 6 of Directive 2009/24/EC, or the national
+law that implements it, as far as an agreement cannot exclude them.
 
 ------------------------------------------------------------------------------
-4. Commercial licensing
+4. Anything beyond this license
 ------------------------------------------------------------------------------
-Rights beyond those in Section 2 - for example Paid Features, resale rights,
-white-label rights, or a hosting/SaaS license - are available only through a
-purchase from the Author or a separate written commercial agreement with the
-Author. Contact: https://yamiru.com
-
-The Author may change which features are free and which are Paid Features in
-any future version, at the Author's discretion. That change applies to versions
-released after it; it does not retroactively withdraw an entitlement already
-granted to you for a version you already hold.
+If you need more than Section 2 gives you, for example white-label use, resale
+or a hosting license, you need a separate written agreement with the Author.
+Contact: https://yamiru.com
 
 ------------------------------------------------------------------------------
 5. Ownership
 ------------------------------------------------------------------------------
-The Software is licensed, not sold. The Author remains the sole owner of all
-intellectual property rights in the Software. Any modifications you make remain
-subject to this license.
+The Software is licensed to you, not sold. The Author stays the only owner of
+all intellectual property rights in the Software. Anything you change in it,
+allowed or not, remains subject to this license.
 
 ------------------------------------------------------------------------------
 6. Termination
 ------------------------------------------------------------------------------
-This license ends automatically if you breach any of its terms. On termination
-you must stop using the Software and delete all copies in your possession. A
-breach of Section 3(f) to 3(i) also terminates any entitlement to Paid Features
-without refund.
+If you break any of these terms, this license ends automatically. You must then
+stop using the Software and delete every copy you have. Removing or changing
+the license header or this LICENSE file also ends your permissions right away.
 
 ------------------------------------------------------------------------------
 7. No warranty
@@ -133,6 +124,5 @@ SOFTWARE.
 This license is governed by the laws of the Slovak Republic, without regard to
 its conflict-of-law rules.
 
-For commercial terms, white-label or resale licensing, contact the Author at
-https://yamiru.com or open an issue at
+Questions or permission requests: https://yamiru.com, or open an issue at
 https://github.com/Yamiru/Vorqul-DS-BOT

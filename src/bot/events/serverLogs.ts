@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   Client,
   ChannelType,
@@ -14,7 +20,7 @@ import {
   PartialGuildMember,
 } from 'discord.js';
 import { sendLog, logEmbed, LOG_COLORS } from '../modules/logDispatcher.js';
-import { extractMentionTargets } from '../../utils/automodDetectors.js';
+import { extractMentionTargets, isExempt } from '../../utils/automodDetectors.js';
 import { GuildSettings } from '../../utils/models.js';
 import { logger } from '../../utils/logger.js';
 import { i18n } from '../../utils/i18n.js';
@@ -161,6 +167,8 @@ export default function serverLogsHandler(client: Client) {
     oldMember: GuildMember | PartialGuildMember,
     newMember: GuildMember
   ) => {
+    // A partial old member has no premiumSince, so every update of a booster would look like a new boost.
+    if (oldMember.partial) return;
     const wasBoosting = Boolean(oldMember.premiumSince);
     const isBoosting = Boolean(newMember.premiumSince);
     if (wasBoosting === isBoosting) return;
@@ -189,7 +197,7 @@ export default function serverLogsHandler(client: Client) {
   client.on('roleCreate', async (role) => {
     await sendLog(role.guild, 'roles', 'roleCreate',
       logEmbed(t(role.guild, 'title.roleCreated'), LOG_COLORS.create).addFields(
-        { name: 'Rola', value: `${role} (\`${role.name}\`)`, inline: true },
+        { name: 'Role', value: `${role} (\`${role.name}\`)`, inline: true },
         { name: 'Farba', value: role.hexColor, inline: true }
       )
     );
@@ -207,8 +215,8 @@ export default function serverLogsHandler(client: Client) {
   client.on('roleUpdate', async (oldRole, newRole) => {
     const changes: string[] = [];
     if (oldRole.name !== newRole.name) changes.push(`${t(newRole.guild, 'field.name')}: \`${oldRole.name}\` \u2192 \`${newRole.name}\``);
-    if (oldRole.hexColor !== newRole.hexColor) changes.push(`Farba: ${oldRole.hexColor} → ${newRole.hexColor}`);
-    if (oldRole.hoist !== newRole.hoist) changes.push(newRole.hoist ? 'Zobrazuje sa samostatne' : t(newRole.guild, 'field.noLongerSeparate'));
+    if (oldRole.hexColor !== newRole.hexColor) changes.push(`Color: ${oldRole.hexColor} → ${newRole.hexColor}`);
+    if (oldRole.hoist !== newRole.hoist) changes.push(newRole.hoist ? 'Now shown separately' : t(newRole.guild, 'field.noLongerSeparate'));
     if (oldRole.permissions.bitfield !== newRole.permissions.bitfield) changes.push(t(newRole.guild, 'field.permsChanged'));
     if (changes.length === 0) return;
 
@@ -281,6 +289,7 @@ export default function serverLogsHandler(client: Client) {
 
       const settings = await GuildSettings.findOne({ guildId: message.guild.id });
       if (settings?.automod?.ghostPing?.enabled !== true) return;
+      if (isExempt(settings.automod.ghostPing, message.channel.id, message.member?.roles.cache.keys() ?? [])) return;
 
       const targets = extractMentionTargets(message.content);
       const mentionsEveryone = /@(everyone|here)/.test(message.content);

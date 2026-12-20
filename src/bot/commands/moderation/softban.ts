@@ -1,10 +1,16 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
 import {
   SlashCommandBuilder,
   ChatInputCommandInteraction,
@@ -13,6 +19,7 @@ import {
   MessageFlags
 } from 'discord.js';
 import { EmbedHelper } from '../../../utils/embedHelper.js';
+import { canActOn } from '../../../utils/moderation.js';
 import { ModLog } from '../../../utils/models.js';
 import type { Command } from '../../types.js';
 
@@ -54,7 +61,7 @@ const command: Command = {
         return;
       }
       const member = interaction.member as GuildMember;
-      if (target.roles.highest.position >= member.roles.highest.position) {
+      if (!canActOn(member, target, interaction.guild!.ownerId)) {
         await interaction.reply({
           embeds: [EmbedHelper.error('Error', 'This member has a higher or equal role.')],
           flags: MessageFlags.Ephemeral
@@ -65,15 +72,31 @@ const command: Command = {
 
     await interaction.deferReply();
 
+    // An existing ban must survive: the auto-unban below would otherwise lift a real ban.
+    if (await interaction.guild!.bans.fetch(targetUser.id).catch(() => null)) {
+      await interaction.editReply({
+        embeds: [EmbedHelper.error('Error', 'This user is already banned. Use `/unban` if you want to lift it.')]
+      });
+      return;
+    }
+
     try {
       await interaction.guild!.members.ban(targetUser.id, {
         reason: `Softban: ${reason}`,
         deleteMessageSeconds: deleteDays * 24 * 60 * 60
       });
-      await interaction.guild!.members.unban(targetUser.id, `Softban (auto-unban): ${reason}`);
     } catch {
       await interaction.editReply({
         embeds: [EmbedHelper.error('Error', 'Softban failed. Check the bot permissions.')]
+      });
+      return;
+    }
+
+    try {
+      await interaction.guild!.members.unban(targetUser.id, `Softban (auto-unban): ${reason}`);
+    } catch {
+      await interaction.editReply({
+        embeds: [EmbedHelper.error('Error', 'The user was banned and messages were purged, but I could not lift the ban. Use `/unban` to finish the softban.')]
       });
       return;
     }

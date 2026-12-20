@@ -1,10 +1,18 @@
 /*!
  * Vorqul DS BOT
- * https://github.com/Yamiru/Vorqul-DS-BOT
+ * Author:  Yamiru
+ * Email:   soulstrikedevs@gmail.com
+ * Project: https://vorqul.com
+ * Repo:    https://github.com/Yamiru/Vorqul-DS-BOT
  *
- * Copyright (c) Yamiru. All rights reserved.
- * Licensed under the Vorqul DS BOT License - see LICENSE for terms.
+ * Copyright (c) Yamiru.com All rights reserved.
+ * Proprietary software. Reading and running this file is permitted only as
+ * stated in LICENSE. Copying, modification, and redistribution are prohibited.
+ * Keep this header and LICENSE intact.
  */
+
+import { parseCustomEmoji } from '@shared/emoji';
+import { applyDesign, TICKET_PANEL } from '@shared/panelDesign';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireGuildManager, verifyChannelInGuild } from '@/lib/guildAuth';
 import { rateLimit, clientIp } from '@/lib/rateLimit';
@@ -46,15 +54,15 @@ export async function POST(request: NextRequest, props: { params: Promise<{ guil
       return NextResponse.json({ error: 'Channel does not belong to this guild' }, { status: 403 });
     }
 
-    const _c = panelColor ? parseInt(panelColor.replace('#', ''), 16) : 5865458;
-    const colorDecimal = Number.isNaN(_c) ? 5865458 : _c;
+    const _c = panelColor ? parseInt(panelColor.replace('#', ''), 16) : TICKET_PANEL.color;
+    const colorDecimal = Number.isNaN(_c) ? TICKET_PANEL.color : _c;
 
     const embed: any = {
-      title: (panelTitle && panelTitle.trim()) || '🎫 Support',
-      description: (panelDescription && panelDescription.trim()) || 'Need help? Click the button below to open a ticket!\n\n**Rules:**\n• Describe your problem as precisely as possible\n• Be patient, we will reply as soon as we can\n• Do not abuse the ticket system',
+      title: (panelTitle && panelTitle.trim()) || TICKET_PANEL.title,
+      description: (panelDescription && panelDescription.trim()) || TICKET_PANEL.description,
       color: colorDecimal,
       footer: {
-        text: 'Vorqul DS BOT • Ticket System'
+        text: TICKET_PANEL.footer
       },
       timestamp: new Date().toISOString()
     };
@@ -76,7 +84,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ guil
               label: String(c.label).slice(0, 80),
               custom_id: `ticket_create_${guildId}_cat${idx}`
             };
-            if (c.emoji && String(c.emoji).trim()) btn.emoji = { name: String(c.emoji).trim() };
+            if (c.emoji && String(c.emoji).trim()) btn.emoji = parseCustomEmoji(String(c.emoji).trim()) || { name: String(c.emoji).trim() };
             return btn;
           })
         });
@@ -90,7 +98,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ guil
             {
               type: 2,
               style: 1,
-              label: (buttonText && buttonText.trim()) || '📩 Create a ticket',
+              label: (buttonText && buttonText.trim()) || TICKET_PANEL.button,
               custom_id: `ticket_create_${guildId}_${categoryId || 'default'}`
             }
           ]
@@ -104,10 +112,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ guil
         Authorization: `Bot ${botToken}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({
-        embeds: [embed],
-        components
-      })
+      // Category buttons have their own names.
+      body: JSON.stringify(applyDesign({ embeds: [embed], components }, cats.length ? { ...body.design, button: '' } : body.design))
     });
 
     if (!response.ok) {
